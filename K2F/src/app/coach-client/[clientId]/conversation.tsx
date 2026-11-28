@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,14 +10,14 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useEffect, useRef, useState, } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { coachMessages } from "@/messages/mockMessagesCoach";
+import { addCoachMessage, getThreadMessages, markCoachThreadRead, useCoachMessages } from "@/messages/coachMessageStore";
 // K2F-282: Find the selected client's profile using their ID.
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
-import { colors, radii, spacing, typography } from "@/theme";
+import { actionColors, colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { PageTitle } from "@/components/K2FBrand";
@@ -27,50 +27,20 @@ export default function CoachConversation() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { clientId } = useLocalSearchParams<{ clientId: string }>();
-  const [messages, setMessages] = useState([...coachMessages]);
+  const messages = useCoachMessages();
   const [draft, setDraft] = useState("");
   const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   // K2F-282: Retrieve the client selected from the Messages list.
   // Each client has a unique ID, so profiles won't get mixed up.
   const selectedClient = getClientById(clientId);
-  
-  useEffect(() => {
-    if (!clientId) return;
-
-    let messagesChanged = false;
-    coachMessages.forEach((message) => {
-      if (
-        message.clientId === clientId &&
-        message.unread &&
-        !message.fromCoach
-      ) {
-        message.unread = false;
-        messagesChanged = true;
-      }
-    });
-
-    if (messagesChanged) {
-      setMessages([...coachMessages]);
-    }
-  }, [clientId]);
+  useFocusEffect(useCallback(() => {
+    markCoachThreadRead(clientId);
+  }, [clientId]));
 
   const oneHour = 30 * 60 * 1000;
 
-  const orderedMessages = coachMessages
-    .filter((message) => message.clientId === clientId)
-    .sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() -
-        new Date(b.createdAt).getTime(),
-    );
-    
-  useEffect(() => {
-    // Keep the newest message visible when a new message is sent or the
-    // conversation content changes size.
-    const timeout = setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 80);
-    return () => clearTimeout(timeout);
-  }, [orderedMessages.length]);
+  const orderedMessages = getThreadMessages(messages, clientId);
 
   const sendMessage = () => {
     const messageText = draft.trim();
@@ -82,7 +52,7 @@ export default function CoachConversation() {
       minute: "2-digit",
     });
 
-    const newMessage = {
+    addCoachMessage({
       id: `coach-${Date.now()}`,
       clientId,
       clientName: selectedClient.name,
@@ -91,11 +61,7 @@ export default function CoachConversation() {
       time,
       fromCoach: true,
       unread: false,
-    };
-
-    // Update the shared mock list so the Messages overview can show the latest message.
-    coachMessages.push(newMessage);
-    setMessages([...coachMessages]);
+    });
     setDraft("");
   };
 
@@ -112,7 +78,8 @@ export default function CoachConversation() {
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
       >
-        <Pressable onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to Messages" style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/coach/messages")}>
           <Text style={styles.backButton}>← Back to Messages</Text>
         </Pressable>
 
@@ -234,6 +201,7 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
+    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
     padding: spacing.lg,
   },
   composer: {
@@ -255,7 +223,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.body,
     maxHeight: 120,
-    minHeight: 44,
+    minHeight: layout.minTouchTarget,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -264,7 +232,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: radii.button,
     justifyContent: "center",
-    minHeight: 44,
+    minHeight: layout.minTouchTarget,
     minWidth: 64,
     paddingHorizontal: spacing.md,
   },
@@ -283,8 +251,10 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontSize: typography.body,
     fontWeight: "700",
-    marginBottom: spacing.lg,
+    textDecorationLine: "underline",
   },
+  back: { alignSelf: "flex-start", minHeight: layout.minTouchTarget, justifyContent: "center" },
+  pressed: { backgroundColor: colors.surfaceMuted },
 
   timestamp: {
     color: colors.textMuted,
@@ -303,14 +273,14 @@ const styles = StyleSheet.create({
   },
   coachBubble: {
     alignSelf: "flex-end",
-    backgroundColor: colors.primary,
+    backgroundColor: actionColors.primary.fill,
   },
   message: {
     color: colors.text,
     fontSize: typography.body,
   },
   coachMessage: {
-    color: colors.surface,
+    color: actionColors.primary.ink,
   },
   newMessagesRow: {
     alignItems: "center",
@@ -336,10 +306,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   title: {
-    color: colors.text,
+    ...textStyles.page,
     flex: 1,
-    fontSize: typography.title,
-    fontWeight: "700",
   },
   
   // K2F-97: Allows the client name and goal to fit on mobile.

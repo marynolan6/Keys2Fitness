@@ -15,6 +15,7 @@ function calendarDay(date: string): number | null {
 }
 
 type Reading = Pick<CheckIn, "id" | "date" | "weightKg">;
+const validWeight = (kg: number | undefined): kg is number => typeof kg === "number" && kg > 0 && kg <= Number.MAX_SAFE_INTEGER;
 type ChartPoint = Reading & { x: number; y: number }; // fractions from the left/top of the plot
 export type WeightPlot = {
   kind: "single" | "same-day" | "line";
@@ -23,9 +24,12 @@ export type WeightPlot = {
   endDate: string;
   lowKg: number;
   highKg: number;
+  // Fraction from the top of the plot for the goal target, when one was given.
+  targetY?: number;
 };
 
-export function buildWeightChart(checkIns: readonly Reading[], range: WeightRange, through: string):
+// `targetKg` (an active weight goal) is kept inside the vertical scale so its line is always visible.
+export function buildWeightChart(checkIns: readonly Reading[], range: WeightRange, through: string, targetKg?: number):
   WeightPlot | { kind: "empty"; hasEarlier: boolean } {
   const end = calendarDay(through);
   if (end === null) return { kind: "empty", hasEarlier: false };
@@ -33,7 +37,7 @@ export function buildWeightChart(checkIns: readonly Reading[], range: WeightRang
   let hasEarlier = false;
   const readings = checkIns.flatMap(({ id, date, weightKg }) => {
     const day = calendarDay(date);
-    if (day === null || day > end || !Number.isFinite(weightKg) || weightKg <= 0 || weightKg > Number.MAX_SAFE_INTEGER) return [];
+    if (day === null || day > end || !validWeight(weightKg)) return [];
     if (day < cutoff) { hasEarlier = true; return []; }
     return [{ id, date, weightKg, day }];
   }).sort((a, b) => a.day - b.day || a.id.localeCompare(b.id));
@@ -44,6 +48,8 @@ export function buildWeightChart(checkIns: readonly Reading[], range: WeightRang
   const start = range === "all" ? first.day : cutoff;
   let min = first.weightKg, max = first.weightKg;
   for (const { weightKg } of readings) { min = Math.min(min, weightKg); max = Math.max(max, weightKg); }
+  const hasTarget = validWeight(targetKg);
+  if (hasTarget) { min = Math.min(min, targetKg); max = Math.max(max, targetKg); }
   // A flat series (including a single weigh-in) still has a usable vertical scale.
   const padding = Math.max(0.5, (max - min) / 10, max * Number.EPSILON);
   const lowKg = Math.max(0, Math.floor(min - padding));
@@ -52,6 +58,7 @@ export function buildWeightChart(checkIns: readonly Reading[], range: WeightRang
   return {
     kind: readings.length === 1 ? "single" : first.day === last.day ? "same-day" : "line",
     startDate: new Date(start * dayMs).toISOString().slice(0, 10), endDate: through, lowKg, highKg,
+    ...(hasTarget && { targetY: (highKg - targetKg) / (highKg - lowKg) }),
     points: readings.map(({ day, ...reading }) => ({ ...reading,
       x: start === end ? 0.5 : (day - start) / (end - start),
       y: (highKg - reading.weightKg) / (highKg - lowKg),
