@@ -34,6 +34,9 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutHistorySection } from "@/components/WorkoutHistorySection";
 import { WeightProgressChart } from "@/components/WeightProgressChart";
+import { GoalManager } from "@/components/GoalManager";
+import { activeWeightGoal } from "@/goals/goalProgress";
+import { useGoals } from "@/goals/goalStore";
 import { sampleCheckInAsOf } from "@/checkins/mockCheckIns";
 import { useCheckIns } from "@/checkins/checkInStore";
 import {
@@ -80,6 +83,7 @@ const displayChange = (change: number) =>
 
 export default function Progress() {
   const insets = useSafeAreaInsets();
+  const goals = useGoals();
   const checkIns = useCheckIns();
   // Ends at the sample date so demo ranges stay fixed, or later if a newer check-in was added.
   const chartThrough = checkIns.reduce((latest, { date }) => (date > latest ? date : latest), sampleCheckInAsOf);
@@ -98,7 +102,8 @@ export default function Progress() {
         >
           <K2FBrand />
           <PageTitle style={styles.title}>Your Progress</PageTitle>
-          <WeightProgressChart checkIns={checkIns} through={chartThrough} />
+          <WeightProgressChart checkIns={checkIns} through={chartThrough} goal={activeWeightGoal(goals, localDateString())} />
+          <GoalManager goals={goals} checkIns={checkIns} />
           <WorkoutHistorySection />
           {userId === undefined ? <LoadingAccountProgress /> : userId === null ? (
             <View style={styles.card}>

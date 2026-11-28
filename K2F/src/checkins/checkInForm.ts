@@ -61,7 +61,7 @@ export function validateCheckIn(draft: CheckInDraft, today: string): CheckInVali
 // Plain decimals only: Number() would also accept "0x10", "1e2" and "Infinity".
 const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 
-function parseAmount(text: string, label: string, unit: string, max: number): { value: number } | { error: string } {
+export function parseAmount(text: string, label: string, unit: string, max: number): { value: number } | { error: string } {
   const trimmed = text.trim();
   if (!trimmed) return { error: `Enter ${label.toLowerCase()} in ${unit}.` };
   if (!DECIMAL.test(trimmed)) return { error: `${label} must be a number, like 32.5.` };
