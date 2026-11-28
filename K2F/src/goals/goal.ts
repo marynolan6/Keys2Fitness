@@ -58,9 +58,9 @@ export function sortEntriesNewestFirst(entries: GoalEntry[]): GoalEntry[] {
 
 export function getGoalProgress(goal: FitnessGoal): GoalProgress {
   const { targetValue } = goal;
-  const newestFirst = sortEntriesNewestFirst(goal.entries);
+  const newestFirst = sortEntriesNewestFirst(goal.entries.filter((entry) => entry.date >= goal.startDate));
   const latest = newestFirst[0];
-  const startValue = goal.startValue ?? firstEntrySince(newestFirst, goal.startDate)?.value ?? null;
+  const startValue = goal.startValue ?? newestFirst[newestFirst.length - 1]?.value ?? null;
   if (startValue === null || latest === undefined) return noDataProgress(goal, startValue);
   const currentValue = latest.value;
 
@@ -70,13 +70,11 @@ export function getGoalProgress(goal: FitnessGoal): GoalProgress {
   const total = (targetValue - startValue) * sign;
   const changeSoFar = Math.max(0, (currentValue - startValue) * sign);
   const remaining = Math.max(0, (targetValue - currentValue) * sign);
-  const fraction = total <= 0 ? 1 : Math.min(1, changeSoFar / total);
   const reached = remaining === 0;
+  const fraction = reached ? 1 : total === 0 ? 0 : changeSoFar / total;
   const hitsTarget = (value: number) => (targetValue - value) * sign <= 0;
   const achievedOn = reached
-    ? [...goal.entries]
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .find((entry) => hitsTarget(entry.value))?.date
+    ? newestFirst.reverse().find((entry) => hitsTarget(entry.value))?.date
     : undefined;
 
   return {
@@ -93,12 +91,6 @@ export function getGoalProgress(goal: FitnessGoal): GoalProgress {
     reached,
     achievedOn,
   };
-}
-
-// Oldest entry dated on or after `date`, or the oldest entry if every one is earlier.
-function firstEntrySince(newestFirst: GoalEntry[], date: GoalDate): GoalEntry | undefined {
-  const oldestFirst = [...newestFirst].reverse();
-  return oldestFirst.find((entry) => entry.date >= date) ?? oldestFirst[0];
 }
 
 function noDataProgress(goal: FitnessGoal, startValue: number | null): GoalProgress {

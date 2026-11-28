@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { mockCheckIns } from "@/checkins/mockCheckIns";
+import type { CheckIn } from "@/checkins/checkIn";
+import { localDateString } from "@/checkins/checkInForm";
+import { ActionButton } from "@/components/ActionButton";
 import { GoalProgressBar } from "@/components/GoalProgressBar";
 import { formatGoalDate, formatMeasurement, type FitnessGoal } from "@/goals/goal";
 import {
@@ -10,26 +12,24 @@ import {
   emptyGoalDraft,
   GOAL_TYPES,
   goalTypeInfo,
-  localDateString,
   validateGoal,
   type GoalDraft,
   type GoalField,
   type GoalValues,
 } from "@/goals/goalForm";
 import { describeGoalStanding, withCheckIns } from "@/goals/goalProgress";
-import { addGoal, deleteGoal, newGoalId, updateGoal, useGoals } from "@/goals/goalStore";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { addGoal, deleteGoal, newGoalId, updateGoal } from "@/goals/goalStore";
+import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 // Only one thing at a time: adding a goal, or editing / confirming deletion of one goal.
 type GoalAction = { kind: "add" } | { id: string; kind: "edit" | "confirm-delete" } | null;
 
 // K2F-130: the client's goals (sample data) with create, edit and delete.
-export function GoalManager() {
-  const goals = useGoals();
+export function GoalManager({ goals, checkIns }: { goals: readonly FitnessGoal[]; checkIns: readonly CheckIn[] }) {
   const [action, setAction] = useState<GoalAction>(null);
 
   const save = (values: GoalValues, previous?: FitnessGoal) => {
-    const goal = buildGoal(previous?.id ?? newGoalId(), values, mockCheckIns, localDateString(), previous);
+    const goal = buildGoal(previous?.id ?? newGoalId(), values, checkIns, localDateString(), previous);
     if (previous) updateGoal(goal);
     else addGoal(goal);
     setAction(null);
@@ -43,6 +43,8 @@ export function GoalManager() {
           <ActionButton label="Add goal" onPress={() => setAction({ kind: "add" })} />
         )}
       </View>
+
+      <Text style={textStyles.meta}>Sample goals reset on reload.</Text>
 
       {action?.kind === "add" && (
         <GoalForm initialDraft={emptyGoalDraft()} isEditing={false} onSave={(values) => save(values)} onCancel={() => setAction(null)} />
@@ -64,7 +66,7 @@ export function GoalManager() {
         ) : (
           <GoalRow
             key={goal.id}
-            goal={withCheckIns(goal, mockCheckIns)}
+            goal={withCheckIns(goal, checkIns)}
             confirmingDelete={action?.kind === "confirm-delete" && action.id === goal.id}
             onEdit={() => setAction({ id: goal.id, kind: "edit" })}
             onAskDelete={() => setAction({ id: goal.id, kind: "confirm-delete" })}
@@ -127,13 +129,13 @@ function GoalRow({ goal, confirmingDelete, onEdit, onAskDelete, onCancelDelete, 
         <View style={styles.confirm} accessibilityLiveRegion="polite">
           <Text style={styles.confirmText}>Delete “{goal.title}”? This can’t be undone.</Text>
           <View style={styles.actions}>
-            <ActionButton label="Keep it" onPress={onCancelDelete} />
+            <ActionButton label="Keep it" secondary onPress={onCancelDelete} />
             <ActionButton label="Delete goal" danger onPress={onConfirmDelete} />
           </View>
         </View>
       ) : (
         <View style={styles.actions}>
-          <ActionButton label="Edit" accessibilityLabel={`Edit ${goal.title}`} onPress={onEdit} />
+          <ActionButton label="Edit" secondary accessibilityLabel={`Edit ${goal.title}`} onPress={onEdit} />
           <ActionButton label="Delete" danger accessibilityLabel={`Delete ${goal.title}`} onPress={onAskDelete} />
         </View>
       )}
@@ -209,8 +211,8 @@ function GoalForm({ initialDraft, isEditing, onSave, onCancel }: GoalFormProps) 
         <Text style={styles.summary} accessibilityRole="alert">Nothing was saved. Fix the fields marked in red.</Text>
       ) : null}
       <View style={styles.actions}>
-        <ActionButton label="Cancel" onPress={onCancel} />
-        <ActionButton label={isEditing ? "Update goal" : "Save goal"} primary onPress={submit} />
+        <ActionButton label="Cancel" secondary onPress={onCancel} />
+        <ActionButton label={isEditing ? "Update goal" : "Save goal"} onPress={submit} />
       </View>
     </View>
   );
@@ -247,32 +249,6 @@ function Field({ label, hint, value, error, placeholder, keyboardType, autoFocus
   );
 }
 
-type ActionButtonProps = {
-  label: string;
-  accessibilityLabel?: string;
-  primary?: boolean;
-  danger?: boolean;
-  onPress: () => void;
-};
-
-function ActionButton({ label, accessibilityLabel, primary = false, danger = false, onPress }: ActionButtonProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        primary && styles.buttonPrimary,
-        danger && styles.buttonDanger,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[styles.buttonText, primary && styles.buttonTextPrimary, danger && styles.buttonTextDanger]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
@@ -289,11 +265,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     justifyContent: "space-between",
   },
-  cardTitle: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "300",
-  },
+  cardTitle: textStyles.section,
   empty: {
     color: colors.textMuted,
     fontSize: typography.body,
@@ -305,13 +277,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingTop: spacing.md,
   },
-  rowType: {
-    color: colors.primaryDark,
-    fontSize: typography.caption,
-    fontWeight: "700",
-    letterSpacing: 1,
-    textTransform: "uppercase",
-  },
+  rowType: { ...textStyles.eyebrow, textTransform: "uppercase" },
   rowTitle: {
     color: colors.text,
     fontSize: typography.body,
@@ -351,37 +317,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.sm,
-  },
-  button: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.button,
-    borderWidth: 1,
-    flexGrow: 1,
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget,
-    minWidth: layout.minTouchTarget * 2,
-    paddingHorizontal: spacing.md,
-  },
-  buttonPrimary: {
-    backgroundColor: colors.primaryDark,
-    borderColor: colors.primaryDark,
-  },
-  buttonDanger: {
-    backgroundColor: colors.dangerMuted,
-    borderColor: colors.dangerMuted,
-  },
-  buttonText: {
-    color: colors.primaryDark,
-    fontSize: typography.label,
-    fontWeight: "700",
-  },
-  buttonTextPrimary: {
-    color: colors.surface,
-  },
-  buttonTextDanger: {
-    color: colors.danger,
   },
   pressed: {
     opacity: 0.8,

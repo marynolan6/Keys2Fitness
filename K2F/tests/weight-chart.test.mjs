@@ -98,6 +98,8 @@ test("a goal target stays inside the scale and sits at its own weight, without m
   assert.deepEqual([inside.lowKg, inside.highKg], [plain.lowKg, plain.highKg]); // a target within the data keeps the same scale
   assert.ok(Math.abs(inside.targetY - (inside.highKg - 69) / (inside.highKg - inside.lowKg)) < 1e-9);
 
-  for (const bad of [Number.NaN, 0, -5]) assert.equal(buildWeightChart(input, 30, "2026-10-03", bad).targetY, undefined);
+  const above = buildWeightChart(input, 30, "2026-10-03", 80);
+  assert.ok(above.targetY > 0 && above.points.every((point) => point.y > above.targetY));
+  for (const bad of [NaN, Infinity, Number.MAX_VALUE, 0, -5]) assert.deepEqual(buildWeightChart(input, 30, "2026-10-03", bad), plain);
   assert.equal(buildWeightChart([], 30, "2026-10-03", 65).kind, "empty");
 });

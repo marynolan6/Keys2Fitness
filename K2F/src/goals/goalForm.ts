@@ -1,5 +1,6 @@
-import type { CheckIn } from "../checkins/checkIn";
-import { formatMeasurement, sortEntriesNewestFirst, type FitnessGoal, type GoalDate, type GoalEntry, type GoalType } from "./goal";
+import { sortCheckInsNewestFirst, type CheckIn } from "../checkins/checkIn";
+import { isCalendarDate, parseAmount } from "../checkins/checkInForm";
+import { formatMeasurement, type FitnessGoal, type GoalDate, type GoalEntry, type GoalType } from "./goal";
 
 type GoalTypeInfo = {
   type: GoalType;
@@ -26,13 +27,10 @@ export function goalTypeInfo(type: GoalType): GoalTypeInfo {
 
 const LB_PER_KG = 2.20462;
 const CM_PER_IN = 2.54;
-const toDisplay = (value: number, unit: "kg" | "cm") => Number((unit === "kg" ? value * LB_PER_KG : value / CM_PER_IN).toFixed(1));
+// Cards round to tenths; the editor must keep the target the client entered.
+const toInput = (value: number, unit: "kg" | "cm") => (unit === "kg" ? value * LB_PER_KG : value / CM_PER_IN)
+  .toLocaleString("en-US", { useGrouping: false, maximumSignificantDigits: 15 });
 const toStored = (value: number, unit: "kg" | "cm") => (unit === "kg" ? value / LB_PER_KG : value * CM_PER_IN);
-
-// The device's local calendar day as "YYYY-MM-DD".
-export function localDateString(date = new Date()): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 
 // Raw text from the goal form.
 export type GoalDraft = { type: GoalType; targetValue: string; targetDate: string };
@@ -49,43 +47,28 @@ export function emptyGoalDraft(): GoalDraft {
 
 export function draftFromGoal(goal: FitnessGoal): GoalDraft {
   const { unit } = goalTypeInfo(goal.type);
-  return { type: goal.type, targetValue: String(toDisplay(goal.targetValue, unit)), targetDate: goal.targetDate };
+  return { type: goal.type, targetValue: toInput(goal.targetValue, unit), targetDate: goal.targetDate };
 }
-
-// Plain decimals only: Number() would also accept "0x10", "1e2" and "Infinity".
-const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 
 // `today` is the device's local "YYYY-MM-DD"; ISO dates compare correctly as strings.
 export function validateGoal(draft: GoalDraft, today: string): GoalValidation {
   const info = goalTypeInfo(draft.type);
   const errors: Partial<Record<GoalField, string>> = {};
 
-  const text = draft.targetValue.trim();
-  const value = Number(text);
-  const name = `Target ${info.label.toLowerCase()}`;
-  if (!text) errors.targetValue = `Enter a target ${info.label.toLowerCase()} in ${info.displayUnit}.`;
-  else if (!DECIMAL.test(text)) errors.targetValue = `${name} must be a number, like 150.5.`;
-  else if (value < 0) errors.targetValue = `${name} can't be negative.`;
-  else if (value === 0) errors.targetValue = `${name} must be more than 0 ${info.displayUnit}.`;
-  else if (value > info.max) errors.targetValue = `${name} must be ${info.max.toLocaleString("en-US")} ${info.displayUnit} or less.`;
+  const target = parseAmount(draft.targetValue, `Target ${info.label.toLowerCase()}`, info.displayUnit, info.max);
+  if ("error" in target) errors.targetValue = target.error;
 
   const targetDate = draft.targetDate.trim();
   if (!isCalendarDate(targetDate)) errors.targetDate = "Enter the target date as YYYY-MM-DD, for example 2026-12-31.";
   else if (targetDate < today) errors.targetDate = "The target date can't be in the past.";
 
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, values: { type: draft.type, targetValue: toStored(value, info.unit), targetDate } };
-}
-
-function isCalendarDate(date: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const time = Date.parse(`${date}T00:00:00Z`);
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
+  if ("error" in target || errors.targetDate) return { ok: false, errors };
+  return { ok: true, values: { type: draft.type, targetValue: toStored(target.value, info.unit), targetDate } };
 }
 
 export function goalEntries(type: GoalType, checkIns: readonly CheckIn[]): GoalEntry[] {
   const { read } = goalTypeInfo(type);
-  return checkIns.flatMap((checkIn) => {
+  return sortCheckInsNewestFirst(checkIns).flatMap((checkIn) => {
     const value = read(checkIn);
     return value === undefined ? [] : [{ date: checkIn.date, value }];
   });
@@ -103,7 +86,10 @@ export function buildGoal(
   const info = goalTypeInfo(values.type);
   const entries = goalEntries(values.type, checkIns);
   const keepStart = previous?.type === values.type;
-  const latest = sortEntriesNewestFirst(entries)[0];
+  if (keepStart && values.targetValue === toStored(Number(toInput(previous.targetValue, info.unit)), info.unit)) {
+    return { ...previous, targetDate: values.targetDate, entries };
+  }
+  const latest = entries[0];
 
   return {
     id,

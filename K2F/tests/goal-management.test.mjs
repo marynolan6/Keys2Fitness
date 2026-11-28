@@ -7,6 +7,8 @@ const { getGoalProgress } = await import("../src/goals/goal.ts");
 const { buildGoal, draftFromGoal, emptyGoalDraft, goalEntries, validateGoal } = await import("../src/goals/goalForm.ts");
 const { addGoal, deleteGoal, getGoals, newGoalId, updateGoal } = await import("../src/goals/goalStore.ts");
 const { mockCheckIns } = await import("../src/checkins/mockCheckIns.ts");
+const { addCheckIn, deleteCheckIn, getCheckIns, updateCheckIn } = await import("../src/checkins/checkInStore.ts");
+const { buildWeightChart } = await import("../src/checkins/weightChart.ts");
 const { activeWeightGoal, describeGoalStanding, withCheckIns } = await import("../src/goals/goalProgress.ts");
 hooks.deregister();
 
@@ -21,7 +23,7 @@ test("a goal needs a type, a positive numeric target and a target date that isn'
   assert.ok(Math.abs(result.values.targetValue - 150 / 2.20462) < 1e-9); // stored in kg
 
   for (const [targetValue, message] of [
-    ["", /Enter a target weight in lb/],
+    ["", /Enter target weight in lb/],
     ["abc", /must be a number/],
     ["1e2", /must be a number/],
     ["-150", /can't be negative/],
@@ -31,6 +33,7 @@ test("a goal needs a type, a positive numeric target and a target date that isn'
 
   assert.match(validateGoal(draft({ targetValue: "150", targetDate: "2026-11-24" }), today).errors.targetDate, /past/);
   assert.match(validateGoal(draft({ targetValue: "150", targetDate: "12/31/2026" }), today).errors.targetDate, /YYYY-MM-DD/);
+  assert.match(validateGoal(draft({ targetValue: "150", targetDate: "2027-02-29" }), today).errors.targetDate, /YYYY-MM-DD/);
   assert.equal(validateGoal(draft({ targetValue: "150", targetDate: today }), today).ok, true);
 });
 
@@ -54,7 +57,7 @@ test("a new goal starts from the latest recorded value of its type", () => {
 test("editing keeps the starting point unless the type changes, and round-trips the form", () => {
   const [sample] = getGoals();
   const editDraft = draftFromGoal(sample);
-  assert.deepEqual(editDraft, { type: "weight", targetValue: "143.3", targetDate: "2026-12-31" });
+  assert.deepEqual(editDraft, { type: "weight", targetValue: "143.3003", targetDate: "2026-12-31" });
 
   const moved = buildGoal(sample.id, validateGoal({ ...editDraft, targetValue: "140" }, today).values, mockCheckIns, today, sample);
   assert.equal(moved.startValue, sample.startValue);
@@ -63,6 +66,16 @@ test("editing keeps the starting point unless the type changes, and round-trips 
   const retyped = buildGoal(sample.id, validateGoal({ ...editDraft, type: "hips", targetValue: "36" }, today).values, mockCheckIns, today, sample);
   assert.equal(retyped.unit, "cm");
   assert.equal(retyped.startValue, 96);
+});
+
+test("editing only a deadline preserves the goal's exact target and title", () => {
+  const precise = buildGoal("waist", validateGoal(draft({ type: "waist", targetValue: "30.25" }), today).values, mockCheckIns, today);
+  assert.equal(draftFromGoal(precise).targetValue, "30.25");
+  for (const goal of [getGoals()[0], precise]) {
+    const targetDate = "2027-01-15";
+    const values = validateGoal({ ...draftFromGoal(goal), targetDate }, today).values;
+    assert.deepEqual(buildGoal(goal.id, values, mockCheckIns, today, goal), { ...goal, targetDate, entries: goalEntries(goal.type, mockCheckIns) });
+  }
 });
 
 test("goals can be added, edited and deleted in the store", () => {
@@ -143,4 +156,55 @@ test("the chart marks the first weight goal whose target date hasn't passed", ()
   assert.equal(activeWeightGoal([waist, weight("old", "2026-11-24"), weight("next", "2026-11-25"), weight("later", "2027-01-01")], today).id, "next");
   assert.equal(activeWeightGoal([waist, weight("old", "2026-11-24")], today), undefined);
   assert.equal(activeWeightGoal([], today), undefined);
+});
+
+test("backfilled readings before the start cannot set a baseline or a date reached", () => {
+  const { values } = validateGoal(draft({ targetValue: "150" }), today);
+  const old = checkIn("2026-11-01", lbToKg(145));
+  const first = checkIn(today, lbToKg(160));
+  const hit = checkIn("2026-11-26", lbToKg(149));
+  const waiting = buildGoal("g", values, [], today);
+  const progress = (goal, readings) => getGoalProgress(withCheckIns(goal, readings));
+  assert.equal(progress(waiting, [old]).status, "no-data");
+  assert.equal(progress(waiting, [old, first, hit]).startValue, first.weightKg);
+  assert.equal(progress(buildGoal("g", values, [old, first], today), [old, first, hit]).achievedOn, hit.date);
+});
+
+test("same-day Profile additions, edits and deletions agree with the chart and the latest applicable goal reading", () => {
+  const weight = getGoals()[0];
+  const waistValues = validateGoal(draft({ type: "waist", targetValue: "28" }), today).values;
+  const waist = buildGoal("waist", waistValues, getCheckIns(), today);
+  const current = (goal) => getGoalProgress(withCheckIns(goal, getCheckIns())).currentValue;
+  const chartLatest = () => buildWeightChart(getCheckIns(), 30, today).points.at(-1).weightKg;
+  const before = getCheckIns();
+  try {
+    addCheckIn({ date: today, weightKg: 68, measurements: { waistCm: 74 } });
+    addCheckIn({ date: today, weightKg: 67, measurements: { waistCm: 73 } });
+    const second = getCheckIns().at(-1);
+    assert.equal(current(weight), 67);
+    assert.equal(current(weight), chartLatest());
+    assert.equal(current(waist), 73);
+    assert.equal(buildGoal("new", waistValues, getCheckIns(), today).startValue, 73);
+    updateCheckIn({ ...second, weightKg: 66, measurements: {} });
+    assert.equal(current(weight), 66);
+    assert.equal(current(weight), chartLatest());
+    assert.equal(current(waist), 74);
+    deleteCheckIn(second.id);
+    assert.equal(current(weight), 68);
+    assert.equal(current(weight), chartLatest());
+  } finally {
+    for (const entry of getCheckIns().slice(before.length)) deleteCheckIn(entry.id);
+  }
+  assert.deepEqual(getCheckIns(), before);
+  assert.equal(current(waist), waist.startValue);
+});
+
+test("moving below a target that matched the starting weight doesn't show a full progress bar", () => {
+  const { values } = validateGoal(draft({ targetValue: "150" }), today);
+  const first = checkIn(today, values.targetValue);
+  const goal = buildGoal("g", values, [first], today);
+  assert.equal(getGoalProgress(goal).status, "achieved");
+  const away = getGoalProgress(withCheckIns(goal, [first, checkIn("2026-11-26", lbToKg(148))]));
+  assert.equal(away.status, "in-progress");
+  assert.equal(away.percent, 0);
 });
