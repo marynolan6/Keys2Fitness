@@ -1,8 +1,19 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useCallback, useRef, useState } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { coachMessages } from "@/messages/mockMessagesCoach";
+import { addCoachMessage, getThreadMessages, markCoachThreadRead, useCoachMessages } from "@/messages/coachMessageStore";
 // K2F-282: Find the selected client's profile using their ID.
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
@@ -16,24 +27,57 @@ export default function CoachConversation() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { clientId } = useLocalSearchParams<{ clientId: string }>();
+  const messages = useCoachMessages();
+  const [draft, setDraft] = useState("");
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   // K2F-282: Retrieve the client selected from the Messages list.
   // Each client has a unique ID, so profiles won't get mixed up.
   const selectedClient = getClientById(clientId);
+  useFocusEffect(useCallback(() => {
+    markCoachThreadRead(clientId);
+  }, [clientId]));
 
   const oneHour = 30 * 60 * 1000;
 
-  const orderedMessages = coachMessages
-    .filter((message) => message.clientId === clientId)
-    .sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() -
-        new Date(b.createdAt).getTime(),
-    );
+  const orderedMessages = getThreadMessages(messages, clientId);
+
+  const sendMessage = () => {
+    const messageText = draft.trim();
+    if (!messageText || !clientId || !selectedClient) return;
+
+    const createdAt = new Date().toISOString();
+    const time = new Date(createdAt).toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+    addCoachMessage({
+      id: `coach-${Date.now()}`,
+      clientId,
+      clientName: selectedClient.name,
+      message: messageText,
+      createdAt,
+      time,
+      fromCoach: true,
+      unread: false,
+    });
+    setDraft("");
+  };
 
   return (
     <ThemedBackground>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={insets.top}
+      >
+      <ScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+      >
         <Pressable accessibilityRole="button" accessibilityLabel="Back to Messages" style={({ pressed }) => [styles.back, pressed && styles.pressed]}
           onPress={() => router.canGoBack() ? router.back() : router.replace("/coach/messages")}>
           <Text style={styles.backButton}>← Back to Messages</Text>
@@ -118,14 +162,90 @@ export default function CoachConversation() {
           );
         })}
       </ScrollView>
+      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <TextInput
+          accessibilityLabel="Message to client"
+          placeholder={`Message ${selectedClient?.name ?? "client"}…`}
+          placeholderTextColor={colors.textMuted}
+          value={draft}
+          onChangeText={setDraft}
+          style={styles.messageInput}
+          multiline
+          maxLength={1000}
+          returnKeyType="default"
+          textAlignVertical="top"
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+          disabled={!draft.trim() || !selectedClient}
+          onPress={sendMessage}
+          style={({ pressed }) => [
+            styles.sendButton,
+            (!draft.trim() || !selectedClient) && styles.sendButtonDisabled,
+            pressed && styles.sendButtonPressed,
+          ]}
+        >
+          <Text style={styles.sendButtonText}>Send</Text>
+        </Pressable>
+      </View>
+      </KeyboardAvoidingView>
     </ThemedBackground>
   );
 }
 
+
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   container: {
+    flexGrow: 1,
     width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
     padding: spacing.lg,
+  },
+  composer: {
+    alignItems: "flex-end",
+    backgroundColor: colors.surface,
+    borderTopColor: colors.textMuted,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  messageInput: {
+    backgroundColor: colors.surface,
+    borderColor: colors.textMuted,
+    borderRadius: radii.button,
+    borderWidth: StyleSheet.hairlineWidth,
+    color: colors.text,
+    flex: 1,
+    fontSize: typography.body,
+    maxHeight: 120,
+    minHeight: layout.minTouchTarget,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  sendButton: {
+    alignItems: "center",
+    backgroundColor: colors.primary,
+    borderRadius: radii.button,
+    justifyContent: "center",
+    minHeight: layout.minTouchTarget,
+    minWidth: 64,
+    paddingHorizontal: spacing.md,
+  },
+  sendButtonDisabled: {
+    opacity: 0.5,
+  },
+  sendButtonPressed: {
+    opacity: 0.8,
+  },
+  sendButtonText: {
+    color: colors.surface,
+    fontSize: typography.body,
+    fontWeight: "700",
   },
   backButton: {
     color: colors.primaryDark,
@@ -216,5 +336,6 @@ const styles = StyleSheet.create({
     fontSize: typography.body,
     textAlign: "center",
   },
+
 
 });
