@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { coachCheckIns } from "@/checkins/coachCheckIns";
@@ -16,17 +16,16 @@ import { ActionButton } from "@/components/ActionButton";
 import { useRecentClientActivity } from "@/hooks/useRecentClientActivity";
 import { auth } from "@/lib/firebase";
 import { isUnreadFor, mockMessages } from "@/messages/mockMessageCoachClient";
-import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
+import { colors, layout, radii, spacing, textStyles } from "@/theme";
 import { formatVideoDate } from "@/videoReviews/videoReview";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
-
+import { useCoachNotifications, type CoachNotification, } from "@/notifications/coachNotifications";
 const count = (value: number, singular: string) => `${value} ${singular}${value === 1 ? "" : "s"}`;
+function formatNotificationTime(timestamp: string | number) { return new Date(timestamp).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", }); }
 
 export default function CoachHome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
-  const wide = width >= layout.twoColumnWidth && !isCompactLayout(width, fontScale);
   const [panel, setPanel] = useState<CoachPanel | null>(null);
   const [name, setName] = useState("Coach");
   useEffect(() => onAuthStateChanged(auth, (user) => setName(user?.displayName?.trim().split(/\s+/)[0] || "Coach")), []);
@@ -38,50 +37,153 @@ export default function CoachHome() {
   const messages = mockMessages.filter((m) => m.senderType === "client" && isUnreadFor(m, "coach"))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const { status, activities } = useRecentClientActivity(clients);
+  const { notifications, unreadCount, markRead, } = useCoachNotifications({ pending, activities, activityStatus: status, });
   const activitySummary = status === "loading" ? "Loading client activity…" : status === "error" ? "Client activity could not be loaded." :
     activities.length ? `${count(activities.length, "workout")} in the last 7 days` : "No workouts in the last 7 days.";
   const latest = coachCheckIns[0];
+  const openNotification = (
+    notification: CoachNotification,
+  ) => {
+    markRead(notification.id);
 
+    if (notification.target.kind === "conversation") {
+      router.push({
+        pathname: "/coach-client/[clientId]/conversation",
+        params: { clientId: notification.target.id },
+      });
+      return;
+    }
+
+    if (notification.target.kind === "video") {
+      router.push({
+        pathname: "/coach-videos/[videoId]",
+        params: { videoId: notification.target.id },
+      });
+      return;
+    }
+
+    router.push({
+      pathname: "/coach-client/[clientId]",
+      params: { clientId: notification.target.id },
+    });
+  };
   return <ThemedBackground variant="home">
-    <ScrollView contentContainerStyle={[styles.content, wide && styles.wideContent, { paddingTop: insets.top + spacing.md }]}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md },]}>
       <K2FBrand coach />
       <DashboardGreeting name={name} />
-      <View style={[styles.workspace, wide && styles.columns]}>
-      <View style={[styles.workspace, wide && styles.column]}>
-      <View style={styles.inbox}>
-        <Text style={textStyles.eyebrow}>FORM CHECK INBOX</Text>
-        <Text accessibilityRole="header" style={textStyles.page}>{oldest ? count(pending.length, "pending video") : "All caught up"}</Text>
-        <Text style={textStyles.body}>{oldest ? `${oldest.clientName} · ${oldest.exerciseName}` : "There are no form checks waiting for feedback."}</Text>
-        {oldest && <><Text style={textStyles.meta}>Oldest submission · {formatVideoDate(oldest.submittedAt)}</Text>
-          <ActionButton label="Review oldest video" onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: oldest.id } })} />
-        </>}
-      </View>
-      <Text accessibilityRole="header" style={styles.heading}>Coach Dashboard</Text>
-      <CoachDashboardGrid tiles={[
-        { id: "videos", title: "Video reviews", summary: "Open full queue",
-          action: "View videos to review", onPress: () => router.push("/coach-videos") },
-        { id: "messages", title: "Recent Messages", summary: count(messages.length, "unread message"),
-          action: "View recent messages", onPress: () => setPanel("messages") },
-        { id: "clients", title: "Active Clients", summary: loadStatus === "loading" ? "Loading clients…" : loadStatus === "error" ? "Could not load clients. Tap to retry." : count(activeClients.length, "active client"),
-          loading: loadStatus === "loading",
-          action: loadStatus === "error" ? "Retry clients" : "Open active client list", onPress: loadStatus === "error" ? reloadCoachClients : () => setPanel("clients") },
-        { id: "activity", title: "Client Activity", summary: activitySummary, action: "View recent activity", onPress: () => setPanel("activity") },
-      ]} />
-      </View>
-      <View style={[styles.workspace, wide && styles.column]}>
-      <View style={styles.checkIn}>
-        <Text accessibilityRole="header" style={styles.heading}>Latest check-in</Text>
-        {latest ? <>
-          <Text style={styles.meta}>Demo check-in · {latest.date}</Text>
-          <Text style={styles.name}>{latest.clientName}</Text>
-          {latest.workoutsCompleted != null && latest.workoutsScheduled != null &&
-            <Text style={styles.body}>{latest.workoutsCompleted} of {latest.workoutsScheduled} scheduled workouts completed</Text>}
-          {latest.notes ? <Text style={styles.body}>{latest.notes}</Text> : null}
-        </> : <Text style={styles.body}>No client check-ins yet.</Text>}
-        <ActionButton label="View Recent Check-ins →" secondary onPress={() => router.push("/coach-checkins")} />
-      </View>
-      <ActionButton label="Open workout library" secondary onPress={() => router.push("/coach/workouts")} />
-      </View>
+      <View style={styles.workspace}>
+        <View style={styles.workspace}>
+          <View style={styles.inbox}>
+            <Text style={textStyles.eyebrow}>FORM CHECK INBOX</Text>
+            <Text accessibilityRole="header" style={textStyles.page}>{oldest ? count(pending.length, "pending video") : "All caught up"}</Text>
+            <Text style={textStyles.body}>{oldest ? `${oldest.clientName} · ${oldest.exerciseName}` : "There are no form checks waiting for feedback."}</Text>
+            {oldest && <><Text style={textStyles.meta}>Oldest submission · {formatVideoDate(oldest.submittedAt)}</Text>
+              <ActionButton label="Review oldest video" onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: oldest.id } })} />
+            </>}
+          </View>
+          <Text accessibilityRole="header" style={styles.heading}>Coach Dashboard</Text>
+          <CoachDashboardGrid tiles={[
+            {
+              id: "videos", title: "Video reviews", summary: "Open full queue",
+              action: "View videos to review", onPress: () => router.push("/coach-videos")
+            },
+            {
+              id: "messages", title: "Recent Messages", summary: count(messages.length, "unread message"),
+              action: "View recent messages", onPress: () => setPanel("messages")
+            },
+            {
+              id: "clients", title: "Active Clients", summary: loadStatus === "loading" ? "Loading clients…" : loadStatus === "error" ? "Could not load clients. Tap to retry." : count(activeClients.length, "active client"),
+              loading: loadStatus === "loading",
+              action: loadStatus === "error" ? "Retry clients" : "Open active client list", onPress: loadStatus === "error" ? reloadCoachClients : () => setPanel("clients")
+            },
+            { id: "activity", title: "Client Activity", summary: activitySummary, action: "View recent activity", onPress: () => setPanel("activity") },
+          ]} />
+
+          <View style={styles.notificationsPanel}>
+            <View style={styles.notificationsHeader}>
+              <Text style={styles.heading}>Notifications</Text>
+
+              <Text style={styles.unreadCount}>
+                {unreadCount} unread
+              </Text>
+            </View>
+
+            {notifications.length === 0 ? (
+              <Text style={styles.emptyNotifications}>
+                No notifications yet.
+              </Text>
+            ) : (
+              <ScrollView
+                style={styles.notificationsScroll}
+                contentContainerStyle={styles.notificationsContent}
+                showsVerticalScrollIndicator
+                nestedScrollEnabled
+              >
+                {notifications.map((notification) => (
+                  <Pressable
+                    key={notification.id}
+                    onPress={() => openNotification(notification)}
+                    style={({ pressed }) => [
+                      styles.notificationRow,
+                      !notification.read && styles.unreadNotification,
+                      pressed && styles.notificationPressed,
+                    ]}
+                  >
+                    <View style={styles.notificationInfo}>
+                      <View style={styles.notificationTopRow}>
+                        <Text
+                          style={[
+                            styles.notificationClient,
+                            !notification.read &&
+                            styles.unreadNotificationText,
+                          ]}
+                        >
+                          {notification.clientName}
+                        </Text>
+
+                        <Text style={styles.notificationType}>
+                          {notification.type}
+                        </Text>
+                      </View>
+
+                      <Text
+                        style={[
+                          styles.notificationTitle,
+                          !notification.read &&
+                          styles.unreadNotificationText,
+                        ]}
+                      >
+                        {notification.title}
+                      </Text>
+
+                      <Text style={styles.notificationBody}>
+                        {notification.body}
+                      </Text>
+
+                      <Text style={styles.notificationTime}>
+                        {formatNotificationTime(notification.createdAt)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+        <View style={styles.workspace}>
+          <View style={styles.checkIn}>
+            <Text accessibilityRole="header" style={styles.heading}>Latest check-in</Text>
+            {latest ? <>
+              <Text style={styles.meta}>Demo check-in · {latest.date}</Text>
+              <Text style={styles.name}>{latest.clientName}</Text>
+              {latest.workoutsCompleted != null && latest.workoutsScheduled != null &&
+                <Text style={styles.body}>{latest.workoutsCompleted} of {latest.workoutsScheduled} scheduled workouts completed</Text>}
+              {latest.notes ? <Text style={styles.body}>{latest.notes}</Text> : null}
+            </> : <Text style={styles.body}>No client check-ins yet.</Text>}
+            <ActionButton label="View Recent Check-ins →" secondary onPress={() => router.push("/coach-checkins")} />
+          </View>
+          <ActionButton label="Open workout library" secondary onPress={() => router.push("/coach/workouts")} />
+        </View>
       </View>
     </ScrollView>
     {panel && <CoachDashboardPanel panel={panel} clients={activeClients} messages={messages} activities={activities}
@@ -93,14 +195,101 @@ export default function CoachHome() {
 const styles = StyleSheet.create({
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   workspace: { gap: spacing.md },
-  wideContent: { maxWidth: layout.workspaceWidth },
-  columns: { flexDirection: "row", alignItems: "flex-start", gap: spacing.lg },
-  column: { flex: 1, minWidth: 0 },
-  inbox: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.sm,
-    borderWidth: 1, borderColor: colors.border, borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark },
+  inbox: {
+    backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.sm,
+    borderWidth: 1, borderColor: colors.border, borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark
+  },
   heading: textStyles.section,
   checkIn: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.sm },
   name: textStyles.label,
   body: textStyles.body,
   meta: textStyles.meta,
+  notificationsPanel: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.card,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+
+  notificationsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  unreadCount: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  notificationsScroll: {
+    maxHeight: 260,
+  },
+
+  notificationsContent: {
+    gap: spacing.xs,
+  },
+
+  notificationRow: {
+    borderRadius: radii.card,
+    padding: spacing.sm,
+  },
+
+  unreadNotification: {
+    backgroundColor: colors.surfaceMuted,
+  },
+
+  notificationPressed: {
+    opacity: 0.65,
+  },
+
+  notificationInfo: {
+    gap: 2,
+  },
+
+  notificationTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  notificationClient: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  unreadNotificationText: {
+    fontWeight: "800",
+  },
+
+  notificationType: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "capitalize",
+  },
+
+  notificationTitle: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+
+  notificationBody: {
+    color: colors.textMuted,
+    fontSize: 12,
+  },
+
+  notificationTime: {
+    color: colors.textMuted,
+    fontSize: 11,
+  },
+
+  emptyNotifications: {
+    color: colors.textMuted,
+    paddingVertical: spacing.md,
+    textAlign: "center",
+  },
 });
