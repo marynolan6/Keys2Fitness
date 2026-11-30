@@ -20,6 +20,7 @@ import {
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { coachCheckIns } from "@/checkins/coachCheckIns";
+import { BackButton } from "@/components/BackButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
@@ -41,12 +42,7 @@ export default function RecentCheckIns() {
           <View style={styles.header}>
             <K2FBrand coach />
             {/* Return to the coach dashboard */}
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => router.replace("/coach")}
-            >
-              <Text style={styles.backText}>← Back to Coach Home</Text>
-            </TouchableOpacity>
+            <BackButton accessibilityLabel="Back to coach home" onPress={() => router.dismissTo("/coach")} />
 
             <PageTitle>Recent Check-ins</PageTitle>
             <Text style={styles.subtitle}>
@@ -134,16 +130,6 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.md,
     marginBottom: spacing.sm,
-  },
-
-  backButton: {
-    minHeight: layout.minTouchTarget,
-    justifyContent: "center",
-  },
-
-  backText: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
   },
 
 

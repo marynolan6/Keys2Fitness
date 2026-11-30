@@ -22,7 +22,7 @@ export default function NutritionScreen() {
   return <ThemedBackground>
     <Stack.Screen options={{ headerShown: false }} />
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]} keyboardShouldPersistTaps="handled">
-      <SectionMasthead onBack={() => router.canGoBack() ? router.back() : router.replace("/client/home")} />
+      <SectionMasthead backLabel="Back from nutrition" onBack={() => router.canGoBack() ? router.back() : router.replace("/client/home")} />
       <PageTitle>Nutrition</PageTitle>
       {library.status === "loading" ? <Text style={styles.body}>Loading demo client…</Text>
         : library.status === "error" ? <>

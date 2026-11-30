@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCoachClients } from "@/clients/clientStore";
 import { WorkoutHistoryDetails } from "@/components/WorkoutHistoryDetails";
+import { BackButton } from "@/components/BackButton";
 import { useWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { workoutHistoryTotals, type WorkoutHistoryEntry } from "@/workouts/workoutSessionModel";
@@ -94,10 +95,7 @@ export function WorkoutHistorySection({ title = "Workout history" }: { title?: s
             {feedback ?? (history.detail ? <WorkoutHistoryDetails entry={history.detail} />
               : <Text style={styles.body}>This workout record is unavailable for the selected client. Return to workout history and choose another record.</Text>)}
           </ScrollView>
-          <Pressable accessibilityRole="button" onPress={() => history.dispatch({ type: "back" })}
-            style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-            <Text style={styles.link}>Back to workout history</Text>
-          </Pressable>
+           <BackButton accessibilityLabel="Back to workout history" onPress={() => history.dispatch({ type: "back" })} />
         </View>
       </View>
     </Modal>

@@ -49,10 +49,10 @@ def main():
     tap(checkbox)
     assert_summary("All exercises complete")
     tap(matching(snapshot(), "Open quick access menu")[0])
-    tap(matching(wait_for("Menu"), "Home")[0])
+    tap(matching(wait_for("Close quick access menu"), "Home")[0])
     # Reenter through the actual dashboard card, creating a new workout view.
-    card_label = "Continue workout: Upper Body Strength. Current workout. Week 5, Day 3 · 4 exercises · 45 min"
-    tap(scroll_to(card_label))
+    tap(scroll_to("Continue workout →"))
+    wait_for("Upper Body Strength")
     wait_for("Ⅱ Pause Workout")
     assert_summary("All exercises complete")
     print("PASS: pause disables completion; dashboard Continue restores progress and resumes the clock")

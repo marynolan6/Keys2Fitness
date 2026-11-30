@@ -9,6 +9,7 @@ export type MockMessage = {
   createdAt: string;
   senderType: "client" | "coach";
   unreadFor?: MessageViewer;
+  read?: boolean;
 };
 
 export const mockMessages: MockMessage[] = [
@@ -255,5 +256,5 @@ export function isUnreadFor(
   message: MockMessage,
   viewer: MessageViewer,
 ) {
-  return message.unreadFor === viewer;
+  return message.unreadFor === viewer && !message.read;
 }

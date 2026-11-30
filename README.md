@@ -52,14 +52,15 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Coach dashboard and client list | Client summaries, activity, profiles, and navigation using clearly labeled demo data. |
 | Workout library | Search reusable templates and assigned workouts by name or exercise. Open an item for its prescription and notes, edit a template, or change a recommendation on a client's copy. |
 | Exercise prescriptions | Sets, repetitions, optional weight in pounds, optional rest duration, instructions, alternatives, and validation. |
-| Workout assignment | Review the workout and named recipients, confirm or cancel, and see saved assignment status. Independent copies are available to the selected demo clients on the same device. |
+| Workout assignment | Confirm named recipients and an optional date, then edit or remove a client's assigned copy. The source template, other assignments and completed history stay intact. |
+| Workout calendar | Coaches can schedule, move or clear dates on existing assignments. Clients can browse their own upcoming workouts, choose a day or open an undated workout. Both roles use the same on-device library. [Calendar walkthrough](K2F/docs/workout-calendar.md) |
 | Client-specific recommendations | Edit an existing assigned exercise's recommendation independently of reusable instructions and prescriptions, scoped to the client, workout, and exercise. |
 | Workout tracking | Log reps and pounds per set, review the entries before finishing, and see those same values in history. A pinned indicator shows completed/remaining exercises and restored progress; 100% is reserved for all exercises complete. |
 | Workout history | Open Progress or choose Workout history from the + menu to review completed workouts, recorded sets, and active time saved on this device. |
 | Profiles and preferences | Client profile/preferences persist locally. Coach profile editing is currently a local UI prototype. |
 | Goals and weight measurements | Authenticated Firestore reads/writes for the current weight goal and weight entries, including entry editing/deletion. Dashboard goal summaries also include mock data. |
 | Weight progress chart | Client Progress plots sample check-in weights in pounds over 30 days, 90 days, or all time. [All-time chart preview](K2F/docs/images/weight-progress-chart.png) |
-| Messaging | Conversation UI, search, local message composition, and on-device read markers. End-to-end coach/client message delivery is not yet connected. |
+| Messaging | Coach and client previews share client-scoped conversations on the same device. The inbox, badge and coach notifications reflect read state. Message content resets on reload; cross-device delivery is not connected. |
 | Check-ins | Demo check-in/history views and coach navigation. |
 | Nutrition | Client-scoped demo calorie/macro targets, coach tips, dated food logging and intake comparison. Coach edits update the shared in-memory client plan without rewriting logged food. |
 | Media and notifications | Sample exercise-video and form-check views; production media workflows and notifications remain integration work. |
@@ -284,6 +285,8 @@ npm run check:branding
 ```
 
 `npm test` runs every Node test in `K2F/tests`. For a workout-only run, use `npm run test:workouts`. The Python command checks fixture cleanup without a device. The [Android smoke drivers](K2F/docs/smoke-test-cleanup.md) exercise the UI and restore workout data after each run. See the [repository audit](K2F/docs/codebase-audit.md) for the checks run on this branch.
+
+The [Sprint 5 UI handoff](K2F/docs/sprint-5-ui-journeys.md) records client and coach walkthroughs, Firebase Emulator setup, responsive checks and release limitations. The [Back button standard](K2F/docs/theme-standards.md#back-buttons) includes the Android video-review preview.
 
 ## Next-semester roadmap
 

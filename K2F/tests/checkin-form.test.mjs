@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { draftFromCheckIn, emptyCheckInDraft, readStoredCheckIn, validateCheckIn } from "../src/checkins/checkInForm.ts";
+import { registerSourceTypes } from "./helpers/source-types.mjs";
+const hooks = registerSourceTypes();
+const { draftFromCheckIn, emptyCheckInDraft, readStoredCheckIn, validateCheckIn } = await import("../src/checkins/checkInForm.ts");
+hooks.deregister();
 
 const today = "2026-11-25";
 const draft = (fields) => ({ ...emptyCheckInDraft(today), ...fields });

@@ -3,7 +3,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFirstUnreadIndex } from "@/messages/MessageReadState";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { ConversationHeader, NewMessagesDivider, TypingIndicator } from "@/messages/MessageFeatures";
-import { mockCoachTyping, mockMessages, type MockMessage } from "@/messages/mockMessageCoachClient";
+import { mockCoachTyping } from "@/messages/mockMessageCoachClient";
+import { addMessage, getThreadMessages, useMessages } from "@/messages/messageStore";
+import { getClientById } from "@/clients/mockClients";
+import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
+import { PageTitle } from "@/components/K2FBrand";
+import { ActionButton } from "@/components/ActionButton";
 import { MessageBubble } from "@/messages/MessageBubble";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 import { searchMessages } from "@/messages/messageSearch";
@@ -14,18 +19,20 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { colors, layout, navigation, spacing, typography } from "@/theme";
 
 export default function Messages() {
+  const library = useWorkoutLibraryState();
+  const client = getClientById(library.data.previewClientId);
+  const insets = useSafeAreaInsets();
+  if (library.status !== "ready" || !client) return <ThemedBackground><View style={[styles.headerArea, { paddingTop: insets.top + spacing.md }]}>
+    <PageTitle>Messages</PageTitle><Text style={styles.empty}>{library.status === "loading" ? "Loading conversation…" : "Conversation unavailable."}</Text>
+    {library.status === "error" && <ActionButton label="Retry conversation" onPress={() => { void workoutLibrary.load(); }} />}
+  </View></ThemedBackground>;
+  return <ClientThread key={client.id} clientId={client.id} clientName={client.name} />;
+}
+
+function ClientThread({ clientId, clientName }: { clientId: string; clientName: string }) {
   const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollViewInstance>(null);
-
-  const [messages, setMessages] = useState<MockMessage[]>(() =>
-    mockMessages
-      .filter((item) => item.clientId === "1")
-      .sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() -
-          new Date(b.createdAt).getTime(),
-      ),
-  );
+  const messages = getThreadMessages(useMessages(), clientId);
 
   const [message, setMessage] = useState("");
 
@@ -40,28 +47,21 @@ export default function Messages() {
     setSearchQuery("");
   }
 
-  const firstUnreadIndex = useFirstUnreadIndex(messages, "client", "client-1-read-messages-test-2");
+  const firstUnreadIndex = useFirstUnreadIndex(messages, clientId);
 
   function sendMessage() {
     const trimmedMessage = message.trim();
 
     if (!trimmedMessage) return;
 
-    const newMessage: MockMessage = {
+    addMessage({
       id: `client-${Date.now()}`,
-      clientId: "1",
-      clientName: "Spencer",
-      sender: "Spencer",
+      clientId, clientName, sender: clientName,
       message: trimmedMessage,
       createdAt: new Date().toISOString(),
       senderType: "client",
       unreadFor: "coach",
-    };
-
-    setMessages((currentMessages) => [
-      ...currentMessages,
-      newMessage,
-    ]);
+    });
 
     setMessage("");
   }

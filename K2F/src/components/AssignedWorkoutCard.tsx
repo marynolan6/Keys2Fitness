@@ -4,6 +4,7 @@ import { actionColors, colors, layout, radii, spacing, textStyles, typography } 
 import type { AssignedWorkout } from "@/workouts/workout";
 import { countLabel } from "@/workouts/workoutLabels";
 import { getWorkoutCardLabels, type WorkoutSession } from "@/workouts/workoutSessionModel";
+import { calendarDateLabel } from "@/utils/calendarDate";
 
 type Props = {
   workout: AssignedWorkout | null;
@@ -28,6 +29,7 @@ export function AssignedWorkoutCard({ workout, onOpen, session = null, assignedA
   const status = featured || session ? labels.status : null;
   const action = featured || labels.continuing ? labels.action : "Open workout";
   const summary = [
+    workout.scheduledDate && calendarDateLabel(workout.scheduledDate),
     workout.scheduleLabel?.trim(),
     countLabel(workout.exercises.length, "exercise"),
     workout.durationMinutes != null && workout.durationMinutes > 0

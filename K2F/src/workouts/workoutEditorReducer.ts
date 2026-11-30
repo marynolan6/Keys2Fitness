@@ -1,10 +1,12 @@
-import { draftFromTemplate, emptyWorkoutDraft, type DraftExercise, type WorkoutDraft, type WorkoutTemplate } from "./workoutLibraryModel";
+import { assignmentTarget, draftFromAssignment, draftFromTemplate, emptyWorkoutDraft, type AssignmentTarget, type ClientWorkoutAssignment, type DraftExercise, type WorkoutDraft, type WorkoutTemplate } from "./workoutLibraryModel";
 import type { SaveWorkoutResult } from "./workoutLibraryService";
 
 export type ExercisePickerState = { kind: "add" } | { kind: "alternative"; id: string } | null;
-type EditorWorkflow = { status: "editing" } | { status: "confirming" } | { status: "saving" } | { status: "saved"; result: SaveWorkoutResult } | { status: "error"; message: string };
+export type WorkoutEditorResult = SaveWorkoutResult | "assignment-updated";
+type EditorWorkflow = { status: "editing" } | { status: "confirming" } | { status: "saving" } | { status: "saved"; result: WorkoutEditorResult } | { status: "error"; message: string };
 export type WorkoutEditorState = {
   draft: WorkoutDraft;
+  assignment?: AssignmentTarget;
   selectedClients: string[];
   reusable: boolean;
   picker: ExercisePickerState;
@@ -13,7 +15,7 @@ export type WorkoutEditorState = {
 };
 
 export type WorkoutEditorAction =
-  | { type: "field-changed"; field: "title" | "durationMinutes" | "notes"; value: string }
+  | { type: "field-changed"; field: "title" | "durationMinutes" | "notes" | "scheduleLabel" | "scheduledDate"; value: string }
   | { type: "exercise-changed"; id: string; update: Partial<DraftExercise> }
   | { type: "exercise-added"; exercise: DraftExercise }
   | { type: "exercise-removed"; id: string }
@@ -25,14 +27,15 @@ export type WorkoutEditorAction =
   | { type: "confirmation-requested" }
   | { type: "confirmation-canceled" }
   | { type: "save-started" }
-  | { type: "save-succeeded"; result: SaveWorkoutResult }
+  | { type: "save-succeeded"; result: WorkoutEditorResult }
   | { type: "save-failed"; error: string };
 
-export function createWorkoutEditorState(options: { template?: WorkoutTemplate; initialClientId?: string; availableClientIds: readonly string[] }): WorkoutEditorState {
+export function createWorkoutEditorState(options: { template?: WorkoutTemplate; assignment?: ClientWorkoutAssignment; initialClientId?: string; availableClientIds: readonly string[] }): WorkoutEditorState {
   return {
-    draft: options.template ? draftFromTemplate(options.template) : emptyWorkoutDraft(),
-    selectedClients: options.initialClientId && options.availableClientIds.includes(options.initialClientId) ? [options.initialClientId] : [],
-    reusable: true, picker: null, errors: {}, workflow: { status: "editing" },
+    draft: options.assignment ? draftFromAssignment(options.assignment) : options.template ? draftFromTemplate(options.template) : emptyWorkoutDraft(),
+    ...(options.assignment && { assignment: assignmentTarget(options.assignment) }),
+    selectedClients: !options.assignment && options.initialClientId && options.availableClientIds.includes(options.initialClientId) ? [options.initialClientId] : [],
+    reusable: !options.assignment, picker: null, errors: {}, workflow: { status: "editing" },
   };
 }
 

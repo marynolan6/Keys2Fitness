@@ -89,7 +89,7 @@ test("editing and deleting templates preserve already assigned notes, prescripti
   assert.deepEqual(repo.getState().data.assignments[0], assigned);
   await repo.deleteTemplate(result.templateId);
   assert.equal(repo.getState().data.templates.length, 0);
-  assert.deepEqual(resolveWorkoutById(repo.getState().data, assigned.id, () => undefined), assigned.workout);
+  assert.deepEqual(resolveWorkoutById(repo.getState().data, assigned.id, assigned.clientId), assigned.workout);
   assert.equal(parseWorkoutLibrary(entries.get(workoutLibraryKey)).assignments.length, 1);
 });
 
@@ -129,12 +129,12 @@ test("client preview isolation and latest assignment work while preserving earli
   const replacement = await repo.assignTemplate({ templateId: first.templateId, clientIds: ["1"] });
   await repo.setPreviewClient("2");
   const data = repo.getState().data;
-  assert.equal(resolveClientWorkout(data, "1", null).id, replacement[0].id);
-  assert.equal(resolveClientWorkout(data, "2", null).id, second[0].id);
-  assert.equal(resolveClientWorkout(data, "3", null), null);
-  assert.equal(canPreviewWorkout(data, second[0].id, "1", () => undefined), false);
-  assert.equal(canPreviewWorkout(data, second[0].id, "2", () => undefined), true);
-  assert.equal(resolveWorkoutById(data, first.assignments[0].id, () => undefined).id, first.assignments[0].id);
+  assert.equal(resolveClientWorkout(data, "1").id, replacement[0].id);
+  assert.equal(resolveClientWorkout(data, "2").id, second[0].id);
+  assert.equal(resolveClientWorkout(data, "3"), null);
+  assert.equal(canPreviewWorkout(data, second[0].id, "1"), false);
+  assert.equal(canPreviewWorkout(data, second[0].id, "2"), true);
+  assert.equal(resolveWorkoutById(data, first.assignments[0].id, "1").id, first.assignments[0].id);
   const restarted = create(); await restarted.load();
   assert.equal(restarted.getState().data.previewClientId, "2");
 });
@@ -145,20 +145,21 @@ test("Home pins the active assignment once, keeps dated, same-title copies reach
   const [newer, foreign] = await repo.assignTemplate({ templateId, clientIds: ["2", "1"] });
   await repo.setPreviewClient("2");
   const data = repo.getState().data;
-  const rows = (activeId) => clientHomeWorkoutRows(data, activeId, null, () => undefined);
+  const rows = (activeId) => clientHomeWorkoutRows(data, activeId);
   assert.deepEqual(rows(first.id).map((r) => [r.workout.id, r.assignedAt]), [[first.id, first.assignedAt], [newer.id, newer.assignedAt]]);
   for (const activeId of [undefined, newer.id, foreign.id, "missing"]) {
     assert.deepEqual(rows(activeId).map((r) => r.workout.id), [newer.id, first.id]);
   }
 });
 
-test("Home shows only the first demo client's current or fallback sample when no assignments exist", () => {
-  const sample = { id: "today", title: "Today's sample" };
-  const active = { id: "lower-body-next", title: "Lower body" };
-  const lookup = (id) => id === active.id ? active : undefined;
-  assert.deepEqual(clientHomeWorkoutRows(initial(), active.id, sample, lookup), [{ workout: active }]);
-  assert.deepEqual(clientHomeWorkoutRows(initial(), undefined, sample, lookup), [{ workout: sample }]);
-  assert.deepEqual(clientHomeWorkoutRows({ ...initial(), previewClientId: "2" }, active.id, sample, lookup), []);
+test("Home shows the stored current sample, pins an active upcoming copy, and never recreates a missing sample", () => {
+  const sample = { id: "today", status: "current", title: "Today's sample" };
+  const active = { id: "lower-body-next", status: "upcoming", title: "Lower body" };
+  const data = { ...initial(), assignments: [sample, active].map((workout) => ({ id: workout.id, workout, clientId: "1" })) };
+  assert.deepEqual(clientHomeWorkoutRows(data, active.id).map((r) => r.workout), [active, sample]);
+  assert.deepEqual(clientHomeWorkoutRows(data).map((r) => r.workout), [sample]);
+  assert.deepEqual(clientHomeWorkoutRows({ ...data, previewClientId: "2" }, active.id), []);
+  assert.deepEqual(clientHomeWorkoutRows(initial(), sample.id), []);
 });
 
 test("invalid assignment selections, missing templates and malformed stored data do not overwrite saved work", async () => {

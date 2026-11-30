@@ -1,5 +1,6 @@
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 import { ActionButton } from "@/components/ActionButton";
+import { BackButton } from "@/components/BackButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { BrandedPage } from "@/components/BrandedPage";
@@ -20,22 +21,19 @@ import { useWorkoutSession } from "@/hooks/useWorkoutSession";
 import type { WorkoutTimerAction } from "@/workouts/workoutSessionService";
 
 import { getWorkoutCoachNote } from "@/workouts/coachNote";
-import { assignmentForDisplay } from "@/workouts/workoutAssignmentLookup";
-import { getWorkoutById, workoutBelongsToClient } from "@/workouts/workoutSource";
+import { resolveWorkoutById } from "@/workouts/workoutAssignmentLookup";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { getWorkoutProgress } from "@/workouts/workoutProgress";
 import { countLabel, prescriptionLabel } from "@/workouts/workoutLabels";
 import type { AssignedWorkout } from "@/workouts/workout";
 import { getAlternativeName, isUsingAlternative, performedExerciseName } from "@/workouts/exerciseAlternative";
+import { calendarDateLabel } from "@/utils/calendarDate";
 
 export default function WorkoutDetails() {
     const { workoutId, resume } = useLocalSearchParams<{ workoutId: string; resume?: string }>();
     const router = useRouter();
     const library = useWorkoutLibraryState();
-    const savedWorkout = workoutBelongsToClient(workoutId, library.data.previewClientId) ? getWorkoutById(workoutId) : undefined;
-    const assignment = library.data.assignments.find((item) => item.id === savedWorkout?.id);
-    const workout = useMemo(() => assignment ? assignmentForDisplay(assignment, library.data.templates) : savedWorkout,
-      [assignment, library.data.templates, savedWorkout]);
+    const workout = useMemo(() => resolveWorkoutById(library.data, workoutId, library.data.previewClientId), [library.data, workoutId]);
 
     if (library.status !== "ready") return <BrandedPage underNativeHeader title={library.status === "loading" ? "Loading workout…" : "Workout unavailable"}>
       {library.status === "error" && <><Text accessibilityRole="alert" style={styles.subtitle}>{library.error}</Text>
@@ -48,13 +46,7 @@ export default function WorkoutDetails() {
       return (
         <BrandedPage underNativeHeader title="Workout unavailable">
           <Text style={styles.subtitle}>This workout could not be found.</Text>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.finishButton}
-            onPress={() => router.replace("/client/home")}
-          >
-            <Text style={styles.finishButtonText}>Back to dashboard</Text>
-          </Pressable>
+          <BackButton accessibilityLabel="Back to dashboard" onPress={() => router.dismissTo("/client/home")} />
         </BrandedPage>
       );
     }
@@ -131,7 +123,7 @@ return (
         <PageTitle>{workout.title}</PageTitle>
         <View style={[styles.subtitleRow, compact && styles.subtitleRowCompact]}>
           <Text style={[styles.subtitle, styles.subtitleText]}>
-            {[workoutStatus, workout.scheduleLabel].filter(Boolean).join(" · ")}
+             {[workoutStatus, workout.scheduledDate && calendarDateLabel(workout.scheduledDate), workout.scheduleLabel].filter(Boolean).join(" · ")}
           </Text>
         </View>
 
@@ -448,17 +440,4 @@ const styles = StyleSheet.create({
   },
   buttonRowCompact: { flexDirection: "column" },
   buttonPressed: { opacity: 0.75 },
-  finishButton: {
-    alignItems: "center",
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    justifyContent: "center",
-    marginTop: spacing.md,
-    minHeight: layout.minTouchTarget + spacing.md,
-  },
-  finishButtonText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
 });

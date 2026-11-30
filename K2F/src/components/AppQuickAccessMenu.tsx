@@ -4,8 +4,8 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensi
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
 import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
-import { getClientAssignedWorkout, workoutBelongsToClient } from "@/workouts/workoutSource";
-import { useWorkoutLibraryState } from "@/workouts/workoutLibraryStore";
+import { canPreviewWorkout, resolveClientWorkout } from "@/workouts/workoutAssignmentLookup";
+import { workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { loadActiveWorkoutSession } from "@/workouts/workoutSession";
 
 export type NavigationRole = "client" | "coach";
@@ -13,6 +13,7 @@ export type NavigationRole = "client" | "coach";
 const clientItems = [
   { label: "Home", path: "/client/home", icon: { ios: "house", android: "home", web: "home" } },
   { label: "Workout", path: "/client/home/workout", icon: { ios: "dumbbell", android: "fitness_center", web: "fitness_center" } },
+  { label: "Workout calendar", path: "/client/home/calendar", icon: { ios: "calendar", android: "calendar_month", web: "calendar_month" } },
   { label: "Workout history", path: "/client/history", icon: { ios: "clock.arrow.circlepath", android: "history", web: "history" } },
   { label: "Nutrition", path: "/client/home/nutrition", icon: { ios: "fork.knife", android: "restaurant", web: "restaurant" } },
   { label: "Messages", path: "/client/messages", icon: { ios: "message", android: "chat", web: "chat" } },
@@ -23,6 +24,7 @@ const clientItems = [
 const coachItems = [
   { label: "Home", path: "/coach", icon: { ios: "house", android: "home", web: "home" } },
   { label: "Workout Library", path: "/coach/workouts", icon: { ios: "dumbbell", android: "fitness_center", web: "fitness_center" } },
+  { label: "Workout calendar", path: "/coach/workouts/calendar", icon: { ios: "calendar", android: "calendar_month", web: "calendar_month" } },
   { label: "Check-ins", path: "/coach-checkins", icon: { ios: "checkmark.circle", android: "task_alt", web: "task_alt" } },
   // K2F-265: client videos waiting for the coach's feedback
   { label: "Video reviews", path: "/coach-videos", icon: { ios: "video", android: "videocam", web: "videocam" } },
@@ -43,7 +45,8 @@ export function AppQuickAccessMenu({ role, visible, onClose }: {
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const items = role === "client" ? clientItems : coachItems;
-  const library = useWorkoutLibraryState();
+  const selectedPath = items.filter(({ label, path }) => pathname === path || (label !== "Home" && pathname.startsWith(`${path}/`)))
+    .sort((a, b) => b.path.length - a.path.length)[0]?.path;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -55,7 +58,7 @@ export function AppQuickAccessMenu({ role, visible, onClose }: {
         <View accessibilityViewIsModal style={[styles.panel, compact && styles.compactPanel]}>
           <ScrollView contentContainerStyle={styles.content}>
             {items.map((item) => {
-              const selected = item.label === "Home" ? pathname === item.path : pathname.startsWith(item.path);
+              const selected = item.path === selectedPath;
               return (
                 <Pressable key={item.label} accessibilityRole="button"
                   accessibilityLabel={item.label}
@@ -63,9 +66,12 @@ export function AppQuickAccessMenu({ role, visible, onClose }: {
                   onPress={async () => {
                     if (item.label === "Workout") {
                       try {
+                        await workoutLibrary.load();
+                        const library = workoutLibrary.getState();
+                        if (library.status !== "ready") throw new Error("Workout library unavailable");
                         const clientId = library.data.previewClientId;
-                        const active = await loadActiveWorkoutSession((id) => workoutBelongsToClient(id, clientId));
-                        const workoutId = active?.workoutId ?? getClientAssignedWorkout(clientId)?.id;
+                        const active = await loadActiveWorkoutSession((id) => canPreviewWorkout(library.data, id, clientId));
+                        const workoutId = active?.workoutId ?? resolveClientWorkout(library.data, clientId)?.id;
                         onClose();
                         if (workoutId) router.navigate({ pathname: "/client/home/workout/[workoutId]",
                           params: { workoutId, ...(active ? { resume: String(Date.now()) } : {}) } });

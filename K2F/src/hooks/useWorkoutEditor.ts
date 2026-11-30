@@ -1,16 +1,17 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 
 import { newDraftExercise } from "@/workouts/exerciseCatalog";
-import { validateWorkoutDraft, type DraftExercise, type WorkoutTemplate } from "@/workouts/workoutLibraryModel";
-import { createWorkoutEditorState, workoutEditorReducer, type ExercisePickerState } from "@/workouts/workoutEditorReducer";
+import { validateWorkoutDraft, type ClientWorkoutAssignment, type DraftExercise, type WorkoutTemplate } from "@/workouts/workoutLibraryModel";
+import { createWorkoutEditorState, workoutEditorReducer, type ExercisePickerState, type WorkoutEditorResult } from "@/workouts/workoutEditorReducer";
 import { workoutLibraryService } from "@/workouts/workoutLibraryStore";
-import type { SaveWorkoutResult, WorkoutLibraryService } from "@/workouts/workoutLibraryService";
+import type { WorkoutLibraryService } from "@/workouts/workoutLibraryService";
 
 export function useWorkoutEditor(options: {
   template?: WorkoutTemplate;
+  assignment?: ClientWorkoutAssignment;
   initialClientId?: string;
   availableClientIds: readonly string[];
-  onSaved: (result: SaveWorkoutResult) => void;
+  onSaved: (result: WorkoutEditorResult) => void;
   service?: WorkoutLibraryService;
 }) {
   const service = options.service ?? workoutLibraryService;
@@ -18,7 +19,7 @@ export function useWorkoutEditor(options: {
   const [state, dispatch] = useReducer(workoutEditorReducer, options, createWorkoutEditorState);
   const pending = useRef(false);
   const [reviewClients, setReviewClients] = useState<{ id: string; name: string }[] | null>(null);
-  const deliveredResult = useRef<SaveWorkoutResult | null>(null);
+  const deliveredResult = useRef<WorkoutEditorResult | null>(null);
   useEffect(() => {
     if (state.workflow.status === "saved" && deliveredResult.current !== state.workflow.result) {
       deliveredResult.current = state.workflow.result;
@@ -35,7 +36,7 @@ export function useWorkoutEditor(options: {
     dispatch({ type: "confirmation-requested" });
   }
 
-  async function save(): Promise<void> {
+  async function save(scheduledDate?: string): Promise<void> {
     if (pending.current || state.workflow.status === "saved") return;
     if (state.selectedClients.length && !reviewClients) return;
     const errors = validateWorkoutDraft(state.draft);
@@ -43,8 +44,14 @@ export function useWorkoutEditor(options: {
     pending.current = true;
     dispatch({ type: "save-started" });
     try {
-      const result = await service.saveWorkout({ draft: state.draft, clientIds: state.selectedClients,
-        reusable: state.reusable, existingTemplateId: options.template?.id });
+      let result: WorkoutEditorResult;
+      if (state.assignment) {
+        await service.updateAssignment(state.assignment, state.draft);
+        result = "assignment-updated";
+      } else {
+        result = await service.saveWorkout({ draft: state.draft, clientIds: state.selectedClients,
+          reusable: state.reusable, existingTemplateId: options.template?.id, scheduledDate });
+      }
       // React Activity can hide this tab while preserving its reducer state.
       // Retain the result; the effect delivers navigation when the view is active.
       dispatch({ type: "save-succeeded", result });
@@ -59,7 +66,7 @@ export function useWorkoutEditor(options: {
     feedback: state.workflow.status === "error" ? state.workflow.message : "",
     requestSave, confirmSave: save, reviewClients,
     cancelSave: () => { if (!pending.current) { setReviewClients(null); dispatch({ type: "confirmation-canceled" }); } },
-    editField: (field: "title" | "durationMinutes" | "notes", value: string) => dispatch({ type: "field-changed", field, value }),
+    editField: (field: "title" | "durationMinutes" | "notes" | "scheduleLabel" | "scheduledDate", value: string) => dispatch({ type: "field-changed", field, value }),
     editExercise: (id: string, update: Partial<DraftExercise>) => dispatch({ type: "exercise-changed", id, update }),
     removeExercise: (id: string) => dispatch({ type: "exercise-removed", id }),
     setSelectedClients: (ids: string[]) => dispatch({ type: "clients-selected", ids }),

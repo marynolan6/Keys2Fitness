@@ -7,7 +7,6 @@ import { colors, layout, spacing, typography } from "@/theme";
 
 type ConversationHeaderProps = {
   name: string;
-  onBack?: () => void;
   imageUrl?: string;
   // Shows a search button on the right when provided.
   onSearchPress?: () => void;
@@ -16,17 +15,12 @@ type ConversationHeaderProps = {
 
 export function ConversationHeader({
   name,
-  onBack,
   imageUrl,
   onSearchPress,
   isSearchActive = false,
 }: ConversationHeaderProps) {
   return (
       <View style={styles.header}>
-        {onBack && <Pressable accessibilityRole="button" accessibilityLabel="Back to conversations"
-          onPress={onBack} style={styles.backButton}>
-          <Text style={styles.backText}>←</Text>
-        </Pressable>}
         <ClientAvatar name={name} imageUrl={imageUrl} size={layout.minTouchTarget} />
         <View style={styles.profileInfo}>
           <PageTitle style={styles.name}>{name}</PageTitle>
@@ -103,15 +97,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: spacing.sm,
-  },
-  backButton: {
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget,
-    minWidth: layout.minTouchTarget,
-  },
-  backText: {
-    color: colors.primaryDark,
-    fontSize: 28,
   },
   profileInfo: {
     flex: 1,

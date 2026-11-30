@@ -11,6 +11,7 @@ import {
 } from "react-native";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
+import { BackButton } from "@/components/BackButton";
 import { PageTitle } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
@@ -19,14 +20,15 @@ import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 // including clients who haven't sent messages yet.
 import { demoClients } from "@/clients/mockClients";
 
-import { getThreadMessages, useCoachMessages } from "@/messages/coachMessageStore";
+import { getThreadMessages, useMessages } from "@/messages/messageStore";
+import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 export default function CoachMessages() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const coachMessages = useCoachMessages();
+  const coachMessages = useMessages();
   const [query, setQuery] = useState("");
 
   // Build the conversation list from all clients,
@@ -45,7 +47,7 @@ export default function CoachMessages() {
 
     // Count unread messages for this specific client.
     const unreadCount = messages.filter(
-      (message) => message.unread && !message.fromCoach
+      (message) => isUnreadFor(message, "coach")
     ).length;
 
     return {
@@ -57,24 +59,19 @@ export default function CoachMessages() {
 
   return (
     <ThemedBackground>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}>
 
         {/* Returns the coach to the dashboard. */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to coach home" style={({ pressed }) => [styles.back, pressed && styles.pressed]} onPress={() => router.replace("/coach")}>
-          <Text style={styles.backButton}>← Back</Text>
-        </Pressable>
+        <BackButton accessibilityLabel="Back to coach home" onPress={() => router.replace("/coach")} />
 
         <PageTitle style={styles.title}>Messages</PageTitle>
 
         <ConversationSearchBar
           query={query}
           onChangeQuery={setQuery}
-          onCancel={() => setQuery("")}
           placeholder="Search clients by name"
           accessibilityLabel="Search clients by name"
           autoFocus={false}
-          cancelLabel="Clear"
-          cancelAccessibilityLabel="Clear client search"
         />
 
         {/* K2F-98: Display every client in the list. */}
@@ -123,7 +120,7 @@ export default function CoachMessages() {
                 {/* Only show a time if this client has messages. */}
                 {latestMessage ? (
                   <Text style={styles.time}>
-                    {latestMessage.time}
+                    {new Date(latestMessage.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
                   </Text>
                 ) : null}
               </View>
@@ -156,14 +153,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
   },
-  back: { alignSelf: "flex-start", minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, justifyContent: "center" },
   pressed: { backgroundColor: colors.surfaceMuted },
-  backButton: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
-    fontWeight: "700",
-    textDecorationLine: "underline",
-  },
   title: {
     marginTop: spacing.sm,
     ...textStyles.page,

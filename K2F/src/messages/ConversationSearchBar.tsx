@@ -7,12 +7,10 @@ type ConversationSearchBarProps = {
   query: string;
   onChangeQuery: (query: string) => void;
   // Clears or closes search, depending on the parent screen's behavior.
-  onCancel: () => void;
+  onCancel?: () => void;
   placeholder?: string;
   accessibilityLabel?: string;
   autoFocus?: boolean;
-  cancelLabel?: string;
-  cancelAccessibilityLabel?: string;
 };
 
 export function ConversationSearchBar({
@@ -22,8 +20,6 @@ export function ConversationSearchBar({
   placeholder = "Search this conversation",
   accessibilityLabel = "Search messages",
   autoFocus = true,
-  cancelLabel = "Cancel",
-  cancelAccessibilityLabel = "Close search",
 }: ConversationSearchBarProps) {
   const inputRef = useRef<TextInputInstance>(null);
 
@@ -48,26 +44,25 @@ export function ConversationSearchBar({
         {query.length > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
-            hitSlop={spacing.sm}
+            accessibilityLabel={onCancel ? "Clear conversation search" : "Clear client search"}
             onPress={() => {
               onChangeQuery("");
               inputRef.current?.focus();
             }}
             style={styles.clearButton}
           >
-            <Text style={styles.clearText}>x</Text>
+            <Text style={styles.clearText}>Clear</Text>
           </Pressable>
         )}
       </View>
-      <Pressable
+      {onCancel && <Pressable
         accessibilityRole="button"
-        accessibilityLabel={cancelAccessibilityLabel}
+        accessibilityLabel="Close search"
         onPress={onCancel}
         style={styles.cancelButton}
       >
-        <Text style={styles.cancelText}>{cancelLabel}</Text>
-      </Pressable>
+        <Text style={styles.cancelText}>Cancel</Text>
+      </Pressable>}
     </View>
   );
 }
@@ -126,24 +121,26 @@ const styles = StyleSheet.create({
     color: colors.text,
     flex: 1,
     fontSize: typography.body,
+    minHeight: layout.minTouchTarget,
     paddingVertical: spacing.sm,
   },
   clearButton: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    height: 24,
+    borderRadius: radii.control,
+    minHeight: layout.minTouchTarget,
     justifyContent: "center",
-    width: 24,
+    minWidth: layout.minTouchTarget,
+    paddingHorizontal: spacing.xs,
   },
   clearText: {
     color: colors.textMuted,
-    fontSize: 18,
+    fontSize: typography.label,
     fontWeight: "700",
-    lineHeight: 20,
   },
   cancelButton: {
     justifyContent: "center",
+    minWidth: layout.minTouchTarget,
     minHeight: layout.minTouchTarget,
     paddingHorizontal: spacing.xs,
   },

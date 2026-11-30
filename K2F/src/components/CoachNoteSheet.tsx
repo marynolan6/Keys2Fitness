@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
+import { BackButton } from "@/components/BackButton";
 import { colors, layout, radii, spacing, typography } from "@/theme";
 import type { WorkoutCoachNote } from "@/workouts/coachNote";
 
@@ -31,13 +32,7 @@ export function CoachNoteSheet({ note, sessionLabel, visible, statusText, onClos
               {statusText}
             </Text>
           </ScrollView>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onClose}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.backButtonText}>Back to workout</Text>
-          </Pressable>
+          <View style={styles.footer}><BackButton accessibilityLabel="Back to workout" onPress={onClose} /></View>
         </View>
       </View>
     </Modal>
@@ -92,19 +87,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     textAlign: "center",
   },
-  backButton: {
-    alignItems: "center",
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    justifyContent: "center",
-    marginHorizontal: spacing.lg,
-    minHeight: layout.minTouchTarget + spacing.sm,
-  },
-  backButtonText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
+  footer: { paddingHorizontal: spacing.lg },
   fab: {
     backgroundColor: colors.primaryDark,
     borderRadius: radii.button,

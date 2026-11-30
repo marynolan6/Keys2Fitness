@@ -118,7 +118,7 @@ export default function SignupScreen() {
         placeholderTextColor={colors.textMuted} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
 
       <ActionButton label={isSubmitting ? "Creating account..." : "Create account"} onPress={handleSubmit} disabled={isSubmitting} />
-      <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={styles.link}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.dismissTo("/auth/login")} style={styles.link}>
         <Text style={styles.linkText}>Already have an account? Log in</Text>
       </TouchableOpacity>
     </AuthFormScreen>

@@ -15,8 +15,7 @@ export const workoutSessionService = createWorkoutSessionService(workoutSessionR
   getClientId: (id) => {
     const data = workoutLibraryRepository.getState().data;
     const assignment = data.assignments.find((entry) => entry.id === id);
-    if (assignment) return assignment.clientId;
-    if (data.previewClientId === "1") return "1";
+    if (assignment?.clientId === data.previewClientId) return assignment.clientId;
     throw new Error("This workout does not belong to the selected demo client.");
   },
 });

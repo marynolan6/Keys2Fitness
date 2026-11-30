@@ -41,9 +41,9 @@ test("coach editor -> assignment -> client notes -> checkpoint -> restart -> das
   editor = workoutEditorReducer(editor, { type: "save-succeeded", result });
   assert.equal(editor.workflow.status, "saved");
 
-  const workout = resolveClientWorkout(app.library.getState().data, "2", null);
+  const workout = resolveClientWorkout(app.library.getState().data, "2");
   assert.equal(workout.id, result.assignments[0].id);
-  assert.equal(resolveClientWorkout(app.library.getState().data, "1", null), null);
+  assert.equal(resolveClientWorkout(app.library.getState().data, "1"), null);
   assert.equal(getWorkoutCoachNote(workout).text, "Keep a controlled tempo.");
   assert.equal(getWorkoutCoachNote(workout).author, "Coach Keys");
   assert.equal(workout.exercises[0].coachNotes, "Pause briefly at the bottom.");
@@ -60,15 +60,15 @@ test("coach editor -> assignment -> client notes -> checkpoint -> restart -> das
   }
   state = workoutSessionReducer(state, { type: "toggle-set", exerciseId, setId });
   await app.training.checkpoint(state.session); // Leave without Pause, as the hook does.
-  const allowed = (id) => canPreviewWorkout(app.library.getState().data, id, "2", () => undefined);
+  const allowed = (id) => canPreviewWorkout(app.library.getState().data, id, "2");
   const active = await app.training.findActiveWorkout(allowed);
   assert.equal(getWorkoutCardLabels(workout, active).action, "Continue workout");
-  assert.equal(await app.training.findActiveWorkout((id) => canPreviewWorkout(app.library.getState().data, id, "1", () => undefined)), null);
+  assert.equal(await app.training.findActiveWorkout((id) => canPreviewWorkout(app.library.getState().data, id, "1")), null);
 
   const restarted = application(storage);
   restarted.setTime(5000);
   await restarted.library.load();
-  const restoredWorkout = resolveWorkoutById(restarted.library.getState().data, active.workoutId, () => undefined);
+  const restoredWorkout = resolveWorkoutById(restarted.library.getState().data, active.workoutId, "2");
   let continued = await restarted.training.openWorkout(restoredWorkout, true);
   assert.equal(continued.timer.runningSince, 1000);
   assert.equal(elapsedWorkoutTime(continued.timer, restarted.time()), 4000);

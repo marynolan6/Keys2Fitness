@@ -2,9 +2,11 @@ import { StyleSheet, Text, View } from "react-native";
 
 import {
   isUnreadFor,
-  mockMessages,
   type MessageViewer,
 } from "@/messages/mockMessageCoachClient";
+import { useMessages } from "@/messages/messageStore";
+import { useRestoreClientReadMarkers } from "@/messages/MessageReadState";
+import { useWorkoutLibraryState } from "@/workouts/workoutLibraryStore";
 import { actionColors, colors, radii, spacing, typography } from "@/theme";
 
 type MessageCountProps = {
@@ -13,8 +15,11 @@ type MessageCountProps = {
 
 
 export function MessageCount({ viewer }: MessageCountProps) {
-  const unreadCount = mockMessages.filter((message) =>
-    isUnreadFor(message, viewer),
+  const library = useWorkoutLibraryState();
+  const clientId = viewer === "client" && library.status === "ready" ? library.data.previewClientId : undefined;
+  useRestoreClientReadMarkers(clientId);
+  const unreadCount = useMessages().filter((message) =>
+    (viewer === "coach" || message.clientId === clientId) && isUnreadFor(message, viewer),
   ).length;
 
   if (unreadCount === 0) return null;

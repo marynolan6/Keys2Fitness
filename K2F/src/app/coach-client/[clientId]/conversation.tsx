@@ -13,7 +13,9 @@ import {
 import { useCallback, useRef, useState } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { addCoachMessage, getThreadMessages, markCoachThreadRead, useCoachMessages } from "@/messages/coachMessageStore";
+import { BackButton } from "@/components/BackButton";
+import { addMessage, getThreadMessages, markThreadRead, useMessages } from "@/messages/messageStore";
+import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 // K2F-282: Find the selected client's profile using their ID.
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
@@ -24,19 +26,22 @@ import { PageTitle } from "@/components/K2FBrand";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function CoachConversation() {
+  const { clientId, from } = useLocalSearchParams<{ clientId: string; from?: string }>();
+  return <Conversation key={clientId} clientId={clientId} from={from} />;
+}
+
+function Conversation({ clientId, from }: { clientId: string; from?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { clientId } = useLocalSearchParams<{ clientId: string }>();
-  const messages = useCoachMessages();
+  const backLabel = from === "profile" ? "Back to client profile" : from === "dashboard" ? "Back to coach home" : "Back to Messages";
+  const messages = useMessages();
   const [draft, setDraft] = useState("");
   const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   // K2F-282: Retrieve the client selected from the Messages list.
   // Each client has a unique ID, so profiles won't get mixed up.
   const selectedClient = getClientById(clientId);
-  useFocusEffect(useCallback(() => {
-    markCoachThreadRead(clientId);
-  }, [clientId]));
+  useFocusEffect(useCallback(() => { markThreadRead(clientId, "coach"); }, [clientId]));
 
   const oneHour = 30 * 60 * 1000;
 
@@ -47,20 +52,13 @@ export default function CoachConversation() {
     if (!messageText || !clientId || !selectedClient) return;
 
     const createdAt = new Date().toISOString();
-    const time = new Date(createdAt).toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    });
-
-    addCoachMessage({
+    addMessage({
       id: `coach-${Date.now()}`,
       clientId,
       clientName: selectedClient.name,
       message: messageText,
       createdAt,
-      time,
-      fromCoach: true,
-      unread: false,
+      sender: "Coach Keys", senderType: "coach", unreadFor: "client",
     });
     setDraft("");
   };
@@ -78,10 +76,10 @@ export default function CoachConversation() {
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
       >
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to Messages" style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-          onPress={() => router.canGoBack() ? router.back() : router.replace("/coach/messages")}>
-          <Text style={styles.backButton}>← Back to Messages</Text>
-        </Pressable>
+        <BackButton accessibilityLabel={backLabel}
+          onPress={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
+            pathname: "/coach-client/[clientId]", params: { clientId },
+          } : from === "dashboard" ? "/coach" : "/coach/messages")} />
 
 
         {/* K2F-282: Show the selected client's name and profile.
@@ -125,7 +123,7 @@ export default function CoachConversation() {
             oneHour;
 
           const showNewMessages =
-            item.unread && !previousMessage?.unread;
+            isUnreadFor(item, "coach") && (!previousMessage || !isUnreadFor(previousMessage, "coach"));
 
           return (
             <View key={item.id}>
@@ -140,19 +138,19 @@ export default function CoachConversation() {
               )}
 
               {showTimestamp && (
-                <Text style={styles.timestamp}>{item.time}</Text>
+                <Text style={styles.timestamp}>{new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</Text>
               )}
 
               <View
                 style={[
                   styles.messageBubble,
-                  item.fromCoach && styles.coachBubble,
+                  item.senderType === "coach" && styles.coachBubble,
                 ]}
               >
                 <Text
                   style={[
                     styles.message,
-                    item.fromCoach && styles.coachMessage,
+                    item.senderType === "coach" && styles.coachMessage,
                   ]}
                 >
                   {item.message}
@@ -247,14 +245,6 @@ const styles = StyleSheet.create({
     fontSize: typography.body,
     fontWeight: "700",
   },
-  backButton: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
-    fontWeight: "700",
-    textDecorationLine: "underline",
-  },
-  back: { alignSelf: "flex-start", minHeight: layout.minTouchTarget, justifyContent: "center" },
-  pressed: { backgroundColor: colors.surfaceMuted },
 
   timestamp: {
     color: colors.textMuted,

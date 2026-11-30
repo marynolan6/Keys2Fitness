@@ -13,6 +13,20 @@ Use the shared blue/white palette, screen gradient, typography, spacing, radii, 
 
 On Android, both date buttons measured 50 × 50 dp at 320 dp with 1.5× text, 390 dp, and 800 dp. The enabled arrow has 8.15:1 contrast against white. Previous day, Next day, and Back to Today changed the selected date; tapping Next day on Today did nothing.
 
+## Back buttons
+
+Use [`BackButton`](../src/components/BackButton.tsx) for app-drawn return navigation in either role. It displays a platform chevron and the word **Back** in a compact, outlined secondary button. It inherits `ActionButton`'s pressed and keyboard-focus states, scalable label, and minimum 48 × 48 dp target. On branded detail pages, `SectionMasthead` puts the brand on its own line and Back on the leading edge below it, above the page title. Do not tuck Back into the wordmark, underline it, or use a typed arrow.
+
+```tsx
+<SectionMasthead coach backLabel="Back from video review" onBack={goBack} />
+// Without a masthead, such as a conversation or a history detail sheet:
+<BackButton accessibilityLabel="Back to workout history" onPress={closeDetail} />
+```
+
+The caller owns navigation. Return to the actual entry screen, preserve the selected client, and provide a sensible destination for a direct link with no history. A sheet's Back action dismisses the detail. Keep native stack navigation where available. Close, Cancel, date steppers and **Back to Today** are distinct actions. Verify a normal entry and a direct entry, plus the full button and wordmark at 320 dp with 1.5× text.
+
+![Android video review showing Back on its own line below the coach brand](images/video-review-back.png)
+
 ## Required screen branding
 
 Every new or modified client and coach tab, section, and detail screen must show one [`K2FBrand`](../src/components/K2FBrand.tsx) at the top of its content, before the page title or greeting. This applies to loading, empty, error, and unavailable-item views as well as populated screens. Use [`BrandedPage`](../src/components/BrandedPage.tsx) for a simple page; it supplies the brand, heading, scroll area, and safe spacing. A screen with a custom scroll container places `K2FBrand` itself.
@@ -53,8 +67,8 @@ Client and coach navigation must have the same visual treatment. Both layouts re
 
 | Role | Visible tabs | Quick-access items |
 | --- | --- | --- |
-| Client | Home, Progress, Messages, Profile | Home, Workout, Workout history, Nutrition, Messages, Progress, Profile |
-| Coach | Home, Client List, Messages, Profile | Home, Workout Library, Check-ins, Video reviews, Messages, Profile, Preferences, Account settings |
+| Client | Home, Progress, Messages, Profile | Home, Workout, Workout calendar, Workout history, Nutrition, Messages, Progress, Profile |
+| Coach | Home, Client List, Messages, Profile | Home, Workout Library, Workout calendar, Check-ins, Video reviews, Messages, Profile, Preferences, Account settings |
 
 Nutrition opens the daily nutrition screen. Client Workout opens the active or assigned workout for the preview client. Check-ins and Video reviews are root-stack destinations; Android Back returns to the coach screen.
 
