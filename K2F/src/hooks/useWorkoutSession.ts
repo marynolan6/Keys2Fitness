@@ -106,5 +106,6 @@ export function useWorkoutSession(workout: AssignedWorkout, resumeRequest?: stri
     updateSet: (exerciseId: string, setId: string, field: PerformanceField, value: string) => dispatch({ type: "update-set", exerciseId, setId, field, value }),
     addSet: (exerciseId: string) => dispatch({ type: "add-set", exerciseId, setId: makeId("set") }),
     removeSet: (exerciseId: string) => dispatch({ type: "remove-set", exerciseId }),
+    chooseAlternative: (exerciseId: string, useAlternative: boolean) => dispatch({ type: "choose-alternative", exerciseId, useAlternative }),
   };
 }

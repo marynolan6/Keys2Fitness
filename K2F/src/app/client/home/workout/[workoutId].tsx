@@ -3,6 +3,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { BrandedPage } from "@/components/BrandedPage";
+import { AlternativeExerciseModal } from "@/components/AlternativeExerciseModal";
 import { ExerciseDetailsModal } from "@/components/ExerciseDetailsModal";
 import { ExerciseSetsModal } from "@/components/ExerciseSetsModal";
 import { RecordedSets } from "@/components/RecordedSets";
@@ -25,6 +26,7 @@ import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibrar
 import { getWorkoutProgress } from "@/workouts/workoutProgress";
 import { countLabel, prescriptionLabel } from "@/workouts/workoutLabels";
 import type { AssignedWorkout } from "@/workouts/workout";
+import { getAlternativeName, isUsingAlternative, performedExerciseName } from "@/workouts/exerciseAlternative";
 
 export default function WorkoutDetails() {
     const { workoutId, resume } = useLocalSearchParams<{ workoutId: string; resume?: string }>();
@@ -60,7 +62,7 @@ export default function WorkoutDetails() {
     return <WorkoutContent key={workout.id} workout={workout} resumeRequest={resume} />;
 }
 
-type WorkoutOverlay = { kind: "details" | "sets"; exerciseId: string } | { kind: "note" | "finish" | "end" };
+type WorkoutOverlay = { kind: "details" | "sets" | "alternatives"; exerciseId: string } | { kind: "note" | "finish" | "end" };
 
 function WorkoutContent({ workout, resumeRequest }: { workout: AssignedWorkout; resumeRequest?: string }) {
     const { width, fontScale } = useWindowDimensions();
@@ -192,11 +194,16 @@ return (
           )}
         </View>
 
-        {exercises.map((exercise) => (
+        {exercises.map((exercise) => {
+          const name = performedExerciseName(exercise);
+          const alternative = getAlternativeName(exercise);
+          return (
           <View key={exercise.id} style={[styles.exerciseCard, exercise.completed && styles.completedCard]}>
             <View style={styles.rowBetween}>
               <View style={styles.exerciseText}>
-                <Text accessibilityRole="header" style={styles.exerciseName}>{exercise.name}</Text>
+                <Text accessibilityRole="header" style={styles.exerciseName}>{name}</Text>
+                {isUsingAlternative(exercise) ? <Text style={styles.prescription}>Alternative in place of {exercise.name}</Text>
+                  : alternative && <Text style={styles.prescription}>Alternative available: {alternative}</Text>}
                 <Text style={styles.prescription}>
                   Target: {prescriptionLabel(exercise)}
                 </Text>
@@ -207,7 +214,7 @@ return (
               </View>
               <Pressable
                 accessibilityRole="checkbox"
-                accessibilityLabel={`${exercise.name} completed`}
+                accessibilityLabel={`${name} completed`}
                 disabled={sessionDisabled || exercise.actualSets?.length === 0}
                 accessibilityState={{ checked: exercise.completed, disabled: sessionDisabled || exercise.actualSets?.length === 0 }}
                 onPress={() => toggleExercise(exercise.id)}
@@ -224,14 +231,17 @@ return (
             {timer.status !== "ready" && <RecordedSets exercise={exercise} preview={timer.status !== "ended"} />}
 
             <View style={[styles.buttonRow, compact && styles.buttonRowCompact]}>
-              <ActionButton label={timer.status === "running" ? "Log sets" : "View sets"} accessibilityLabel={`View ${exercise.name} sets`}
+              <ActionButton label={timer.status === "running" ? "Log sets" : "View sets"} accessibilityLabel={`View ${name} sets`}
                 secondary={timer.status !== "running"} style={!compact && styles.sessionAction}
                 onPress={() => setOverlay({ kind: "sets", exerciseId: exercise.id })} />
-              <ActionButton label="Exercise details" accessibilityLabel={`View ${exercise.name} details`} secondary
+              <ActionButton label="Exercise details" accessibilityLabel={`View ${name} details`} secondary
                 style={!compact && styles.sessionAction} onPress={() => setOverlay({ kind: "details", exerciseId: exercise.id })} />
+              {alternative && <ActionButton label="Alternatives" accessibilityLabel={`View alternative exercises for ${exercise.name}`} secondary
+                style={!compact && styles.sessionAction} onPress={() => setOverlay({ kind: "alternatives", exerciseId: exercise.id })} />}
             </View>
           </View>
-        ))}
+          );
+        })}
       </ScrollView>
       </KeyboardAvoidingView>
       {coachNote && noteScrolledAway && !overlay && (
@@ -248,6 +258,12 @@ return (
       )}
       <ExerciseDetailsModal
         exercise={overlay?.kind === "details" ? selectedExercise : null}
+        onClose={() => setOverlay(null)}
+      />
+      <AlternativeExerciseModal
+        exercise={overlay?.kind === "alternatives" ? selectedExercise : null}
+        disabled={sessionDisabled}
+        onChoose={(useAlternative) => { if (selectedExercise) session.chooseAlternative(selectedExercise.id, useAlternative); }}
         onClose={() => setOverlay(null)}
       />
       <ExerciseSetsModal
@@ -278,7 +294,7 @@ return (
               </Text>
               <Text accessibilityRole="header" style={styles.reviewHeading}>Review your log</Text>
               {confirmation && exercises.map((exercise) => <View key={exercise.id} style={styles.reviewExercise}>
-                <Text accessibilityRole="header" style={styles.reviewHeading}>{exercise.name}</Text>
+                <Text accessibilityRole="header" style={styles.reviewHeading}>{performedExerciseName(exercise)}</Text>
                 <RecordedSets exercise={exercise} />
               </View>)}
             </ScrollView>

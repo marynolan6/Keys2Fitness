@@ -74,6 +74,7 @@ export function normalizeWorkoutSession(value: unknown, workoutId: string, legac
       isRecord(exercise) && nonempty(exercise.id) && typeof exercise.name === "string" && typeof exercise.completed === "boolean" &&
       integer(exercise.sets, 0) && integer(exercise.reps, 0) && optionalText(exercise.weight) &&
       [exercise.instructions, exercise.coachNotes, exercise.alternative, exercise.recommendation].every(optionalText) && optionalRest(exercise.restSeconds) &&
+      (exercise.usingAlternative === undefined || (exercise.usingAlternative === true && nonempty(exercise.alternative))) &&
       (exercise.actualSets === undefined || isValidPerformedSets(exercise.actualSets)))) return invalid("workout checkpoint");
   if (value.updatedAt !== undefined && (typeof value.updatedAt !== "number" || !Number.isFinite(value.updatedAt) || value.updatedAt < 0)) return invalid("workout checkpoint");
   const timer = value.timer ?? (legacy && value.paused === true ? { status: "paused", elapsedMs: 0, runningSince: null } : null);
