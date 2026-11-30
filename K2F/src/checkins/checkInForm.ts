@@ -1,4 +1,6 @@
 import type { BodyMeasurementKey, CheckIn } from "./checkIn";
+import { isCalendarDate } from "../utils/calendarDate";
+export { isCalendarDate, localDateString } from "../utils/calendarDate";
 
 export const CHECK_IN_MEASUREMENTS = [
   { key: "waistIn", label: "Waist" },
@@ -72,12 +74,6 @@ export function parseAmount(text: string, label: string, unit: string, max: numb
   return { value };
 }
 
-export function isCalendarDate(date: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const time = Date.parse(`${date}T00:00:00Z`);
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
-}
-
 export type StoredCheckIn = CheckInValues & { id: string };
 
 // Firestore data is not trusted: an entry with an unusable date or weight is left out of the history,
@@ -98,11 +94,6 @@ export function readStoredCheckIn(id: string, data: Record<string, unknown>): St
 
 function isValidAmount(value: unknown, max: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= max;
-}
-
-// The device's local calendar day as "YYYY-MM-DD".
-export function localDateString(date = new Date()): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 // Sample check-ins are stored in kg and cm; the form works in lb and inches.

@@ -18,7 +18,7 @@ export default function VideoReviewQueue() {
   return (
     <ThemedBackground>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
-        <SectionMasthead coach onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")} />
+        <SectionMasthead coach backLabel="Back from video reviews" onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")} />
 
         <PageTitle>Video reviews</PageTitle>
         <Text style={textStyles.meta}>Form checks are ordered by time waiting.</Text>

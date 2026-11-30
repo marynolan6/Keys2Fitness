@@ -63,9 +63,9 @@ test("confirmed assignments survive restart, are coach-visible and open only for
   const data = restarted.repository.getState().data;
   assert.deepEqual(await restarted.repository.listAssignments("2"), assignments);
   assert.deepEqual(await restarted.repository.listAssignments("1"), []);
-  assert.equal(canPreviewWorkout(data, assignments[0].id, "2", () => undefined), true);
-  assert.equal(canPreviewWorkout(data, assignments[0].id, "1", () => undefined), false);
-  assert.deepEqual(resolveWorkoutById(data, assignments[0].id, () => undefined), assignments[0].workout);
+  assert.equal(canPreviewWorkout(data, assignments[0].id, "2"), true);
+  assert.equal(canPreviewWorkout(data, assignments[0].id, "1"), false);
+  assert.deepEqual(resolveWorkoutById(data, assignments[0].id, "2"), assignments[0].workout);
   assert.equal(workoutAssignmentReducer(state, { type: "confirm" }), state);
 });
 

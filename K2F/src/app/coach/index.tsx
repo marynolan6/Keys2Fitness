@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { coachCheckIns } from "@/checkins/coachCheckIns";
@@ -15,10 +15,11 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { ActionButton } from "@/components/ActionButton";
 import { useRecentClientActivity } from "@/hooks/useRecentClientActivity";
 import { auth } from "@/lib/firebase";
-import { isUnreadFor, mockMessages } from "@/messages/mockMessageCoachClient";
-import { colors, layout, radii, spacing, textStyles } from "@/theme";
-import { formatVideoDate } from "@/videoReviews/videoReview";
-import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
+import { isUnreadFor } from "@/messages/mockMessageCoachClient";
+import { useMessages } from "@/messages/messageStore";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
+import { formatVideoDate, splitByStatus } from "@/videoReviews/videoReview";
+import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 import { useCoachNotifications, type CoachNotification, } from "@/notifications/coachNotifications";
 const count = (value: number, singular: string) => `${value} ${singular}${value === 1 ? "" : "s"}`;
 function formatNotificationTime(timestamp: string | number) { return new Date(timestamp).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", }); }
@@ -26,18 +27,22 @@ function formatNotificationTime(timestamp: string | number) { return new Date(ti
 export default function CoachHome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const wide = width >= layout.twoColumnWidth && !isCompactLayout(width, fontScale);
   const [panel, setPanel] = useState<CoachPanel | null>(null);
   const [name, setName] = useState("Coach");
   useEffect(() => onAuthStateChanged(auth, (user) => setName(user?.displayName?.trim().split(/\s+/)[0] || "Coach")), []);
 
   const { loadStatus, clients } = useCoachClientsState();
   const activeClients = getActiveClients(clients);
-  const { pending } = useVideoReviewQueue();
+  const videos = useVideoSubmissions();
+  const { pending } = splitByStatus(videos);
   const oldest = pending[0];
-  const messages = mockMessages.filter((m) => m.senderType === "client" && isUnreadFor(m, "coach"))
+  const allMessages = useMessages();
+  const messages = allMessages.filter((m) => isUnreadFor(m, "coach"))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const { status, activities } = useRecentClientActivity(clients);
-  const { notifications, unreadCount, markRead, } = useCoachNotifications({ pending, activities, activityStatus: status, });
+  const { notifications, unreadCount, markRead } = useCoachNotifications({ messages: allMessages, videos, activities, activityStatus: status });
   const activitySummary = status === "loading" ? "Loading client activity…" : status === "error" ? "Client activity could not be loaded." :
     activities.length ? `${count(activities.length, "workout")} in the last 7 days` : "No workouts in the last 7 days.";
   const latest = coachCheckIns[0];
@@ -49,7 +54,7 @@ export default function CoachHome() {
     if (notification.target.kind === "conversation") {
       router.push({
         pathname: "/coach-client/[clientId]/conversation",
-        params: { clientId: notification.target.id },
+        params: { clientId: notification.target.id, from: "dashboard" },
       });
       return;
     }
@@ -68,11 +73,11 @@ export default function CoachHome() {
     });
   };
   return <ThemedBackground variant="home">
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md },]}>
+    <ScrollView contentContainerStyle={[styles.content, wide && styles.wide, { paddingTop: insets.top + spacing.md }]}>
       <K2FBrand coach />
       <DashboardGreeting name={name} />
-      <View style={styles.workspace}>
-        <View style={styles.workspace}>
+      <View style={[styles.workspace, wide && styles.columns]}>
+        <View style={[styles.workspace, wide && styles.column]}>
           <View style={styles.inbox}>
             <Text style={textStyles.eyebrow}>FORM CHECK INBOX</Text>
             <Text accessibilityRole="header" style={textStyles.page}>{oldest ? count(pending.length, "pending video") : "All caught up"}</Text>
@@ -101,7 +106,7 @@ export default function CoachHome() {
 
           <View style={styles.notificationsPanel}>
             <View style={styles.notificationsHeader}>
-              <Text style={styles.heading}>Notifications</Text>
+              <Text accessibilityRole="header" style={styles.heading}>Notifications</Text>
 
               <Text style={styles.unreadCount}>
                 {unreadCount} unread
@@ -122,6 +127,7 @@ export default function CoachHome() {
                 {notifications.map((notification) => (
                   <Pressable
                     key={notification.id}
+                    accessibilityRole="button" accessibilityLabel={`${notification.read ? "Read" : "Unread"} ${notification.type} notification for ${notification.clientName}: ${notification.body}`}
                     onPress={() => openNotification(notification)}
                     style={({ pressed }) => [
                       styles.notificationRow,
@@ -170,7 +176,7 @@ export default function CoachHome() {
             )}
           </View>
         </View>
-        <View style={styles.workspace}>
+        <View style={[styles.workspace, wide && styles.column]}>
           <View style={styles.checkIn}>
             <Text accessibilityRole="header" style={styles.heading}>Latest check-in</Text>
             {latest ? <>
@@ -195,6 +201,9 @@ export default function CoachHome() {
 const styles = StyleSheet.create({
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   workspace: { gap: spacing.md },
+  wide: { maxWidth: layout.workspaceWidth },
+  columns: { flexDirection: "row", alignItems: "flex-start" },
+  column: { flex: 1, minWidth: 0 },
   inbox: {
     backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.sm,
     borderWidth: 1, borderColor: colors.border, borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark
@@ -213,14 +222,13 @@ const styles = StyleSheet.create({
 
   notificationsHeader: {
     flexDirection: "row",
+    flexWrap: "wrap", gap: spacing.sm,
     alignItems: "center",
     justifyContent: "space-between",
   },
 
   unreadCount: {
-    color: colors.primaryDark,
-    fontSize: 12,
-    fontWeight: "700",
+    ...textStyles.label, color: colors.primaryDark,
   },
 
   notificationsScroll: {
@@ -232,6 +240,7 @@ const styles = StyleSheet.create({
   },
 
   notificationRow: {
+    minHeight: layout.minTouchTarget,
     borderRadius: radii.card,
     padding: spacing.sm,
   },
@@ -245,47 +254,30 @@ const styles = StyleSheet.create({
   },
 
   notificationInfo: {
-    gap: 2,
+    gap: spacing.xs,
   },
 
   notificationTopRow: {
     flexDirection: "row",
+    flexWrap: "wrap", gap: spacing.xs,
     justifyContent: "space-between",
     alignItems: "center",
   },
 
-  notificationClient: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: "600",
-  },
+  notificationClient: textStyles.label,
 
   unreadNotificationText: {
     fontWeight: "800",
   },
 
   notificationType: {
-    color: colors.primaryDark,
-    fontSize: 11,
-    fontWeight: "700",
+    ...textStyles.eyebrow,
     textTransform: "capitalize",
   },
 
-  notificationTitle: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-
-  notificationBody: {
-    color: colors.textMuted,
-    fontSize: 12,
-  },
-
-  notificationTime: {
-    color: colors.textMuted,
-    fontSize: 11,
-  },
+  notificationTitle: textStyles.label,
+  notificationBody: textStyles.meta,
+  notificationTime: textStyles.meta,
 
   emptyNotifications: {
     color: colors.textMuted,

@@ -3,7 +3,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -19,6 +18,8 @@ import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { getClientById } from "@/clients/mockClients";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { BuilderButton } from "@/components/WorkoutBuilderControls";
+import { BackButton } from "@/components/BackButton";
+import { CoachClientCheckInSummary } from "@/components/CoachClientCheckInSummary";
 
 export default function ClientProfile() {
   const insets = useSafeAreaInsets();
@@ -35,11 +36,6 @@ export default function ClientProfile() {
     }
   };
 
-  // Sample schedule; completed workout history does not track scheduled workouts.
-  const completedWorkouts = 8;
-  const totalWorkouts = 10;
-  const progressPercent = (completedWorkouts / totalWorkouts) * 100;
-
   return (
     <ThemedBackground>
       <ScrollView
@@ -47,14 +43,7 @@ export default function ClientProfile() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
       >
         <K2FBrand coach />
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={goBack}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Text style={styles.back}>← Back</Text>
-        </TouchableOpacity>
+        <BackButton accessibilityLabel="Back from client profile" onPress={goBack} />
 
         {!client ? <View style={[styles.card, styles.profileCard]}>
           <PageTitle style={styles.sectionTitle}>Client not found</PageTitle>
@@ -74,16 +63,7 @@ export default function ClientProfile() {
             <Text style={styles.sectionTitle}>Fitness Goals</Text>
             <Text style={styles.description}>{client.goal}</Text>
           </View>
-          <View style={styles.card}>
-            <View style={styles.progressHeader}>
-              <Text style={styles.sectionTitle}>Recent Progress</Text>
-              <Text style={styles.progressPercent}>{progressPercent}%</Text>
-            </View>
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
-            </View>
-            <Text style={styles.description}>Sample schedule: {completedWorkouts} of {totalWorkouts} workouts completed.</Text>
-          </View>
+          <CoachClientCheckInSummary clientId={clientId} />
           {videos.length > 0 && <View style={styles.card}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>Uploaded Form Checks</Text>
             {videos.map((video) => <View key={video.id} style={styles.videoRow}>
@@ -94,6 +74,9 @@ export default function ClientProfile() {
           </View>}
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Client Details</Text>
+            <BuilderButton label={`Message ${client.name}`} secondary onPress={() => router.push({
+              pathname: "/coach-client/[clientId]/conversation", params: { clientId, from: "profile" },
+            })} />
             <BuilderButton label="Nutrition targets and tips" secondary onPress={() => router.push({
               pathname: "/coach-client/[clientId]/nutrition", params: { clientId },
             })} />
@@ -121,16 +104,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingBottom: spacing.xl,
     gap: spacing.md,
-  },
-
-  backButton: {
-    minHeight: layout.minTouchTarget,
-    justifyContent: "center",
-  },
-
-  back: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
   },
 
 
@@ -166,32 +139,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: typography.body,
     lineHeight: 24,
-  },
-
-  progressHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-
-  progressPercent: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-
-  progressTrack: {
-    height: 12,
-    backgroundColor: colors.progressTrack,
-    borderRadius: radii.control,
-    overflow: "hidden",
-  },
-
-  progressFill: {
-    height: "100%",
-    backgroundColor: colors.primary,
-    borderRadius: radii.control,
   },
 
   videoRow: { gap: spacing.xs },

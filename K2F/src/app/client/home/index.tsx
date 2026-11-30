@@ -3,11 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { CurrentGoalCard } from "@/components/CurrentGoalCard";
+import { ActionButton } from "@/components/ActionButton";
 import { DashboardGreeting } from "@/components/DashboardGreeting";
 import { AssignedWorkoutCard } from "@/components/AssignedWorkoutCard";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand } from "@/components/K2FBrand";
-import { getClientAssignedWorkout, getClientHomeWorkouts, workoutBelongsToClient } from "@/workouts/workoutSource";
+import { canPreviewWorkout, clientHomeWorkoutRows, resolveClientWorkout } from "@/workouts/workoutAssignmentLookup";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { DemoWorkoutClientPicker } from "@/components/DemoWorkoutClientPicker";
 import { SymbolView } from "expo-symbols";
@@ -37,12 +38,9 @@ export default function ClientHome() {
   const library = useWorkoutLibraryState();
   const previewClientId = library.data.previewClientId;
   const clients = useCoachClients();
-  const assignedWorkout = getClientAssignedWorkout(previewClientId);
+  const assignedWorkout = resolveClientWorkout(library.data, previewClientId);
   const [firstName, setFirstName] = useState(defaultProfile.fullName.split(" ")[0]);
-  const demoFirstName = library.data.assignments.length
-    ? clients.find((client) => client.id === previewClientId)?.name.trim().split(/\s+/)[0]
-    : undefined;
-  const greetingName = demoFirstName || firstName;
+  const greetingName = previewClientId === "1" ? firstName : clients.find((client) => client.id === previewClientId)?.name.split(" ")[0] || "Client";
   const [sessionState, setSessionState] = useState<HomeSessions>({ status: "loading", clientId: previewClientId });
   const [sessionRetry, setSessionRetry] = useState(0);
 
@@ -65,7 +63,7 @@ export default function ClientHome() {
       setSessionState({ status: "loading", clientId: previewClientId });
       try {
         const [session, assigned] = await Promise.all([
-          loadActiveWorkoutSession((id) => workoutBelongsToClient(id, previewClientId)),
+          loadActiveWorkoutSession((id) => canPreviewWorkout(library.data, id, previewClientId)),
           assignedWorkout ? loadWorkoutSession(assignedWorkout.id) : Promise.resolve(null),
         ]);
         if (active) setSessionState({ status: "ready", active: session, assigned, clientId: previewClientId });
@@ -81,7 +79,7 @@ export default function ClientHome() {
   const workoutStatus = library.status === "ready" ? sessions?.status ?? "loading" : library.status;
   const restored = sessions?.status === "ready" ? sessions : null;
   const checkpoints = restored ? [restored.active, restored.assigned] : [];
-  const workouts = getClientHomeWorkouts(library.data, restored?.active?.workoutId);
+  const workouts = clientHomeWorkoutRows(library.data, restored?.active?.workoutId);
   const openWorkout = (workoutId: string, resume: boolean) => router.push({
     pathname: "/client/home/workout/[workoutId]",
     params: { workoutId, ...(resume ? { resume: String(Date.now()) } : {}) },
@@ -95,6 +93,7 @@ export default function ClientHome() {
 
           <View style={[styles.goalSection, styles.workoutList]}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>Your assigned workouts</Text>
+            <ActionButton secondary label="Workout calendar" onPress={() => router.push("/client/home/calendar")} />
             {workoutStatus === "error" && (
               <View style={styles.sessionFeedback}>
                 <Text accessibilityRole="alert" style={styles.sessionError}>
@@ -130,7 +129,7 @@ export default function ClientHome() {
             />
           </View>
 
-          <RecentMessagesWidget />
+          {library.status === "ready" && <RecentMessagesWidget clientId={previewClientId} />}
           <DemoWorkoutClientPicker />
         </View>
       </ScrollView>

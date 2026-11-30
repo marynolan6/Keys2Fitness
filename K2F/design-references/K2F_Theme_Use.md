@@ -2,6 +2,8 @@
 
 This guide explains how to use the shared visual theme in the Keys2Fitness Expo application.
 
+For custom Back navigation, use the [shared Back button](../docs/theme-standards.md#back-buttons). It includes the icon, label, border and interaction states.
+
 ## Source Of Truth
 
 The shared theme lives in:

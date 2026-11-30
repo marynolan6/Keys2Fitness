@@ -20,6 +20,7 @@ The six screenshots in the main README gallery and its linked weight chart were 
 | [Nine-screen UI review](mobile-ui-review-1.0.4.png) | Standalone 1.0.4 demo, about 411 dp wide at 1× text. Screens are scaled for side-by-side comparison; labels above the captures are annotations. See the [visual audit](../mobile-ui-design-review.md). |
 | [Local 1.0.5 preview](mobile-ui-preview-1.0.5.png) | Same nine routes in the redesigned standalone demo, at the same viewport. See the [review walkthrough](../local-design-preview.md). |
 | `workout-progress.png` | K2F-47: progress remains pinned while scrolling through a two-exercise demo session (390 dp) |
+| [Video review Back button](video-review-back.png) | Sprint 5 Android capture at 390 dp, cropped to the masthead and participant. The coach mark, shared Back button and Bench Press title occupy separate rows. |
 
 The individual Client Home and login previews predate the redesign. The two nine-screen sheets preserve the before-and-after comparison.
 

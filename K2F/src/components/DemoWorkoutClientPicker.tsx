@@ -13,7 +13,7 @@ export function DemoWorkoutClientPicker({ context = "workout" }: { context?: "wo
   const insets = useSafeAreaInsets();
   const preview = useWorkoutPreview();
   const { busy } = preview;
-  if (state.status !== "ready" || (context === "workout" && !state.data.assignments.length)) return null;
+  if (state.status !== "ready") return null;
   const selected = clients.find((client) => client.id === state.data.previewClientId);
   return <View style={styles.card}>
     <Text style={styles.muted}>Demo {context} client: {selected?.name ?? state.data.previewClientId}</Text>
@@ -22,7 +22,7 @@ export function DemoWorkoutClientPicker({ context = "workout" }: { context?: "wo
       <View style={[styles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
         <View accessibilityViewIsModal style={styles.modal}>
           <Text style={styles.heading}>Demo {context} preview</Text>
-          <Text style={styles.muted}>Preview this client&apos;s {context === "nutrition" ? "nutrition plan and food log" : "greeting and workout assignments"}. This does not switch your signed-in account.</Text>
+           <Text style={styles.muted}>Preview this client&apos;s workouts, history, messages and nutrition. Your signed-in account stays the same.</Text>
           <ScrollView contentContainerStyle={styles.field}>
             {loadStatus !== "ready" && <Text style={styles.error}>Demo clients are not available right now.</Text>}
             {loadStatus === "ready" && clients.map((client) => <Pressable key={client.id} accessibilityRole="radio"

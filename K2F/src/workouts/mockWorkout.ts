@@ -87,11 +87,7 @@ const otherMockWorkouts: AssignedWorkout[] = [
   },
 ];
 
-const mockWorkouts: AssignedWorkout[] = [
+export const mockWorkouts: AssignedWorkout[] = [
   ...(mockAssignedWorkout ? [mockAssignedWorkout] : []),
   ...otherMockWorkouts,
 ];
-
-export function getWorkoutById(id: string): AssignedWorkout | undefined {
-  return mockWorkouts.find((workout) => workout.id === id);
-}

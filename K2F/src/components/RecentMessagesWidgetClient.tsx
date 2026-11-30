@@ -2,18 +2,20 @@ import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BuilderButton } from "@/components/WorkoutBuilderControls";
-import { isUnreadFor, mockMessages } from "@/messages/mockMessageCoachClient";
+import { isUnreadFor } from "@/messages/mockMessageCoachClient";
+import { useMessages } from "@/messages/messageStore";
 import { colors, radii, spacing, typography } from "@/theme";
 
-export function RecentMessagesWidget() {
+export function RecentMessagesWidget({ clientId }: { clientId: string }) {
   const router = useRouter();
-  const clientMessages = mockMessages
-    .filter((message) => message.clientId === "1" && message.senderType === "coach")
+  const clientMessages = useMessages()
+    .filter((message) => message.clientId === clientId && message.senderType === "coach")
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const visible = clientMessages.filter((message, index) => index < 2 || isUnreadFor(message, "client"));
 
   return <View style={styles.section}>
     <Text style={styles.title}>Recent Messages</Text>
+    {!visible.length && <Text style={styles.message}>No messages from your coach yet.</Text>}
     {visible.map((item) => {
       const unread = isUnreadFor(item, "client");
       return <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/client/messages", params: { messageId: item.id } })}

@@ -29,6 +29,7 @@ export type AssignedWorkout = {
   id: string;
   title: string;
   status: "current" | "upcoming";
+  scheduledDate?: string; // Device-local YYYY-MM-DD, independent of when the coach assigned it.
   scheduleLabel?: string;
   durationMinutes?: number;
   // Session-level note from the coach for this specific workout.
