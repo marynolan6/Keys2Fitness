@@ -19,6 +19,8 @@ export type WorkoutExercise = {
   // Assigned-client override. An explicit empty string removes the recommendation.
   recommendation?: string;
   alternative?: string;
+  // Client session only: true while the client performs the alternative in place of this exercise.
+  usingAlternative?: boolean;
   // Client entries are separate from the coach's read-only sets/reps/weight.
   actualSets?: PerformedSet[];
 };

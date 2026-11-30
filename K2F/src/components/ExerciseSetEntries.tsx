@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } fro
 import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
 import type { WorkoutExercise } from "@/workouts/workout";
 import { isValidPerformanceValue, prescribedSetDefaults, type PerformanceField } from "@/workouts/setPerformance";
+import { performedExerciseName } from "@/workouts/exerciseAlternative";
 
 type Props = {
   exercise: WorkoutExercise;
@@ -18,6 +19,7 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const name = performedExerciseName(exercise);
   const rows = exercise.actualSets ?? [];
   const defaults = prescribedSetDefaults(exercise);
 
@@ -45,7 +47,7 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
               <Text style={styles.hint}>{set.completed ? "Completed" : "Not complete"}</Text>
             </View>
             <Pressable accessibilityRole="checkbox"
-              accessibilityLabel={`${exercise.name}, set ${index + 1} completed`}
+              accessibilityLabel={`${name}, set ${index + 1} completed`}
               accessibilityHint={set.completed ? "Uncheck to reopen this set. Your values stay in the log." : "Confirms this set using your entries or the suggested values."}
               accessibilityState={{ checked: !!set.completed, disabled }} disabled={disabled}
               onPress={() => {
@@ -65,7 +67,7 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
               return <View key={field} style={[styles.field, !compact && styles.flex]}>
                 <Text style={styles.label}>{label}</Text>
                 <TextInput
-                  accessibilityLabel={`${exercise.name}, set ${index + 1}, ${label.toLowerCase()}`}
+                  accessibilityLabel={`${name}, set ${index + 1}, ${label.toLowerCase()}`}
                   accessibilityHint={error || (suggestion ? `Suggested: ${suggestion}. Check the set to accept.` : "Enter your performed value.")}
                   editable={!disabled} returnKeyType="done"
                   keyboardType={reps ? "number-pad" : "decimal-pad"} inputMode={reps ? "numeric" : "decimal"}
@@ -80,9 +82,9 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
         </View>
       ))}
       <View style={[styles.fields, compact && styles.fieldsCompact]}>
-        <SetButton label="+ Add Set" accessibilityLabel={`Add performed set to ${exercise.name}`}
+        <SetButton label="+ Add Set" accessibilityLabel={`Add performed set to ${name}`}
           disabled={disabled} onPress={onAdd} />
-        <SetButton label="− Remove Set" accessibilityLabel={`Remove last performed set from ${exercise.name}`}
+        <SetButton label="− Remove Set" accessibilityLabel={`Remove last performed set from ${name}`}
           disabled={disabled || rows.length === 0} onPress={onRemove} />
       </View>
       <Text style={styles.hint}>Remove Set removes the last row.</Text>

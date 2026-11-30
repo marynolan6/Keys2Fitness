@@ -9,6 +9,7 @@ import { colors, layout, radii, spacing, typography } from "@/theme";
 import type { WorkoutExercise } from "@/workouts/workout";
 import type { PerformanceField } from "@/workouts/setPerformance";
 import { countLabel, prescriptionLabel } from "@/workouts/workoutLabels";
+import { performedExerciseName } from "@/workouts/exerciseAlternative";
 import type { WorkoutTimer } from "@/workouts/workoutTimer";
 
 type Props = {
@@ -39,7 +40,7 @@ export function ExerciseSetsModal({ exercise, disabled, status, progress, onClos
           </View>
           <WorkoutProgressIndicator progress={progress} />
           {exercise && <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content}>
-            <Text accessibilityRole="header" style={styles.title}>{exercise.name}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{performedExerciseName(exercise)}</Text>
             <View style={styles.prescription}>
               <Text style={styles.heading}>Coach prescribed</Text>
               <Text style={styles.body}>{prescriptionLabel(exercise)}</Text>

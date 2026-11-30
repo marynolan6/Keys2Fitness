@@ -1,5 +1,6 @@
 import { addPerformedSet, removeLastPerformedSet, toggleExercisePerformance, togglePerformedSet, updateSetPerformance, type PerformanceField } from "./setPerformance";
 import type { WorkoutSession } from "./workoutSessionModel";
+import { chooseExerciseAlternative } from "./exerciseAlternative";
 
 type CheckpointState = { status: "saved" } | { status: "saving"; revision: number } | { status: "error"; revision: number; message: string };
 type SessionContent = {
@@ -28,6 +29,7 @@ export type WorkoutSessionAction =
   | { type: "update-set"; exerciseId: string; setId: string; field: PerformanceField; value: string }
   | { type: "add-set"; exerciseId: string; setId: string }
   | { type: "remove-set"; exerciseId: string }
+  | { type: "choose-alternative"; exerciseId: string; useAlternative: boolean }
   | { type: "checkpoint-started"; revision: number }
   | { type: "checkpoint-saved"; revision: number }
   | { type: "checkpoint-failed"; revision: number; error: string }
@@ -80,6 +82,7 @@ export function workoutSessionReducer(state: WorkoutSessionState, action: Workou
       case "update-set": return updateSetPerformance(exercise, action.setId, action.field, action.value);
       case "add-set": return addPerformedSet(exercise, action.setId);
       case "remove-set": return removeLastPerformedSet(exercise);
+      case "choose-alternative": return chooseExerciseAlternative(exercise, action.useAlternative);
     }
   });
   if (exercises.every((exercise, index) => exercise === state.session.exercises[index])) return state;
