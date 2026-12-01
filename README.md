@@ -53,7 +53,7 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Workout library | Search reusable templates and assigned workouts by name or exercise. Open an item for its prescription and notes, edit a template, or change a recommendation on a client's copy. |
 | Exercise prescriptions | Sets, repetitions, optional weight in pounds, optional rest duration, instructions, alternatives, and validation. |
 | Workout assignment | Confirm named recipients and an optional date, then edit or remove a client's assigned copy. The source template, other assignments and completed history stay intact. |
-| Workout calendar | Coaches can schedule, move or clear dates on existing assignments. Clients can browse their own upcoming workouts, choose a day or open an undated workout. Both roles use the same on-device library. [Calendar walkthrough](K2F/docs/workout-calendar.md) |
+| Workout calendar | Both roles start on the current month with today highlighted and scheduled days marked. Tap a date for the daily list, step between days with the arrows, or use Back to return to that month. Coaches can schedule, move or clear assignment dates. [Calendar walkthrough](K2F/docs/workout-calendar.md) |
 | Client-specific recommendations | Edit an existing assigned exercise's recommendation independently of reusable instructions and prescriptions, scoped to the client, workout, and exercise. |
 | Workout tracking | Log reps and pounds per set, review the entries before finishing, and see those same values in history. A pinned indicator shows completed/remaining exercises and restored progress; 100% is reserved for all exercises complete. |
 | Workout history | Open Progress or choose Workout history from the + menu to review completed workouts, recorded sets, and active time saved on this device. |
@@ -62,10 +62,13 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Weight progress chart | Client Progress plots sample check-in weights in pounds over 30 days, 90 days, or all time. [All-time chart preview](K2F/docs/images/weight-progress-chart.png) |
 | Messaging | Coach and client previews share client-scoped conversations on the same device. The inbox, badge and coach notifications reflect read state. Message content resets on reload; cross-device delivery is not connected. |
 | Check-ins | Demo check-in/history views and coach navigation. |
-| Nutrition | Client-scoped demo calorie/macro targets, coach tips, dated food logging and intake comparison. Coach edits update the shared in-memory client plan without rewriting logged food. |
+| Nutrition | Log a manual or sample food, or repeat a recent or favorite food in a dated meal. The client's in-memory diary shows calorie subtotals for each meal and daily calories, protein, carbs and fat. [Food diary walkthrough](K2F/docs/nutrition-and-workout-progress.md#sprint-5-meal-subtotals-recent-foods-and-favorites-k2f-310) |
+| Coach nutrition review | From a client profile, read the daily meal diary, compare intake with current targets, and edit the client's nutrition tip. The client sees that tip on every diary day. [Review walkthrough](K2F/docs/nutrition-and-workout-progress.md#sprint-5-coach-diary-review-k2f-311) |
 | Media and notifications | Sample exercise-video and form-check views; production media workflows and notifications remain integration work. |
 
 ## App screenshots
+
+[Preview the Sprint 5 client dashboard layout](K2F/docs/images/client-home-layout-preview.png): today's workout and the current goal lead into four shortcuts for messages, nutrition, calendar and history.
 
 These screenshots show the standalone Android demo, version 1.0.5, with sample coaching data. Select an image to enlarge it.
 

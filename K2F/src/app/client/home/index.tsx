@@ -1,26 +1,28 @@
 import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { CurrentGoalCard } from "@/components/CurrentGoalCard";
 import { ActionButton } from "@/components/ActionButton";
 import { DashboardGreeting } from "@/components/DashboardGreeting";
+import { DashboardGrid } from "@/components/DashboardGrid";
 import { AssignedWorkoutCard } from "@/components/AssignedWorkoutCard";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand } from "@/components/K2FBrand";
-import { canPreviewWorkout, clientHomeWorkoutRows, resolveClientWorkout } from "@/workouts/workoutAssignmentLookup";
+import { canPreviewWorkout, clientHomeWorkouts } from "@/workouts/workoutAssignmentLookup";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { DemoWorkoutClientPicker } from "@/components/DemoWorkoutClientPicker";
-import { SymbolView } from "expo-symbols";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { useCoachClients } from "@/clients/clientStore";
 import { loadActiveWorkoutSession, loadWorkoutSession, type WorkoutSession } from "@/workouts/workoutSession";
 import { withCheckIns } from "@/goals/goalProgress";
 import { useGoals } from "@/goals/goalStore";
 import { useCheckIns } from "@/checkins/checkInStore";
-import { RecentMessagesWidget } from "@/components/RecentMessagesWidgetClient";
+import { useMessages } from "@/messages/messageStore";
+import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 import { defaultProfile } from "@/profile/profile";
 import { loadProfile } from "@/profile/profileStorage";
-import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { colors, layout, radii, spacing, textStyles } from "@/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type HomeSessions = { clientId: string } & (
@@ -38,7 +40,9 @@ export default function ClientHome() {
   const library = useWorkoutLibraryState();
   const previewClientId = library.data.previewClientId;
   const clients = useCoachClients();
-  const assignedWorkout = resolveClientWorkout(library.data, previewClientId);
+  const today = useLocalDay();
+  const assignedId = library.data.assignments.find((copy) => copy.clientId === previewClientId && copy.workout.scheduledDate === today)?.id;
+  const unread = useMessages().filter((m) => m.clientId === previewClientId && isUnreadFor(m, "client")).length;
   const [firstName, setFirstName] = useState(defaultProfile.fullName.split(" ")[0]);
   const greetingName = previewClientId === "1" ? firstName : clients.find((client) => client.id === previewClientId)?.name.split(" ")[0] || "Client";
   const [sessionState, setSessionState] = useState<HomeSessions>({ status: "loading", clientId: previewClientId });
@@ -64,7 +68,7 @@ export default function ClientHome() {
       try {
         const [session, assigned] = await Promise.all([
           loadActiveWorkoutSession((id) => canPreviewWorkout(library.data, id, previewClientId)),
-          assignedWorkout ? loadWorkoutSession(assignedWorkout.id) : Promise.resolve(null),
+          assignedId ? loadWorkoutSession(assignedId) : Promise.resolve(null),
         ]);
         if (active) setSessionState({ status: "ready", active: session, assigned, clientId: previewClientId });
       } catch {
@@ -73,13 +77,13 @@ export default function ClientHome() {
     }
     void refreshSession();
     return () => { active = false; };
-  }, [assignedWorkout, focused, sessionRetry, library.status, library.data, previewClientId]);
+  }, [assignedId, focused, sessionRetry, library.status, library.data, previewClientId]);
 
   const sessions = sessionState.clientId === previewClientId ? sessionState : null;
   const workoutStatus = library.status === "ready" ? sessions?.status ?? "loading" : library.status;
   const restored = sessions?.status === "ready" ? sessions : null;
   const checkpoints = restored ? [restored.active, restored.assigned] : [];
-  const workouts = clientHomeWorkoutRows(library.data, restored?.active?.workoutId);
+  const { featured, otherActive } = clientHomeWorkouts(library.data, restored?.active?.workoutId, today);
   const openWorkout = (workoutId: string, resume: boolean) => router.push({
     pathname: "/client/home/workout/[workoutId]",
     params: { workoutId, ...(resume ? { resume: String(Date.now()) } : {}) },
@@ -89,47 +93,33 @@ export default function ClientHome() {
       <ScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.content}>
           <K2FBrand />
-          <View style={styles.greeting}><DashboardGreeting name={greetingName} /></View>
+          <DashboardGreeting name={greetingName} />
 
-          <View style={[styles.goalSection, styles.workoutList]}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>Your assigned workouts</Text>
-            <ActionButton secondary label="Workout calendar" onPress={() => router.push("/client/home/calendar")} />
-            {workoutStatus === "error" && (
+          <View style={styles.workoutList}>
+            {workoutStatus === "error" ? (
               <View style={styles.sessionFeedback}>
-                <Text accessibilityRole="alert" style={styles.sessionError}>
+                <Text accessibilityRole="alert" style={textStyles.body}>
                   {library.status === "error" ? library.error : "We couldn't check your saved workout. Please try again."}
                 </Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Retry loading workout"
-                  onPress={() => library.status === "error" ? void workoutLibrary.load() : setSessionRetry((current) => current + 1)}
-                  style={({ pressed }) => [styles.retryButton, pressed && styles.retryPressed]}>
-                  <Text style={styles.retryLabel}>Try again</Text>
-                </Pressable>
+                <ActionButton label="Try again" accessibilityLabel="Retry loading workout"
+                  onPress={() => library.status === "error" ? void workoutLibrary.load() : setSessionRetry((current) => current + 1)} />
               </View>
-            )}
-            {workoutStatus === "loading" ? (
-              <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Checking your workouts…</Text>
-            ) : library.status === "ready" && (workouts.length ? workouts.map(({ workout, assignedAt }, index) => (
-              <AssignedWorkoutCard key={workout.id} workout={workout} assignedAt={assignedAt} featured={index === 0 && !!restored}
-                session={checkpoints.find((checkpoint) => checkpoint?.workoutId === workout.id)}
-                onOpen={openWorkout} />
-            )) : restored && <AssignedWorkoutCard workout={null} onOpen={openWorkout} />)}
+            ) : workoutStatus === "loading" ? <Text accessibilityLiveRegion="polite" style={textStyles.meta}>Checking your workouts…</Text> : <>
+              <AssignedWorkoutCard workout={featured} session={checkpoints.find((s) => s?.workoutId === featured?.id)} onOpen={openWorkout} />
+              {otherActive && <ActionButton secondary label={`Continue ${otherActive.title}`} onPress={() => openWorkout(otherActive.id, true)} />}
+            </>}
           </View>
 
-          <Pressable accessibilityRole="button" accessibilityLabel="Open nutrition" onPress={() => router.push("/client/home/nutrition")}
-            style={({ pressed }) => [styles.nutrition, pressed && styles.nutritionPressed]}>
-            <SymbolView name={{ ios: "fork.knife", android: "restaurant", web: "restaurant" }} size={spacing.lg} tintColor={colors.primaryDeep} />
-            <View style={styles.nutritionText}><Text style={textStyles.label}>Nutrition</Text><Text style={textStyles.meta}>Daily targets and food log</Text></View>
-            <SymbolView name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }} size={spacing.lg} tintColor={colors.primaryDeep} />
-          </Pressable>
-          <View style={styles.goalSection}>
-            <CurrentGoalCard
-              goal={currentGoal}
-              onViewProgress={() => router.push("/client/progress")}
-              onMessageCoach={() => router.push("/client/messages")}
-            />
-          </View>
+          <CurrentGoalCard goal={currentGoal}
+            onViewProgress={() => router.push("/client/progress")} onMessageCoach={() => router.push("/client/messages")} />
 
-          {library.status === "ready" && <RecentMessagesWidget clientId={previewClientId} />}
+          <DashboardGrid role="client" tiles={[
+            { id: "messages", title: "Recent messages", summary: library.status !== "ready" || !unread ? "Chat with your coach" : `${unread} unread ${unread === 1 ? "message" : "messages"}`,
+              action: "Open recent messages", onPress: () => router.push("/client/messages") },
+            { id: "nutrition", title: "Nutrition", summary: "Daily food log", action: "Open nutrition", onPress: () => router.push("/client/home/nutrition") },
+            { id: "calendar", title: "Workout calendar", summary: "Your schedule", action: "Open workout calendar", onPress: () => router.push("/client/home/calendar") },
+            { id: "history", title: "Workout history", summary: "Recorded sets", action: "Open workout history", onPress: () => router.push("/client/history") },
+          ]} />
           <DemoWorkoutClientPicker />
         </View>
       </ScrollView>
@@ -139,15 +129,7 @@ export default function ClientHome() {
 
 const styles = StyleSheet.create({
   workoutList: { gap: spacing.sm },
-  nutrition: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md, backgroundColor: colors.surface,
-    minHeight: layout.minTouchTarget, padding: spacing.md, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border },
-  nutritionPressed: { backgroundColor: colors.surfaceMuted },
-  nutritionText: { flex: 1 },
   sessionFeedback: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.md },
-  sessionError: { color: colors.text, fontSize: typography.body },
-  retryButton: { minHeight: layout.minTouchTarget, borderRadius: radii.button, justifyContent: "center", padding: spacing.md, backgroundColor: colors.primaryDark },
-  retryPressed: { backgroundColor: colors.primaryDeep },
-  retryLabel: { color: colors.surface, fontSize: typography.body, textAlign: "center", fontWeight: "700" },
   screen: {
     flex: 1,
   },
@@ -156,19 +138,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   content: {
+    gap: spacing.md,
     width: "100%",
     maxWidth: layout.maxContentWidth,
     alignSelf: "center",
   },
-  goalSection: {
-    marginTop: spacing.md,
-  },
-  greeting: { marginTop: spacing.sm },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-    fontWeight: "700",
-    marginTop: spacing.xs,
-  },
-  sectionTitle: textStyles.eyebrow,
 });

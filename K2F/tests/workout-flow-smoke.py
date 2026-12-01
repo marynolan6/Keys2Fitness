@@ -24,11 +24,12 @@ def run(args):
     if client.get("checked") != "true":
         tap_node(client)
     tap("Assign workout · 1 selected")
+    tap("Use today")
     tap("Confirm assignment")
     wait_for("Workout Library")
     fill("Search workouts and templates", title)
     tap("Preview assigned client workout")
-    wait_for("Your assigned workouts")
+    wait_for("Today's workout")
     tap("View workout →")
     wait_for(title)
     tap("Expand coach's note")

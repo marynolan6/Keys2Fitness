@@ -14,7 +14,7 @@ Nutrition already calculated food totals, provided daily navigation, and allowed
 | K2F-155 — coach tips | The same screen labels the tips as the current plan for the named client. Spencer and Alex have distinct sample guidance. Jordan has no tip and displays **No coach tips for this plan yet.** Cleared tips stay cleared. |
 | K2F-156 — integration/navigation | Goals, intake comparison, tips, date controls and food log appear together. The nutrition client picker uses the existing selected mock-client context. Leaving through the menu and returning retains the client, plan and logged food. |
 | Client-specific assignment | Shared state is keyed by demo-client ID. Unknown clients get an unavailable state rather than another client's plan. The nutrition picker is available even when no workouts have been assigned. |
-| Coach updates / K2F-229 handoff | **Coach → Client List → client profile → Nutrition targets and tips → Edit targets and tips** edits the shared mock plan. **Preview nutrition as [client]** opens the corresponding read-only client plan. Changes are published only on Save; Cancel discards the draft. Stale editor revisions are rejected. |
+| Coach updates / K2F-229 handoff | Open **Nutrition diary and targets** from the client profile, then **Edit targets and tips** to edit the shared mock plan. **Preview nutrition as [client]** opens that client's Nutrition screen. Changes are published only on Save; Cancel discards the draft. Stale editor revisions are rejected. |
 | Totals/history separation | Plan saves replace only the scoped targets/tip. Food quantities, nutrition values, previous-day totals and other clients' state are preserved. A new target changes the comparison against those totals. The daily view explicitly compares current targets with food for the selected day. |
 | Missing versus explicit zero | All targets may be unassigned, or a plan may have only some targets. Explicit zero remains a visible zero target, without dividing by zero. Missing targets show no misleading progress bar. |
 
@@ -22,9 +22,40 @@ The client screen offers food logging but no target/tip editing. Goal editing is
 
 The food log sits directly under the summary. Each day has Breakfast, Lunch, Dinner, and Snacks. **+ Add food** preselects that meal; editing an entry can move it to a different meal without changing the day's totals. Coach tips follow the log.
 
+### Sprint 5: search foods and choose a portion (K2F-309)
+
+- **K2F-312:** Choose **Search foods** from the food log, or **Sample catalog** after tapping a meal's **+ Add food**. The ten labeled sample foods filter by name immediately. Results show the reference serving and its kcal, protein, carbohydrates and fat in grams. **Enter food manually** is also available when there is no match.
+- **K2F-313:** Choose a food, enter a positive decimal quantity and select one of its listed units. The half, single and double portion buttons use that food's reference amount in the selected unit. The preview and diary use the same values rounded to tenths. Zero, invalid input and unrecordable portions show a reason and disable Add.
+- **K2F-314:** Only **Add to diary** creates an entry for the displayed client, date and meal. Cancel leaves the diary as it was. Tap the saved food to revise its portion, move it between meals, or confirm deletion. The sample catalog is local and the existing in-memory diary resets on reload; this flow makes no production food API or Firebase writes.
+
+On Android, starting with 300 kcal, adding 12 tbsp of the oats fixture gave 525 kcal. Editing it to 4 tbsp and moving it to Snacks gave 375 kcal. Deleting it restored 300 kcal. A previous-day entry did not affect today's total. The picker, validation, save and delete controls were exercised at 390 dp, 320 dp with 1.5× text, and 800 dp. Run `npm run test:nutrition` for the calculation and diary tests.
+
 **Meal log verification (Nov 25, 2026):** checked the summary popup, Android Back, all four add buttons and day navigation at 320 dp / 1.5× text, 390 dp, and 800 dp. At 320 dp, saved a 100 kcal entry with the keyboard open, moved it from Breakfast to Snacks, and reopened it. The day still had one entry and 100 kcal. Deleting it returned that day to zero; today's intake stayed at 300 kcal. Nine nutrition tests passed.
 
 [Nutrition target preview](images/nutrition-targets.png)
+
+### Sprint 5: meal subtotals, recent foods and favorites (K2F-310)
+
+- **K2F-315:** Each meal shows its calorie subtotal for the displayed day. Empty meals show **No food logged.**, **0 kcal total**, and **+ Add food**. Tap a logged food to change its meal; the entry keeps its ID and its nutrients.
+- **K2F-316:** Tap a meal's **+ Add food** to see the last ten distinct foods this client logged, newest additions first. **Favorite** saves the displayed serving. Find it under **Favorites**, even if the original entry is later edited or deleted. Tap its checked **Favorite** button to remove it. All three lists support name search.
+- **K2F-317:** Choose a food to review it for the selected date and meal. A sample food opens with its saved quantity and unit; changing its portion scales all four nutrients. A manual food opens with its serving and nutrient fields filled in. **Add to diary** saves a new entry. Cancel discards the draft. The meal subtotals and daily intake both use the same dated entries.
+
+Recent foods come from the client's diary in logging order, including backdated additions. A catalog ID identifies a sample food across portions. Manual foods with the same name stay separate when their servings or nutrients differ. Favorites store the food values and portion without the diary ID, date or meal. The in-memory repository retains each client's favorites and diary across navigation and resets when the app reloads. Cross-device history is outside this prototype.
+
+**Android verification:** At 390 dp, repeating yesterday's 12 tbsp of oats as 4 tbsp added 75 kcal to today's Lunch. Moving the copy to Snacks left today's intake at 375 kcal. Editing and deleting the copy left yesterday's 225 kcal entry and its saved favorite intact. Also checked same-name manual foods, Cancel, Back, empty lists for another client, and returning from Home. At 320 dp with 1.5× text and at 800 dp, repeated a manual favorite, added half a sample banana, and checked the meal subtotals. Run `npm run test:nutrition` for the model and repository checks.
+
+[Recent foods and favorite controls on Android](images/food-diary-recent-favorites.png)
+
+### Sprint 5: coach diary review (K2F-311)
+
+- **K2F-318:** In **Coach → Client List**, open a profile and choose **Nutrition diary and targets**. The client name and date stay visible as you scroll. The coach can read all four meals, servings, nutrients, and meal subtotals. Only the client diary has food-editing controls. Back returns to the selected profile.
+- **K2F-319:** The date arrows change the meal list and the four daily nutrient comparisons together. Each comparison uses the client's current plan. **Not assigned** means there is no target. A zero target stays zero, and a positive overage shows the amount above target. The review uses the same entries and calculations as client Nutrition.
+- **K2F-320, revised scope:** Coaching feedback uses the client's plan tip. Choose **Edit targets and tips** to update it. **Preview nutrition as [client]** opens the selected day with the same tip. Changing days changes the food log and totals; it does not change the tip.
+- **K2F-321:** `npm run test:nutrition` checks client isolation, dated meals, empty days, missing targets, overages, and plan edits. Saving a tip leaves the logged foods and other clients' plans intact. Reloading the app resets this demo.
+
+**Android verification:** At 390 dp, canceled a tip edit, saved a second edit for Alex, then read the saved tip on two dates in client Nutrition. The log showed 300 kcal on the earlier day and 650 kcal on the next. Jordan's empty plan tip stayed empty. At 320 dp with 1.5× text and at 800 dp, checked both roles' tip cards, day navigation, the selected-day preview, and Back.
+
+[Android preview: meals, targets, and the client's nutrition tip](images/coach-diary-review-tablet.png)
 
 ## K2F-47 — Workout completion progress
 

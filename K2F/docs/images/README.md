@@ -17,10 +17,15 @@ The six screenshots in the main README gallery and its linked weight chart were 
 | `workout-history-empty.png`, `workout-history-list.png` | Empty and populated workout history cards, cropped from the 390 dp Android view using temporary demo records |
 | `nutrition-targets.png` | K2F-125: Alex's assigned daily targets and same-day intake (390 dp) |
 | [Nutrition date controls](nutrition-date-controls.png) | Previous day and disabled Next day on Today, cropped from the standalone 1.0.4 demo at 390 dp |
+| [Recent foods and favorites](food-diary-recent-favorites.png) | Android at 390 dp. The Lunch picker shows the client's saved portions of sample oats and manual oatmeal. |
+| [Coach diary review](coach-diary-review-tablet.png) | Android at 800 dp. Alex's meals and daily targets appear side by side above the current plan's nutrition tip. |
+| [Floating navigation mockups](floating-nav-comparison.png) · [Both account types](floating-nav-both-roles.png) | Option A, with the plus inside the oval, was selected for both roles. Option B is the earlier raised-plus proposal. |
+| [Implemented floating navigation](floating-nav-android.png) | Client and coach bars on a 390 dp Android emulator. The Messages badges show 2 and 12 unread messages. |
 | [Nine-screen UI review](mobile-ui-review-1.0.4.png) | Standalone 1.0.4 demo, about 411 dp wide at 1× text. Screens are scaled for side-by-side comparison; labels above the captures are annotations. See the [visual audit](../mobile-ui-design-review.md). |
 | [Local 1.0.5 preview](mobile-ui-preview-1.0.5.png) | Same nine routes in the redesigned standalone demo, at the same viewport. See the [review walkthrough](../local-design-preview.md). |
 | `workout-progress.png` | K2F-47: progress remains pinned while scrolling through a two-exercise demo session (390 dp) |
 | [Video review Back button](video-review-back.png) | Sprint 5 Android capture at 390 dp, cropped to the masthead and participant. The coach mark, shared Back button and Bench Press title occupy separate rows. |
+| [Client dashboard layout preview](client-home-layout-preview.png) | Mobile web at 414 CSS px wide. The capture includes the greeting, today's assigned workout, the current goal, and both rows of shortcuts. |
 
 The individual Client Home and login previews predate the redesign. The two nine-screen sheets preserve the before-and-after comparison.
 

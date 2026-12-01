@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { coachCheckIns } from "@/checkins/coachCheckIns";
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
 import { getActiveClients } from "@/clients/mockClients";
-import { CoachDashboardGrid } from "@/components/CoachDashboardGrid";
+import { DashboardGrid } from "@/components/DashboardGrid";
 import { CoachDashboardPanel, type CoachPanel } from "@/components/CoachDashboardPanel";
 import { DashboardGreeting } from "@/components/DashboardGreeting";
 import { K2FBrand } from "@/components/K2FBrand";
@@ -87,7 +87,7 @@ export default function CoachHome() {
             </>}
           </View>
           <Text accessibilityRole="header" style={styles.heading}>Coach Dashboard</Text>
-          <CoachDashboardGrid tiles={[
+          <DashboardGrid role="coach" tiles={[
             {
               id: "videos", title: "Video reviews", summary: "Open full queue",
               action: "View videos to review", onPress: () => router.push("/coach-videos")

@@ -1,7 +1,8 @@
-import type { FoodEntry } from "../utils/nutrition";
+import type { FoodEntry, FoodValues } from "../utils/nutrition";
 import { targetsFromDraft, type NutritionPlan, type NutritionPlanDraft } from "./nutritionPlan";
+import { foodKey, foodSnapshot } from "./recentFoods";
 
-export type ClientNutrition = { plan: NutritionPlan; entries: FoodEntry[] };
+export type ClientNutrition = { plan: NutritionPlan; entries: FoodEntry[]; favorites: FoodValues[] };
 export type NutritionState = Readonly<Record<string, ClientNutrition>>;
 
 // Shared, in-memory prototype adapter. Target updates and food edits are separate
@@ -29,7 +30,15 @@ export function createNutritionRepository(initial: NutritionState) {
     },
     updateFood(id: string, update: (entries: FoodEntry[]) => FoodEntry[]) {
       const current = client(id);
-      publish(id, { ...current, entries: update(current.entries) });
+      const entries = update(current.entries);
+      if (entries !== current.entries) publish(id, { ...current, entries });
+    },
+    setFavorite(id: string, food: FoodValues, favorite: boolean) {
+      const current = client(id);
+      const key = foodKey(food);
+      const index = current.favorites.findIndex((item) => foodKey(item) === key);
+      if ((index >= 0) === favorite) return;
+      publish(id, { ...current, favorites: favorite ? [foodSnapshot(food), ...current.favorites] : current.favorites.filter((_, i) => i !== index) });
     },
   };
 }

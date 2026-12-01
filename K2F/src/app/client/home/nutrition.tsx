@@ -1,4 +1,4 @@
-import { Stack, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useCoachClientsState } from "@/clients/clientStore";
@@ -14,6 +14,7 @@ import { layout, spacing, textStyles } from "@/theme";
 export default function NutritionScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { date } = useLocalSearchParams<{ date?: string }>();
   const library = useWorkoutLibraryState();
   const { clients, loadStatus } = useCoachClientsState();
   const clientId = library.data.previewClientId;
@@ -30,9 +31,9 @@ export default function NutritionScreen() {
           <BuilderButton label="Retry demo client" onPress={() => { void workoutLibrary.load(); }} />
         </> : <>
           {loadStatus !== "ready" || !client || !nutrition ? <Text style={styles.body}>Nutrition is unavailable for this demo client.</Text>
-            : <View key={clientId}>
+            : <View key={`${clientId}:${date ?? ""}`}>
               <Text style={styles.context}>Demo plan for {client.name}</Text>
-              <DailyNutritionSummary entries={nutrition.entries} goals={nutrition.plan.targets} tip={nutrition.plan.tip} clientName={client.name}
+               <DailyNutritionSummary diary={nutrition} initialDate={date} clientName={client.name} onFavorite={(food, favorite) => nutritionRepository.setFavorite(clientId, food, favorite)}
                 updateFood={(update) => nutritionRepository.updateFood(clientId, update)} />
             </View>}
           <DemoWorkoutClientPicker context="nutrition" />

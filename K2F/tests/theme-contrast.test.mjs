@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { actionColors, colors, gradients } from "../src/theme.ts";
+import { actionColors, colors, gradients, navigation } from "../src/theme.ts";
 
 function luminance(hex) {
   const channels = hex.slice(1).match(/../g).map((part) => parseInt(part, 16) / 255)
@@ -20,4 +20,11 @@ test("action labels remain legible on both their resting and pressed colors", ()
 test("supporting text remains legible across the home and working gradients", () => {
   for (const fill of [...gradients.home.colors, ...gradients.screen.colors]) assert.ok(contrast(colors.textMuted, fill) >= 4.5, fill);
   assert.ok(contrast(colors.controlBorder, colors.surface) >= 3);
+});
+
+test("both roles' tab labels and quick-access plus have contrast on their resting and pressed fills", () => {
+  for (const [ink, fill] of [[navigation.inactiveTint, colors.surface], [colors.primaryDark, colors.surface],
+    [colors.primaryDeep, colors.surfaceMuted], [colors.surface, navigation.actionColor], [colors.surface, navigation.actionPressedColor]]) {
+    assert.ok(contrast(ink, fill) >= 4.5, `${ink} on ${fill}`);
+  }
 });

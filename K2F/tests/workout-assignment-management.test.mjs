@@ -6,7 +6,7 @@ const hooks = registerWorkoutTypes();
 const { createWorkoutLibraryRepository, workoutLibraryKey } = await import("../src/workouts/workoutLibraryRepository.ts");
 const { createWorkoutLibraryService } = await import("../src/workouts/workoutLibraryService.ts");
 const { assignmentTarget, draftFromAssignment } = await import("../src/workouts/workoutLibraryModel.ts");
-const { clientHomeWorkoutRows, canPreviewWorkout, resolveClientWorkout, resolveWorkoutById } = await import("../src/workouts/workoutAssignmentLookup.ts");
+const { clientHomeWorkouts, canPreviewWorkout, resolveClientWorkout, resolveWorkoutById } = await import("../src/workouts/workoutAssignmentLookup.ts");
 const { createWorkoutSessionStore, workoutSessionPrefix } = await import("../src/workouts/workoutSessionStore.ts");
 const { createWorkoutSessionService } = await import("../src/workouts/workoutSessionService.ts");
 const { toggleExercisePerformance } = await import("../src/workouts/setPerformance.ts");
@@ -28,7 +28,7 @@ test("editing and removing one copy persists without affecting same-name assignm
   const [repeat] = await service.assignTemplate({ templateId, clientIds: ["1"] });
   const template = await repo.findTemplate(templateId);
   const edit = draftFromAssignment(one);
-  edit.title = "Revised strength"; edit.durationMinutes = "42"; edit.scheduleLabel = "Week 6, Day 2";
+  edit.title = "Revised strength"; edit.durationMinutes = "42"; edit.scheduleLabel = "Week 6, Day 2"; edit.scheduledDate = "2026-11-29";
   Object.assign(edit.exercises[0], { weightLb: "0", restSeconds: "0", coachNotes: "Spencer only" });
   await service.updateAssignment(assignmentTarget(one), edit);
   const updated = await restart().findAssignment(one.id);
@@ -38,12 +38,12 @@ test("editing and removing one copy persists without affecting same-name assignm
   assert.deepEqual(draftFromAssignment(updated), edit);
   assert.equal(updated.workout.notesUpdatedAt, one.workout.notesUpdatedAt);
   assert.deepEqual((await repo.listAssignments()).map((a) => a.id), [repeat.id, one.id, two.id]);
-  assert.equal(clientHomeWorkoutRows(repo.getState().data).find((r) => r.workout.title === edit.title).workout.scheduleLabel, edit.scheduleLabel);
+  assert.equal(clientHomeWorkouts(repo.getState().data, undefined, edit.scheduledDate).featured.scheduleLabel, edit.scheduleLabel);
   await service.removeAssignment(assignmentTarget(updated));
   const reopened = restart();
   assert.deepEqual(await reopened.listAssignments(), [repeat, two]);
   assert.deepEqual(await reopened.findTemplate(templateId), template);
-  assert.deepEqual(clientHomeWorkoutRows(reopened.getState().data, one.id).map((r) => r.workout.id), [repeat.id]);
+  assert.equal(clientHomeWorkouts(reopened.getState().data, one.id, edit.scheduledDate).featured, null);
   assert.equal(canPreviewWorkout(reopened.getState().data, one.id, "1"), false);
 });
 
@@ -132,7 +132,7 @@ test("a legacy sample is promoted once; deleting it survives reload and no old l
   const repo = open(); assert.deepEqual(await repo.findAssignment("today"), sample);
   await repo.removeAssignment(assignmentTarget(sample));
   const restarted = open(); await restarted.load();
-  assert.deepEqual(clientHomeWorkoutRows(restarted.getState().data, "today"), []);
+  assert.equal(clientHomeWorkouts(restarted.getState().data, "today").featured, null);
   assert.equal(canPreviewWorkout(restarted.getState().data, "today", "1"), false);
   assert.equal(resolveWorkoutById(restarted.getState().data, "today", "1"), undefined);
 });

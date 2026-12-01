@@ -6,7 +6,8 @@ const hooks = registerSourceTypes();
 const { createNutritionRepository } = await import("../src/nutrition/nutritionRepository.ts");
 const { draftNutritionPlan, targetsFromDraft, unassignedNutritionTargets, validateNutritionPlan } = await import("../src/nutrition/nutritionPlan.ts");
 const { createNutritionEditorState, nutritionEditorReducer: reduce } = await import("../src/nutrition/nutritionEditorReducer.ts");
-const { compareNutrition, foodEntryErrors, getDailyNutrition, nutritionDate } = await import("../src/utils/nutrition.ts");
+const { compareNutrition, foodEntryErrors, getDailyNutrition } = await import("../src/utils/nutrition.ts");
+const { localDateString, shiftCalendarDay } = await import("../src/utils/calendarDate.ts");
 hooks.deregister();
 
 const lunch = { id: "lunch", name: "Lunch", meal: "Lunch", serving: "1 plate", date: "2026-11-20", calories: 650, protein: 52, carbs: 61, fats: 18 };
@@ -19,10 +20,10 @@ test("food drafts distinguish zero from blank and identify each field needing co
 });
 function initial() {
   return {
-    alex: { plan: { revision: 0, targets: { calories: 2000, protein: 150, carbs: 220, fats: 65 }, tip: "Alex's plan tip" },
+    alex: { favorites: [], plan: { revision: 0, targets: { calories: 2000, protein: 150, carbs: 220, fats: 65 }, tip: "Alex's plan tip" },
       entries: [lunch, { ...lunch, id: "yesterday", date: "2026-11-19", calories: 500 }] },
-    spencer: { plan: { revision: 0, targets: { calories: 2400, protein: 180, carbs: 280, fats: 75 }, tip: "Spencer's tip" }, entries: [] },
-    jordan: { plan: { revision: 0, targets: unassignedNutritionTargets(), tip: "" }, entries: [] },
+    spencer: { favorites: [], plan: { revision: 0, targets: { calories: 2400, protein: 180, carbs: 280, fats: 75 }, tip: "Spencer's tip" }, entries: [] },
+    jordan: { favorites: [], plan: { revision: 0, targets: unassignedNutritionTargets(), tip: "" }, entries: [] },
   };
 }
 
@@ -153,6 +154,6 @@ test("stale and duplicate coach updates are rejected without changing the newest
 });
 
 test("calendar-day nutrition navigation works across month and year boundaries", () => {
-  assert.equal(nutritionDate(1, new Date(2027, 0, 1, 12)), "2026-12-31");
-  assert.equal(nutritionDate(-1, new Date(2026, 1, 28, 12)), "2026-03-01");
+  assert.equal(shiftCalendarDay(localDateString(new Date(2027, 0, 1, 12)), -1), "2026-12-31");
+  assert.equal(shiftCalendarDay(localDateString(new Date(2026, 1, 28, 12)), 1), "2026-03-01");
 });

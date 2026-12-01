@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { AppState, Modal, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { useCallback, useMemo, useRef, useState, type PropsWithChildren } from "react";
+import { BackHandler, Modal, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
@@ -8,10 +8,13 @@ import { ActionButton } from "@/components/ActionButton";
 import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
-import { CalendarDayPicker, WorkoutDateField } from "@/components/WorkoutDateField";
+import { DayNavigator } from "@/components/DayNavigator";
+import { WorkoutDateField } from "@/components/WorkoutDateField";
+import { WorkoutMonthGrid } from "@/components/WorkoutMonthGrid";
 import { WorkoutLibraryItemLink, WorkoutLibraryLoadStatus } from "@/components/WorkoutLibraryControls";
 import { isCompactLayout, spacing } from "@/theme";
-import { calendarDateLabel, localDateString, shiftCalendarDay } from "@/utils/calendarDate";
+import { calendarDateLabel, monthStart, shiftCalendarDay } from "@/utils/calendarDate";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { assignmentForDisplay } from "@/workouts/workoutAssignmentLookup";
 import { countLabel } from "@/workouts/workoutLabels";
 import { scopeWorkoutLibrary } from "@/workouts/workoutLibraryBrowse";
@@ -25,80 +28,83 @@ export function WorkoutCalendar({ coach = false, clientId, onBack }: { coach?: b
   const { clients, loadStatus } = useCoachClientsState();
   const scope = coach ? clientId : library.data.previewClientId;
   const client = clients.find((c) => c.id === scope);
-  const insets = useSafeAreaInsets();
-  return <ThemedBackground><ScrollView key={scope ?? "all"} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content,
-    { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
-    <SectionMasthead coach={coach} onBack={onBack} backLabel="Back from workout calendar" />
-    <PageTitle>Workout calendar</PageTitle>
+  if (library.status === "ready" && loadStatus === "ready" && (scope === undefined || client)) {
+    return <Agenda key={scope ?? "all"} coach={coach} onBack={onBack} scope={scope} data={library.data} names={new Map(clients.map((c) => [c.id, c.name]))} />;
+  }
+  return <CalendarPage coach={coach} onBack={onBack}>
     {library.status !== "ready" ? <WorkoutLibraryLoadStatus state={library} retry={() => { void workoutLibrary.load(); }} /> :
       loadStatus !== "ready" ? <View style={styles.field}>
         <Text style={styles.muted}>{loadStatus === "loading" ? "Loading clients…" : "Clients could not be loaded."}</Text>
         {loadStatus === "error" && <ActionButton label="Retry clients" onPress={reloadCoachClients} />}
-      </View> : scope !== undefined && !client ? <Text style={styles.error}>This client is unavailable.</Text> :
-      <Agenda coach={coach} scope={scope} data={library.data} names={new Map(clients.map((c) => [c.id, c.name]))} />}
+      </View> : <Text style={styles.error}>This client is unavailable.</Text>}
+  </CalendarPage>;
+}
+
+function CalendarPage({ coach, onBack, backLabel = "Back from workout calendar", children }: PropsWithChildren<{
+  coach: boolean; onBack: () => void; backLabel?: string;
+}>) {
+  const insets = useSafeAreaInsets();
+  return <ThemedBackground><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content,
+    { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
+    <SectionMasthead coach={coach} onBack={onBack} backLabel={backLabel} />
+    <PageTitle>Workout calendar</PageTitle>
+    {children}
   </ScrollView></ThemedBackground>;
 }
 
-function Agenda({ coach, scope, data, names }: { coach: boolean; scope?: string; data: WorkoutLibraryData; names: ReadonlyMap<string, string> }) {
+function Agenda({ coach, scope, data, names, onBack }: { coach: boolean; scope?: string; data: WorkoutLibraryData; names: ReadonlyMap<string, string>; onBack: () => void }) {
   const router = useRouter();
   const copies = useMemo(() => scopeWorkoutLibrary(data, scope).assignments, [data, scope]);
-  const [today, setToday] = useState(localDateString);
-  const [view, setView] = useState<CalendarView>({ kind: "upcoming" });
+  const today = useLocalDay();
+  const [view, setView] = useState<CalendarView>({ kind: "month" });
   const [editing, setEditing] = useState<ClientWorkoutAssignment | null>(null);
   const [feedback, setFeedback] = useState("");
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const [progress, setProgress] = useState<Map<string, string> | null>(new Map());
 
+  const showList = view.kind !== "month";
   useFocusEffect(useCallback(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    function refreshDay() {
-      clearTimeout(timer);
-      const now = new Date(); setToday(localDateString(now));
-      const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
-      timer = setTimeout(refreshDay, midnight.getTime() - now.getTime());
-    }
-    refreshDay();
-    const subscription = AppState.addEventListener("change", (state) => { if (state === "active") refreshDay(); });
-    return () => { clearTimeout(timer); subscription.remove(); };
-  }, []));
-
-  useFocusEffect(useCallback(() => {
+    if (!showList) return;
     let active = true;
     Promise.all(copies.map(async ({ workout }) => {
       const saved = await loadWorkoutSession(workout.id);
       return [workout.id, saved && saved.timer.status !== "ready" ? getWorkoutCardLabels(workout, saved).status : ""] as const;
     })).then((rows) => { if (active) setProgress(new Map(rows)); }, () => { if (active) setProgress(null); });
     return () => { active = false; };
-  }, [copies]));
+  }, [copies, showList]));
 
-  const groups = calendarGroups(copies, view, today);
+  const groups = view.kind === "month" ? [] : calendarGroups(copies, view, today);
   const day = view.kind === "day" ? view.day : today;
+  const month = view.kind === "month" && view.month ? view.month : monthStart(day);
   const browse = (next: CalendarView) => { setFeedback(""); setView(next); };
   const chooseDay = (value: string) => browse({ kind: "day", day: value });
+  const showMonth = useCallback(() => { setFeedback(""); setView({ kind: "month", month: monthStart(day) }); }, [day]);
+  useFocusEffect(useCallback(() => {
+    if (view.kind !== "day") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { showMonth(); return true; });
+    return () => sub.remove();
+  }, [view.kind, showMonth]));
   const empty = !copies.length ? "No workouts assigned yet." : view.kind === "day" ? "No workouts scheduled for this day."
     : view.kind === "unscheduled" ? "No unscheduled workouts." : copies.some((c) => c.workout.scheduledDate) ? "No upcoming workouts." : "No scheduled workouts yet.";
 
-  return <>
+  return <CalendarPage key={view.kind} coach={coach} onBack={view.kind === "day" ? showMonth : onBack}
+    backLabel={view.kind === "day" ? "Back to month view" : "Back from workout calendar"}>
+    {view.kind === "day" && <DayNavigator label={calendarDateLabel(day)}
+      onPrevious={day > "0000-01-01" ? () => chooseDay(shiftCalendarDay(day, -1)) : undefined}
+      onNext={day < "9999-12-31" ? () => chooseDay(shiftCalendarDay(day, 1)) : undefined} />}
     <Text style={styles.muted}>{scope === undefined ? "All demo clients" : names.get(scope)} · Saved on this device</Text>
-    <View style={[styles.actions, compact && styles.stacked]}>
+    {view.kind === "month" && <WorkoutMonthGrid month={month} today={today} assignments={copies} onDay={chooseDay}
+      onMonth={(value) => browse({ kind: "month", month: value })} />}
+    {view.kind !== "day" && <View style={[styles.actions, compact && styles.stacked]}>
+      {view.kind !== "month" && <ActionButton label="Month" secondary onPress={showMonth} />}
       <ActionButton label="Upcoming" selected={view.kind === "upcoming"} onPress={() => browse({ kind: "upcoming" })} />
-      <ActionButton label="By day" selected={view.kind === "day"} onPress={() => chooseDay(day)} />
       <ActionButton label="Unscheduled" selected={view.kind === "unscheduled"} onPress={() => browse({ kind: "unscheduled" })} />
-    </View>
-    {view.kind === "day" && <View style={styles.card}>
-      <Text accessibilityLiveRegion="polite" style={styles.heading}>{calendarDateLabel(day)}</Text>
-      <View style={styles.actions}>
-        <ActionButton label="Previous day" secondary onPress={() => chooseDay(shiftCalendarDay(day, -1))} />
-        <ActionButton label="Next day" secondary onPress={() => chooseDay(shiftCalendarDay(day, 1))} />
-        {day !== today && <ActionButton label="Today" secondary onPress={() => chooseDay(today)} />}
-      </View>
-      <CalendarDayPicker value={day} onChange={chooseDay} />
     </View>}
     {!!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
-    {progress === null && <Text accessibilityRole="alert" style={styles.error}>Workout progress could not be loaded. Schedule dates are still available.</Text>}
-    {!groups.length && <View style={styles.card}><Text style={styles.heading}>{empty}</Text>
-      <Text style={styles.muted}>{!copies.length ? "Assigned workouts will appear here." : view.kind === "unscheduled" ? "Check Upcoming or choose a day to see dated workouts." : "Browse another date or check Unscheduled for workouts without a date."}</Text>
+    {showList && progress === null && <Text accessibilityRole="alert" style={styles.error}>Workout progress could not be loaded. Schedule dates are still available.</Text>}
+    {!groups.length && (showList || !copies.length) && <View style={styles.card}><Text style={styles.heading}>{empty}</Text>
+      <Text style={styles.muted}>{!copies.length ? "Assigned workouts will appear here." : view.kind === "day" ? "Use the arrows to browse days or Back to see the month." : view.kind === "unscheduled" ? "Check Upcoming or choose a day to see dated workouts." : "Browse another date or check Unscheduled for workouts without a date."}</Text>
       {coach && !copies.length && <ActionButton label="Open workout library" secondary onPress={() => router.navigate({ pathname: "/coach/workouts", params: scope ? { clientId: scope } : {} })} />}
     </View>}
     {groups.map(([date, items]) => <View key={date} style={styles.field}>
@@ -124,7 +130,7 @@ function Agenda({ coach, scope, data, names }: { coach: boolean; scope?: string;
         setEditing(null); setView(date ? { kind: "day", day: date } : { kind: "unscheduled" });
         setFeedback(date ? `Workout scheduled for ${calendarDateLabel(date)}.` : "Date cleared. The workout is still assigned.");
       }} />}
-  </>;
+  </CalendarPage>;
 }
 
 function AssignmentDateEditor({ copy, title, clientName, onCancel, onSaved }: {
