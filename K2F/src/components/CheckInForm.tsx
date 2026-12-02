@@ -60,7 +60,7 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saveError,
       ) : null}
       {saveError ? <Text style={styles.error} accessibilityLiveRegion="polite">{saveError}</Text> : null}
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={onCancel}
+        <Pressable accessibilityRole="button" disabled={saving} accessibilityState={{ disabled: saving }} onPress={onCancel}
           style={({ pressed }) => [styles.button, styles.cancel, pressed && styles.pressed]}>
           <Text style={styles.cancelText}>Cancel</Text>
         </Pressable>

@@ -35,17 +35,17 @@ export default function WorkoutEditorScreen() {
     {state.status === "ready" && <BackButton accessibilityLabel="Back to workouts" onPress={close} />}
   </BrandedPage>;
   return <WorkoutEditorForm key={`${assignmentId ?? templateId ?? "new"}:${clientId ?? ""}`} template={template}
-    assignment={assignment && { ...assignment, workout: assignmentForDisplay(assignment, state.data.templates) }} closeAssignment={close} initialClientId={assignment ? undefined : clientId} />;
+    assignment={assignment && { ...assignment, workout: assignmentForDisplay(assignment, state.data.templates) }} onClose={close} initialClientId={assignment ? undefined : clientId} />;
 }
 
-function WorkoutEditorForm({ template, assignment, initialClientId, closeAssignment }: { template?: WorkoutTemplate; assignment?: ClientWorkoutAssignment; initialClientId?: string; closeAssignment: () => void }) {
+function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: { template?: WorkoutTemplate; assignment?: ClientWorkoutAssignment; initialClientId?: string; onClose: () => void }) {
   const router = useRouter();
   const { clients, loadStatus } = useCoachClientsState();
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const wideControls = !compact && width >= layout.maxContentWidth;
   const editor = useWorkoutEditor({ template, assignment, initialClientId, availableClientIds: clients.map((client) => client.id),
-    onSaved: (result) => result === "assignment-updated" ? closeAssignment() : router.dismissTo({ pathname: "/coach/workouts",
+    onSaved: (result) => result === "assignment-updated" ? onClose() : router.dismissTo({ pathname: "/coach/workouts",
       params: { saved: String(Date.now()), clientId: result.assignments[0]?.clientId ?? initialClientId ?? "" } }) });
   const { draft, selectedClients, reusable, picker, errors, feedback, saving: savingNow, editExercise, setSelectedClients } = editor;
   const saving = savingNow || editor.reviewClients !== null;
@@ -66,9 +66,23 @@ function WorkoutEditorForm({ template, assignment, initialClientId, closeAssignm
         error={errors.durationMinutes} keyboardType="number-pad" onChange={(durationMinutes) => editor.editField("durationMinutes", durationMinutes)} />
       <BuilderField label="Coach's workout note (shown to the client)" value={draft.notes} multiline disabled={saving}
         onChange={(notes) => editor.editField("notes", notes)} />
-      <Text style={styles.heading}>Exercises</Text>
-      {errors.exercises && <Text accessibilityRole="alert" style={styles.error}>{errors.exercises}</Text>}
-      {!draft.exercises.length && <Text style={styles.muted}>Add an exercise from the catalog or use a custom name.</Text>}
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.heading}>Exercise order</Text>
+        {errors.exercises && <Text accessibilityRole="alert" style={styles.error}>{errors.exercises}</Text>}
+        {!draft.exercises.length && <Text style={styles.muted}>Add an exercise from the catalog or use a custom name.</Text>}
+        {draft.exercises.map(({ id, name }, index) => {
+          const position = `position ${index + 1} of ${draft.exercises.length}`;
+          const label = name.trim() || "Unnamed exercise";
+          return <View key={id} style={compact ? styles.field : styles.row}>
+            <Text accessibilityLiveRegion="polite" style={[styles.label, !compact && styles.flex]}>{index + 1}. {label}</Text>
+            <View style={styles.actions}>
+              <BuilderButton label="Up" secondary accessibilityLabel={`Move ${label} up, ${position}`} disabled={saving || index === 0} onPress={() => editor.moveExercise(id, -1)} />
+              <BuilderButton label="Down" secondary accessibilityLabel={`Move ${label} down, ${position}`} disabled={saving || index === draft.exercises.length - 1} onPress={() => editor.moveExercise(id, 1)} />
+            </View>
+          </View>;
+        })}
+        <BuilderButton label="Add exercise" secondary disabled={saving} onPress={() => editor.openPicker({ kind: "add" })} />
+      </View>
       {draft.exercises.map((exercise) => <View key={exercise.id} style={styles.card}>
         <Text style={styles.heading}>{exercise.name}</Text>
         <BuilderField label="Exercise name" accessibilityLabel={`Exercise name for ${exercise.name}`} value={exercise.name} disabled={saving}
@@ -97,7 +111,6 @@ function WorkoutEditorForm({ template, assignment, initialClientId, closeAssignm
             onPress={() => editor.removeExercise(exercise.id)} />
         </View>
       </View>)}
-      <BuilderButton label="Add exercise" secondary disabled={saving} onPress={() => editor.openPicker({ kind: "add" })} />
       {!assignment && <View style={styles.card}>
         <Pressable accessibilityRole="checkbox" accessibilityLabel="Save as reusable template" accessibilityState={{ checked: reusable, disabled: saving }}
           disabled={saving} onPress={editor.toggleReusable} style={({ pressed }) => [styles.clientRow, pressed && styles.pressed]}>
@@ -112,7 +125,7 @@ function WorkoutEditorForm({ template, assignment, initialClientId, closeAssignm
       <BuilderButton label={saving ? "Saving…" : assignment ? "Save assignment" : selectedClients.length ? `Assign workout · ${selectedClients.length} selected` : "Save template"}
         disabled={saving || (!assignment && !reusable && !selectedClients.length) || ((assignment !== undefined || selectedClients.length > 0) && loadStatus !== "ready")}
         onPress={() => editor.requestSave(clients)} />
-      {assignment && <BuilderButton label="Cancel edit" secondary disabled={saving} onPress={closeAssignment} />}
+      <BuilderButton label="Cancel edit" secondary disabled={saving} onPress={onClose} />
     </TabScrollView>
     {picker && <ExercisePicker title={picker.kind === "add" ? "Add exercise" : "Choose alternative exercise"}
       onClose={editor.closePicker} onSelect={editor.selectExercise} />}

@@ -51,14 +51,14 @@ function VideoRow({ video }: { video: VideoSubmission }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${video.clientName}, ${video.exerciseName}, ${isPending ? `awaiting review, submitted ${date}` : `reviewed ${date}`}`}
+      accessibilityLabel={`${video.clientName}, ${video.title}, ${isPending ? `awaiting review, submitted ${date}` : `reviewed ${date}`}`}
       accessibilityHint={isPending ? "Opens the video to review" : "Opens the video and your feedback"}
       onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: video.id } })}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <ClientAvatar name={video.clientName} />
       <View style={styles.cardText}>
-        <Text style={textStyles.label}>{video.exerciseName}</Text>
+        <Text style={textStyles.label}>{video.title}</Text>
         <Text style={textStyles.body}>{video.clientName}</Text>
         <Text style={textStyles.meta}>{isPending ? `Submitted ${date}` : `Reviewed ${date}`}</Text>
       </View>

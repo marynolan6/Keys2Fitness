@@ -19,6 +19,7 @@ export type WorkoutEditorAction =
   | { type: "exercise-changed"; id: string; update: Partial<DraftExercise> }
   | { type: "exercise-added"; exercise: DraftExercise }
   | { type: "exercise-removed"; id: string }
+  | { type: "exercise-moved"; id: string; offset: -1 | 1 }
   | { type: "clients-selected"; ids: string[] }
   | { type: "reusable-toggled" }
   | { type: "picker-opened"; picker: Exclude<ExercisePickerState, null> }
@@ -59,6 +60,15 @@ export function workoutEditorReducer(state: WorkoutEditorState, action: WorkoutE
     }
     case "exercise-added": return { ...edited, picker: null, errors: {}, draft: { ...state.draft, exercises: [...state.draft.exercises, action.exercise] } };
     case "exercise-removed": return { ...edited, draft: { ...state.draft, exercises: state.draft.exercises.filter((exercise) => exercise.id !== action.id) } };
+    case "exercise-moved": {
+      const rows = state.draft.exercises;
+      const from = rows.findIndex(({ id }) => id === action.id);
+      const to = from + action.offset;
+      if (from < 0 || to < 0 || to >= rows.length) return state;
+      const exercises = [...rows];
+      [exercises[from], exercises[to]] = [rows[to], rows[from]];
+      return { ...edited, draft: { ...state.draft, exercises } };
+    }
     case "clients-selected": return { ...edited, selectedClients: [...new Set(action.ids)] };
     case "reusable-toggled": return { ...edited, reusable: !state.reusable };
     case "picker-opened": return { ...state, picker: action.picker };

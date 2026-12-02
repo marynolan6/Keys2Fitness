@@ -39,6 +39,8 @@ export function deleteCheckIn(id: string): void {
   setCheckIns(checkIns.filter((checkIn) => checkIn.id !== id));
 }
 
-export function useCheckIns(): readonly CheckIn[] {
-  return useSyncExternalStore(subscribe, getCheckIns, getCheckIns);
+const empty: readonly CheckIn[] = [];
+export function useCheckIns(clientId: string | null = "1"): readonly CheckIn[] {
+  const sample = useSyncExternalStore(subscribe, getCheckIns, getCheckIns);
+  return clientId === "1" ? sample : empty;
 }

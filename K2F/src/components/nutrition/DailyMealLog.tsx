@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { meals, nutritionAmount, type getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
+import { meals, nutrientLabels, nutritionAmount, type getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: {
@@ -24,8 +24,8 @@ export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: 
       {byMeal[meal].map((entry) => <FoodRow key={entry.id} entry={entry} compact={compact} onEdit={actions?.edit} />)}
       <View style={styles.header}>
         {!byMeal[meal].length && <Text style={styles.caption}>No food logged.</Text>}
-        <Text style={[styles.caption, styles.subtotal]} accessibilityLabel={`${meal} total: ${nutritionAmount(mealCalories[meal])} kcal`}>
-          {nutritionAmount(mealCalories[meal])} kcal total
+        <Text style={[styles.caption, styles.subtotal]} accessibilityLabel={`${meal} total: ${nutritionAmount(mealCalories[meal])} calories`}>
+          {nutritionAmount(mealCalories[meal])} {nutrientLabels.calories.unit} total
         </Text>
       </View>
     </View>)}
@@ -42,7 +42,7 @@ function FoodRow({ entry, compact, onEdit }: { entry: FoodEntry; compact: boolea
       <Text style={styles.caption}>Protein {entry.protein} g · Carbs {entry.carbs} g · Fat {entry.fats} g</Text>
     </View>
     <View style={styles.foodValue}>
-      <Text style={styles.label}>{entry.calories} kcal</Text>
+      <Text style={styles.label}>{entry.calories} {nutrientLabels.calories.unit}</Text>
       {onEdit && <Text style={styles.editLink}>Edit</Text>}
     </View>
   </>;

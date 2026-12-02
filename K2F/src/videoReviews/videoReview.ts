@@ -7,11 +7,10 @@ export type VideoSubmission = {
   id: string;
   clientId: string;
   clientName: string;
-  exerciseName: string;
+  title: string;
   // ISO date-time, e.g. "2026-11-16T18:30:00.000Z"
   submittedAt: string;
   uri: string;
-  // True for the placeholder clips until clients can upload real videos
   isSample: boolean;
   clientNote?: string;
   status: VideoReviewStatus;
@@ -26,6 +25,12 @@ export type ReviewError = "empty-feedback" | "already-reviewed" | "not-found";
 export type ReviewResult =
   | { ok: true; submissions: VideoSubmission[] }
   | { ok: false; error: ReviewError };
+
+export type VideoRef = Pick<VideoSubmission, "clientId" | "id">;
+
+export function findConversationVideo(videos: readonly VideoSubmission[], clientId: string, videoId: string) {
+  return videos.find((video) => video.clientId === clientId && video.id === videoId);
+}
 
 // K2F-265: pending videos first, the one waiting longest at the top.
 // Reviewed videos below, most recently reviewed first.
@@ -44,11 +49,11 @@ export function splitByStatus(submissions: readonly VideoSubmission[]) {
 // which also stops a double tap on Send from saving twice.
 export function completeReview(
   submissions: readonly VideoSubmission[],
-  videoId: string,
+  ref: VideoRef,
   feedback: string,
   reviewedAt: Date,
 ): ReviewResult {
-  const video = submissions.find((item) => item.id === videoId);
+  const video = findConversationVideo(submissions, ref.clientId, ref.id);
   if (!video) return { ok: false, error: "not-found" };
   if (video.status === "reviewed") return { ok: false, error: "already-reviewed" };
 
@@ -58,7 +63,7 @@ export function completeReview(
   return {
     ok: true,
     submissions: submissions.map((item): VideoSubmission =>
-      item.id === videoId
+      item === video
         ? { ...item, status: "reviewed", feedback: text, reviewedAt: reviewedAt.toISOString() }
         : item),
   };

@@ -2,20 +2,21 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { BackButton } from "@/components/BackButton";
-import { addMessage, getThreadMessages, markThreadRead, useMessages } from "@/messages/messageStore";
+import { getThreadMessages, markThreadRead, useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
+import { MessageComposer } from "@/messages/MessageComposer";
+import { VideoMessageCard } from "@/messages/VideoMessageCard";
+import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 // K2F-282: Find the selected client's profile using their ID.
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
@@ -35,33 +36,18 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
   const insets = useSafeAreaInsets();
   const backLabel = from === "profile" ? "Back to client profile" : from === "dashboard" ? "Back to coach home" : "Back to Messages";
   const messages = useMessages();
-  const [draft, setDraft] = useState("");
+  const videos = useVideoSubmissions();
   const scrollViewRef = useRef<ScrollViewInstance>(null);
+  const lastScrolledId = useRef<string | undefined>(undefined);
 
   // K2F-282: Retrieve the client selected from the Messages list.
   // Each client has a unique ID, so profiles won't get mixed up.
   const selectedClient = getClientById(clientId);
-  useFocusEffect(useCallback(() => { markThreadRead(clientId, "coach"); }, [clientId]));
+  useFocusEffect(useCallback(() => { if (selectedClient) markThreadRead(clientId, "coach"); }, [clientId, selectedClient]));
 
   const oneHour = 30 * 60 * 1000;
 
-  const orderedMessages = getThreadMessages(messages, clientId);
-
-  const sendMessage = () => {
-    const messageText = draft.trim();
-    if (!messageText || !clientId || !selectedClient) return;
-
-    const createdAt = new Date().toISOString();
-    addMessage({
-      id: `coach-${Date.now()}`,
-      clientId,
-      clientName: selectedClient.name,
-      message: messageText,
-      createdAt,
-      sender: "Coach Keys", senderType: "coach", unreadFor: "client",
-    });
-    setDraft("");
-  };
+  const orderedMessages = selectedClient ? getThreadMessages(messages, clientId) : [];
 
   return (
     <ThemedBackground>
@@ -74,7 +60,10 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
         ref={scrollViewRef}
         contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={() => {
+          const id = orderedMessages.at(-1)?.id;
+          if (id !== lastScrolledId.current) { lastScrolledId.current = id; scrollViewRef.current?.scrollToEnd({ animated: true }); }
+        }}
       >
         <BackButton accessibilityLabel={backLabel}
           onPress={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
@@ -141,7 +130,8 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
                 <Text style={styles.timestamp}>{new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</Text>
               )}
 
-              <View
+              {item.attachment ? <VideoMessageCard message={item} submissions={videos}
+                onReview={(videoId) => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId, clientId } })} /> : <View
                 style={[
                   styles.messageBubble,
                   item.senderType === "coach" && styles.coachBubble,
@@ -155,38 +145,14 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
                 >
                   {item.message}
                 </Text>
-              </View>
+              </View>}
             </View>
           );
         })}
       </ScrollView>
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <TextInput
-          accessibilityLabel="Message to client"
-          placeholder={`Message ${selectedClient?.name ?? "client"}…`}
-          placeholderTextColor={colors.textMuted}
-          value={draft}
-          onChangeText={setDraft}
-          style={styles.messageInput}
-          multiline
-          maxLength={1000}
-          returnKeyType="default"
-          textAlignVertical="top"
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Send message"
-          disabled={!draft.trim() || !selectedClient}
-          onPress={sendMessage}
-          style={({ pressed }) => [
-            styles.sendButton,
-            (!draft.trim() || !selectedClient) && styles.sendButtonDisabled,
-            pressed && styles.sendButtonPressed,
-          ]}
-        >
-          <Text style={styles.sendButtonText}>Send</Text>
-        </Pressable>
-      </View>
+      {selectedClient && <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <MessageComposer client={selectedClient} role="coach" />
+      </View>}
       </KeyboardAvoidingView>
     </ThemedBackground>
   );
@@ -203,47 +169,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   composer: {
-    alignItems: "flex-end",
-    backgroundColor: colors.surface,
-    borderTopColor: colors.textMuted,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-  },
-  messageInput: {
-    backgroundColor: colors.surface,
-    borderColor: colors.textMuted,
-    borderRadius: radii.button,
-    borderWidth: StyleSheet.hairlineWidth,
-    color: colors.text,
-    flex: 1,
-    fontSize: typography.body,
-    maxHeight: 120,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  sendButton: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: radii.button,
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget,
-    minWidth: 64,
-    paddingHorizontal: spacing.md,
-  },
-  sendButtonDisabled: {
-    opacity: 0.5,
-  },
-  sendButtonPressed: {
-    opacity: 0.8,
-  },
-  sendButtonText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
+    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.sm,
   },
 
   timestamp: {

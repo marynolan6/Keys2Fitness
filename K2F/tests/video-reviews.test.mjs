@@ -9,7 +9,7 @@ const video = (id, status, submittedAt, extra = {}) => ({
   id,
   clientId: "1",
   clientName: "Spencer",
-  exerciseName: "Bench Press",
+  title: "Bench Press",
   submittedAt,
   uri: "https://example.com/clip.mp4",
   isSample: true,
@@ -49,7 +49,7 @@ test("every sample video names the client who sent it", () => {
 
 test("completing a review saves trimmed feedback and moves the video out of pending", () => {
   const list = [video("a", "pending", "2026-11-14T10:00:00.000Z"), video("b", "pending", "2026-11-15T10:00:00.000Z")];
-  const result = completeReview(list, "a", "  Keep your elbows tucked.  ", reviewedAt);
+  const result = completeReview(list, list[0], "  Keep your elbows tucked.  ", reviewedAt);
 
   assert.equal(result.ok, true);
   const saved = result.submissions.find((item) => item.id === "a");
@@ -63,24 +63,25 @@ test("completing a review saves trimmed feedback and moves the video out of pend
 
 test("blank feedback is rejected and nothing changes", () => {
   const list = [video("a", "pending", "2026-11-14T10:00:00.000Z")];
-  assert.deepEqual(completeReview(list, "a", "   \n ", reviewedAt), { ok: false, error: "empty-feedback" });
+  assert.deepEqual(completeReview(list, list[0], "   \n ", reviewedAt), { ok: false, error: "empty-feedback" });
   assert.equal(list[0].status, "pending");
 });
 
 test("a video can't be reviewed twice, so a double tap doesn't overwrite feedback", () => {
-  const first = completeReview([video("a", "pending", "2026-11-14T10:00:00.000Z")], "a", "First", reviewedAt);
+  const ref = { id: "a", clientId: "1" };
+  const first = completeReview([video("a", "pending", "2026-11-14T10:00:00.000Z")], ref, "First", reviewedAt);
   assert.equal(first.ok, true);
-  const second = completeReview(first.submissions, "a", "Second", reviewedAt);
+  const second = completeReview(first.submissions, ref, "Second", reviewedAt);
   assert.deepEqual(second, { ok: false, error: "already-reviewed" });
   assert.equal(first.submissions[0].feedback, "First");
 });
 
 test("an unknown video id is reported, not created", () => {
-  assert.deepEqual(completeReview([], "missing", "Nice work", reviewedAt), { ok: false, error: "not-found" });
+  assert.deepEqual(completeReview([], { id: "missing", clientId: "1" }, "Nice work", reviewedAt), { ok: false, error: "not-found" });
 });
 
 test("very long feedback is cut to the limit", () => {
-  const result = completeReview([video("a", "pending", "2026-11-14T10:00:00.000Z")], "a", "x".repeat(MAX_FEEDBACK_LENGTH + 50), reviewedAt);
+  const result = completeReview([video("a", "pending", "2026-11-14T10:00:00.000Z")], { id: "a", clientId: "1" }, "x".repeat(MAX_FEEDBACK_LENGTH + 50), reviewedAt);
   assert.equal(result.submissions[0].feedback.length, MAX_FEEDBACK_LENGTH);
 });
 

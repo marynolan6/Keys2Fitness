@@ -9,7 +9,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { VideoPlayerCard } from "@/components/VideoPlayerCard";
 import { colors, layout, radii, spacing, typography } from "@/theme";
-import { formatVideoDate, MAX_FEEDBACK_LENGTH, type ReviewError } from "@/videoReviews/videoReview";
+import { findConversationVideo, formatVideoDate, MAX_FEEDBACK_LENGTH, type ReviewError } from "@/videoReviews/videoReview";
 import { submitVideoReview, useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 
 const errorMessages: Record<ReviewError, string> = {
@@ -21,23 +21,24 @@ const errorMessages: Record<ReviewError, string> = {
 // K2F-266: open and play one client video
 // K2F-267: write feedback and mark it reviewed
 export default function VideoReviewScreen() {
-  const { videoId } = useLocalSearchParams<{ videoId: string }>();
-  return <VideoReviewContent key={videoId} videoId={videoId} />;
+  const { videoId, clientId } = useLocalSearchParams<{ videoId: string; clientId?: string }>();
+  return <VideoReviewContent key={`${clientId ?? "queue"}:${videoId}`} videoId={videoId} clientId={clientId} />;
 }
 
-function VideoReviewContent({ videoId }: { videoId: string }) {
-  const video = useVideoSubmissions().find((item) => item.id === videoId);
+function VideoReviewContent({ videoId, clientId }: { videoId: string; clientId?: string }) {
+  const submissions = useVideoSubmissions();
+  const video = clientId === undefined ? submissions.find((item) => item.id === videoId) : findConversationVideo(submissions, clientId, videoId);
   const insets = useSafeAreaInsets();
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [justSent, setJustSent] = useState(false);
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/coach-videos"));
+  const goBack = () => router.canGoBack() ? router.back() : router.replace(clientId ? { pathname: "/coach-client/[clientId]/conversation", params: { clientId } } : "/coach-videos");
   const canSend = feedback.trim().length > 0;
 
   const sendFeedback = () => {
     if (!video) return;
-    const result = submitVideoReview(video.id, feedback);
+    const result = submitVideoReview(video, feedback);
     if (result.ok) {
       setError(null);
       setJustSent(true);
@@ -56,7 +57,7 @@ function VideoReviewContent({ videoId }: { videoId: string }) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}
         >
-          <SectionMasthead coach onBack={goBack} backLabel="Back from video review" />
+          <SectionMasthead coach onBack={goBack} backLabel={clientId ? "Back to conversation" : "Back from video review"} />
 
           {!video ? (
             <View style={styles.card}>
@@ -68,16 +69,16 @@ function VideoReviewContent({ videoId }: { videoId: string }) {
               <View style={styles.clientRow}>
                 <ClientAvatar name={video.clientName} />
                 <View style={styles.clientText}>
-                  <PageTitle>{video.exerciseName}</PageTitle>
+                  <PageTitle>{video.title}</PageTitle>
                   <Text style={styles.body}>{video.clientName} · submitted {formatVideoDate(video.submittedAt)}</Text>
                 </View>
               </View>
 
               <VideoPlayerCard
                 uri={video.uri}
-                eyebrow={`${video.clientName.toUpperCase()} · ${video.exerciseName.toUpperCase()}`}
-                videoName={`${video.clientName}'s ${video.exerciseName} video`}
-                caption={video.isSample ? "Sample clip for the prototype. Client uploads are coming soon." : undefined}
+                eyebrow={`${video.clientName.toUpperCase()} · WORKOUT VIDEO`}
+                videoName={`${video.clientName}'s ${video.title} video`}
+                caption={video.isSample ? "Sample clip for this demo." : "Local attachment · this app session"}
               />
 
               <View style={styles.card}>

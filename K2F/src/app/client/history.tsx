@@ -7,10 +7,12 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WorkoutHistorySection } from "@/components/WorkoutHistorySection";
+import { useClientWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { layout, spacing } from "@/theme";
 
 export default function WorkoutHistoryScreen() {
   const router = useRouter();
+  const history = useClientWorkoutHistory();
   const insets = useSafeAreaInsets();
   return <ThemedBackground>
     <TabScrollView contentContainerStyle={[styles.screen, { paddingTop: insets.top + spacing.md }]}>
@@ -19,7 +21,7 @@ export default function WorkoutHistoryScreen() {
         <PageTitle>Workout history</PageTitle>
         <BackButton accessibilityLabel="Back from workout history" onPress={() => router.canGoBack() ? router.back() : router.replace("/client/home")} />
         <DemoWorkoutClientPicker />
-        <WorkoutHistorySection title="Recorded workouts" />
+        <WorkoutHistorySection title="Recorded workouts" history={history} />
       </View>
     </TabScrollView>
   </ThemedBackground>;

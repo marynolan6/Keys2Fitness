@@ -4,6 +4,8 @@ Source snapshot: **`e260ec3`**, on `spencer/sprint-5/K2F-39/confirm-workout-assi
 
 **Later implementation:** K2F-292 replaces the history loader/selection coordination and W18 demo-client picker with explicit reducers and controller hooks. See [completed-workout history verification](workout-history-testing.md). The inventory below remains a record of the pinned snapshot, including its original source line references.
 
+Progress now shows a goal count and opens a [separate goals screen](weight-progress-chart.md#your-goals). That screen loads the account target on demand. Signed-in check-in history subscribes separately. The [workout editor](workout-builder-testing.md#exercise-order) applies exercise moves to its existing draft before Save.
+
 ## Scope and terminology
 
 This is a source audit of the **108 tracked files under `K2F/src`** at that snapshot. The inventory covers routes, components, hooks, message read-state handling, external stores, domain transitions, and persistence adapters. State declarations were cross-checked against their setters, event handlers, effects, async completions, cleanup functions, and rendering conditions. Generated output, dependencies, design PDFs, and hypothetical future features are outside the scope.
@@ -84,7 +86,7 @@ Source: [client/profile.tsx:129–157](../src/app/client/profile.tsx#L129-L157),
 
 ### W07 — Progress authentication and parallel subscription coordination
 
-Source: [client/progress.tsx:67–150](../src/app/client/progress.tsx#L67-L150), [client/progress.tsx:316–341](../src/app/client/progress.tsx#L316-L341).
+Source: [client/progress.tsx at the audit snapshot](https://github.com/marynolan6/Keys2Fitness/blob/e260ec3b3b1826e58e601177aa57cff016deb7a1/K2F/src/app/client/progress.tsx#L67-L150).
 
 - **Encoding:** `userId`, `authReady`, `loading`, shared `error`, `goal`, `entries`; two Firestore subscriptions and their cleanup callbacks.
 - **Effective phases:** waiting for Auth → signed out or subscribed for a user → goal/history callbacks update data or errors → unsubscribe when identity changes/unmounts.
@@ -94,7 +96,7 @@ Source: [client/progress.tsx:67–150](../src/app/client/progress.tsx#L67-L150),
 
 ### W08 — Weight measurement create/edit form
 
-Source: [client/progress.tsx:73–77](../src/app/client/progress.tsx#L73-L77), [client/progress.tsx:168–222](../src/app/client/progress.tsx#L168-L222), [client/progress.tsx:421–478](../src/app/client/progress.tsx#L421-L478).
+Source: [check-in form at the audit snapshot](https://github.com/marynolan6/Keys2Fitness/blob/e260ec3b3b1826e58e601177aa57cff016deb7a1/K2F/src/app/client/progress.tsx#L168-L222).
 
 - **Encoding:** `adding`, `editingEntryId`, `weight`, `formError`, `saving`, current `entries`.
 - **Effective phases:** closed → creating or editing an existing entry → validation rejected or saving → closed/reset; save failure retains the form with an error.
@@ -104,7 +106,7 @@ Source: [client/progress.tsx:73–77](../src/app/client/progress.tsx#L73-L77), [
 
 ### W09 — Weight measurement deletion
 
-Source: [client/progress.tsx:224–247](../src/app/client/progress.tsx#L224-L247).
+Source: [deletion at the audit snapshot](https://github.com/marynolan6/Keys2Fitness/blob/e260ec3b3b1826e58e601177aa57cff016deb7a1/K2F/src/app/client/progress.tsx#L224-L247).
 
 - **Encoding:** captured `entryId` and signed-in user in native `Alert` callbacks; shared page error; Firestore subscription supplies the updated list.
 - **Effective phases:** idle → confirm delete → canceled or deletion pending → list updated externally; failure sets the page error.
@@ -113,7 +115,7 @@ Source: [client/progress.tsx:224–247](../src/app/client/progress.tsx#L224-L247
 
 ### W10 — Weight-goal create/edit form
 
-Source: [client/progress.tsx:78–83](../src/app/client/progress.tsx#L78-L83), [client/progress.tsx:249–314](../src/app/client/progress.tsx#L249-L314), [client/progress.tsx:346–395](../src/app/client/progress.tsx#L346-L395).
+Source: [goal editor at the audit snapshot](https://github.com/marynolan6/Keys2Fitness/blob/e260ec3b3b1826e58e601177aa57cff016deb7a1/K2F/src/app/client/progress.tsx#L249-L314).
 
 - **Encoding:** `editingGoal`, three draft fields, `goalError`, `savingGoal`, current `goal` and Auth-derived `userId`.
 - **Effective phases:** closed → initialized draft → validation rejected or saving → goal updated/form closed; failure leaves the form open.

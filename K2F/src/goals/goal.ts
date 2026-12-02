@@ -6,17 +6,16 @@ export type GoalEntry = {
   value: number;
 };
 
-// Each type follows one value recorded in check-ins.
-export type GoalType = "weight" | "waist" | "hips" | "arm";
+export type MeasurementType = "weight" | "waist" | "hips" | "arm";
+export type GoalMetric = { type: MeasurementType } | { type: "lift-pr"; lift: string };
+export type GoalType = GoalMetric["type"];
 
-export type FitnessGoal = {
+export type FitnessGoal = GoalMetric & {
   id: string;
-  type: GoalType;
   title: string;
   metricLabel: string;
   unit: string;
-  // `null` when the goal was set before anything of its type was recorded; the first
-  // check-in on or after `startDate` then becomes the starting point.
+  // With no baseline, the first applicable reading on or after startDate becomes the start.
   startValue: number | null;
   targetValue: number;
   startDate: GoalDate;
@@ -33,7 +32,7 @@ export type GoalProgress = {
   status: GoalStatus;
   // The goal's starting point, or `null` while nothing has been recorded to start from.
   startValue: number | null;
-  // Most recent recorded value, or the start value if nothing has been recorded yet.
+  // Latest measurement or heaviest confirmed lift.
   currentValue: number;
   // Date of that value (the start date if nothing has been recorded yet).
   asOf: GoalDate;
@@ -56,15 +55,20 @@ export function sortEntriesNewestFirst(entries: GoalEntry[]): GoalEntry[] {
   return [...entries].sort((a, b) => b.date.localeCompare(a.date));
 }
 
+export function bestLiftEntry(entries: readonly GoalEntry[]) {
+  return entries.reduce<GoalEntry | undefined>((best, row) => !best || row.value > best.value ||
+    (row.value === best.value && row.date < best.date) ? row : best, undefined);
+}
+
 export function getGoalProgress(goal: FitnessGoal): GoalProgress {
   const { targetValue } = goal;
   const newestFirst = sortEntriesNewestFirst(goal.entries.filter((entry) => entry.date >= goal.startDate));
-  const latest = newestFirst[0];
+  const current = goal.type === "lift-pr" ? bestLiftEntry(newestFirst) : newestFirst[0];
   const startValue = goal.startValue ?? newestFirst[newestFirst.length - 1]?.value ?? null;
-  if (startValue === null || latest === undefined) return noDataProgress(goal, startValue);
-  const currentValue = latest.value;
+  if (startValue === null || !current) return noDataProgress(goal, startValue);
+  const currentValue = current.value;
 
-  const direction = targetValue < startValue ? "decrease" : "increase";
+  const direction = goal.type !== "lift-pr" && targetValue < startValue ? "decrease" : "increase";
   const sign = direction === "decrease" ? -1 : 1;
 
   const total = (targetValue - startValue) * sign;
@@ -81,10 +85,10 @@ export function getGoalProgress(goal: FitnessGoal): GoalProgress {
     status: reached ? "achieved" : "in-progress",
     startValue,
     currentValue,
-    asOf: latest.date,
+    asOf: current.date,
     hasEntries: true,
     fraction,
-    percent: Math.round(fraction * 100),
+    percent: reached ? 100 : Math.min(99, Math.round(fraction * 100)),
     changeSoFar,
     remaining,
     direction,
@@ -111,6 +115,8 @@ function noDataProgress(goal: FitnessGoal, startValue: number | null): GoalProgr
 
 // Measurement values are stored in backend units but displayed in imperial units.
 export function describeGoalProgress(goal: FitnessGoal, progress: GoalProgress): string {
+  if (goal.type === "lift-pr") return progress.hasEntries
+    ? `Best confirmed ${goal.lift}: ${formatMeasurement(progress.currentValue, goal.unit)}.` : `No confirmed ${goal.lift} sets in saved workouts yet.`;
   const verb = progress.direction === "decrease" ? "down" : "up";
   const since = formatGoalDate(goal.startDate);
   const changeText =

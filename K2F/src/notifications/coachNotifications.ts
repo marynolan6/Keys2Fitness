@@ -42,7 +42,7 @@ export function useCoachNotifications(args: {
 
     // Keep the notification after the conversation has been read.
     messages
-      .filter((m) => m.senderType === "client" && m.unreadFor === "coach")
+      .filter((m) => !m.attachment && m.senderType === "client" && m.unreadFor === "coach")
       .forEach((m) => {
         const notificationId = `msg-${m.id}`;
         items.push({

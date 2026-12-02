@@ -12,11 +12,23 @@ For the combined template/assigned-workout library and current acceptance checks
 - Assigned workouts are independent snapshots. Template edits/deletion never rewrite already assigned notes, prescriptions, IDs, or saved workout progress. Reassigning creates a new workout ID; earlier assignments remain available for session restoration.
 - The coach's client-workouts screen reads actual local assignments and provides builder/library links and client previews rather than the old hard-coded plan/completion summary.
 
+## Exercise order
+
+K2F-37 covers exercise selection, reordering and persistence:
+
+1. **K2F-202:** In **Workout Library**, choose **Create workout** or edit an existing plan. Under **Exercise order**, choose **Add exercise**. Search the catalog or enter a custom name. Each selection appears at the end of the numbered list.
+2. **K2F-203:** Tap **Up** or **Down** beside an exercise. Its number and prescription card update immediately. The first row cannot move up; the last cannot move down. Repeated names are separate rows, each with its own prescription, notes and alternative.
+3. **K2F-204:** Save the template or assignment, then reopen it. Details and the editor use the same saved sequence. **Cancel edit** discards draft moves. Editing an assigned copy changes only that copy. Existing attempts keep their recorded sets and order.
+
+[Exercise order on Android](images/workout-exercise-order.png)
+
+`npm run test:workouts` covers bounds, duplicate names, remove/re-add, locked saves, retry after a failed write, and order after a restart. On Android, a coach selected Bench Press, Back Squat and Shoulder Press and saved them in a different order. The same template reopened in that order at 390 dp, 320 dp with 1.5× text and 800 dp. On web, a three-exercise plan included a custom exercise. Its template details, prescriptions, and two client copies retained the order after reload. Moving a row in one client's copy left the other copy intact.
+
 ## Client display and scope
 
 This is the explicitly agreed device-local prototype, not Firebase assignment synchronization.
 
-- **Demo workout client** on client home identifies whose workout assignments are being previewed. Its picker changes workout preview context and the greeting's first name, not the signed-in account or the other existing demo dashboard widgets.
+- **Demo workout client** on Home selects the client's assignments, history, goals, photo gallery, messages and nutrition. The signed-in account stays the same.
 - Workout-level notes appear in the existing collapsible coach note. Exercise notes appear under Coach recommendation in View Details; the optional alternative has its own section.
 - The dashboard, workout route, and client quick-access Workout link use the same assignment source. Active session selection and route access are restricted to the selected demo client's assignment IDs. The original example workouts remain the fallback for demo client 1 only.
 - Current and earlier assigned IDs remain resolvable after template deletion, so K2F-48 checkpoints continue to load.
@@ -32,7 +44,7 @@ npx tsc --noEmit
 
 New library tests cover validation; decimal lb/bodyweight and optional notes/duration; multi-client snapshots; note/alternative propagation; reload persistence; independent duplication/editing; deletion preserving assignments; per-client preview isolation; latest versus historical assignment lookup; assignment-only drafts; unavailable clients/templates; corrupt saved data; failed writes; and concurrent save recovery without lost updates.
 
-Changed-file ESLint, TypeScript, and diff checks pass. Full-project Expo lint still reports the existing 33 errors and 2 warnings in login, client progress, coach check-ins, root index, and DoorOpeningIntro.
+The original builder pass used changed-file ESLint, TypeScript, and diff checks. The Sprint 5 exercise-order pass uses full-project lint.
 
 ## Android verification
 

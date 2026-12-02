@@ -6,6 +6,7 @@ export type MockMessage = {
   clientName: string;
   sender: string;
   message: string;
+  attachment?: { kind: "form-check"; videoId: string } | { kind: "demo"; title: string; uri: string; caption: string };
   createdAt: string;
   senderType: "client" | "coach";
   unreadFor?: MessageViewer;

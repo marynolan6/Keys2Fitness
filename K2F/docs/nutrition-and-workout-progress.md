@@ -20,11 +20,13 @@ Nutrition already calculated food totals, provided daily navigation, and allowed
 
 The client screen offers food logging but no target/tip editing. Goal editing is on the coach route. The shared `nutritionRepository` is **in memory for this app session**; restarting/reloading JavaScript resets its sample data. The existing preview-client preference remains on-device. This is the requested same-app prototype flow, not Firebase assignments, production authorization, cross-device propagation, or a historical target-version archive.
 
-The food log sits directly under the summary. Each day has Breakfast, Lunch, Dinner, and Snacks. **+ Add food** preselects that meal; editing an entry can move it to a different meal without changing the day's totals. Coach tips follow the log.
+The daily summary spells out calories, for example **300 / 2,400 calories**. The food log below uses **cal** for each entry and meal subtotal. Each day has Breakfast, Lunch, Dinner, and Snacks. **+ Add food** preselects that meal; editing an entry can move it to a different meal without changing the day's totals. Coach tips follow the log.
+
+Label checks covered the daily summary, a logged food, an empty meal, the target breakdown, and Android Back at 390 dp, 320 dp with 1.5× text, and 800 dp. Mobile web checks also covered the food picker, manual entry form, and a plan without a calorie target.
 
 ### Sprint 5: search foods and choose a portion (K2F-309)
 
-- **K2F-312:** Choose **Search foods** from the food log, or **Sample catalog** after tapping a meal's **+ Add food**. The ten labeled sample foods filter by name immediately. Results show the reference serving and its kcal, protein, carbohydrates and fat in grams. **Enter food manually** is also available when there is no match.
+- **K2F-312:** Choose **Search foods** from the food log, or **Sample catalog** after tapping a meal's **+ Add food**. The ten labeled sample foods filter by name immediately. Results show calories per reference serving, plus protein, carbohydrates and fat in grams. **Enter food manually** is also available when there is no match.
 - **K2F-313:** Choose a food, enter a positive decimal quantity and select one of its listed units. The half, single and double portion buttons use that food's reference amount in the selected unit. The preview and diary use the same values rounded to tenths. Zero, invalid input and unrecordable portions show a reason and disable Add.
 - **K2F-314:** Only **Add to diary** creates an entry for the displayed client, date and meal. Cancel leaves the diary as it was. Tap the saved food to revise its portion, move it between meals, or confirm deletion. The sample catalog is local and the existing in-memory diary resets on reload; this flow makes no production food API or Firebase writes.
 
@@ -36,7 +38,7 @@ On Android, starting with 300 kcal, adding 12 tbsp of the oats fixture gave 525 
 
 ### Sprint 5: meal subtotals, recent foods and favorites (K2F-310)
 
-- **K2F-315:** Each meal shows its calorie subtotal for the displayed day. Empty meals show **No food logged.**, **0 kcal total**, and **+ Add food**. Tap a logged food to change its meal; the entry keeps its ID and its nutrients.
+- **K2F-315:** Each meal shows its calorie subtotal for the displayed day. Empty meals show **No food logged.**, **0 cal total**, and **+ Add food**. Tap a logged food to change its meal; the entry keeps its ID and its nutrients.
 - **K2F-316:** Tap a meal's **+ Add food** to see the last ten distinct foods this client logged, newest additions first. **Favorite** saves the displayed serving. Find it under **Favorites**, even if the original entry is later edited or deleted. Tap its checked **Favorite** button to remove it. All three lists support name search.
 - **K2F-317:** Choose a food to review it for the selected date and meal. A sample food opens with its saved quantity and unit; changing its portion scales all four nutrients. A manual food opens with its serving and nutrient fields filled in. **Add to diary** saves a new entry. Cancel discards the draft. The meal subtotals and daily intake both use the same dated entries.
 

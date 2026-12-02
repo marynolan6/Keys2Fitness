@@ -1,11 +1,10 @@
 import type { CheckIn } from "../checkins/checkIn";
 import { formatMeasurement, formatShortGoalDate, getGoalProgress, type FitnessGoal, type GoalDate, type GoalProgress } from "./goal";
-import { goalEntries, goalTypeInfo } from "./goalForm";
+import { goalReadings, goalTypeInfo } from "./goalForm";
+import type { LiftRecords } from "./liftRecords";
 
-// The goal with its values read from the given check-ins, so progress always uses the
-// latest check-in that recorded this goal's type.
-export function withCheckIns(goal: FitnessGoal, checkIns: readonly CheckIn[]): FitnessGoal {
-  return { ...goal, entries: goalEntries(goal.type, checkIns) };
+export function withGoalReadings(goal: FitnessGoal, checkIns: readonly CheckIn[], records?: LiftRecords): FitnessGoal {
+  return { ...goal, entries: goalReadings(goal, checkIns, records) };
 }
 
 export type GoalStanding = {
@@ -22,13 +21,13 @@ export function describeGoalStanding(goal: FitnessGoal, today: GoalDate): GoalSt
   const progress = getGoalProgress(goal);
   const { label } = goalTypeInfo(goal.type);
   const noun = goal.type === "weight" ? "weight" : `${label.toLowerCase()} measurement`;
-  const latest = `latest check-in ${formatShortGoalDate(progress.asOf)}`;
+  const latest = goal.type === "lift-pr" ? `best confirmed set ${formatShortGoalDate(progress.asOf)}` : `latest check-in ${formatShortGoalDate(progress.asOf)}`;
 
   if (progress.status === "no-data") {
     return {
       progress,
-      headline: `No ${noun} recorded yet`,
-      detail: `Progress will show after a check-in that includes your ${noun}.`,
+      headline: goal.type === "lift-pr" ? `No ${goal.lift} PR recorded yet` : `No ${noun} recorded yet`,
+      detail: goal.type === "lift-pr" ? "Finish a workout with a confirmed weighted set for this lift." : `Progress will show after a check-in that includes your ${noun}.`,
       deadline: describeDeadline(goal.targetDate, today),
     };
   }
