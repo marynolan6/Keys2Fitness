@@ -12,6 +12,7 @@ import { CoachDashboardPanel, type CoachPanel } from "@/components/CoachDashboar
 import { DashboardGreeting } from "@/components/DashboardGreeting";
 import { K2FBrand } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { ActionButton } from "@/components/ActionButton";
 import { useRecentClientActivity } from "@/hooks/useRecentClientActivity";
 import { auth } from "@/lib/firebase";
@@ -73,7 +74,7 @@ export default function CoachHome() {
     });
   };
   return <ThemedBackground variant="home">
-    <ScrollView contentContainerStyle={[styles.content, wide && styles.wide, { paddingTop: insets.top + spacing.md }]}>
+    <TabScrollView contentContainerStyle={[styles.content, wide && styles.wide, { paddingTop: insets.top + spacing.md }]}>
       <K2FBrand coach />
       <DashboardGreeting name={name} />
       <View style={[styles.workspace, wide && styles.columns]}>
@@ -191,7 +192,7 @@ export default function CoachHome() {
           <ActionButton label="Open workout library" secondary onPress={() => router.push("/coach/workouts")} />
         </View>
       </View>
-    </ScrollView>
+    </TabScrollView>
     {panel && <CoachDashboardPanel panel={panel} clients={activeClients} messages={messages} activities={activities}
       activitySummary={activitySummary} onClose={() => setPanel(null)}
       onClient={(clientId) => router.push({ pathname: "/coach-client/[clientId]", params: { clientId } })} />}
@@ -199,7 +200,7 @@ export default function CoachHome() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg, gap: spacing.md },
   workspace: { gap: spacing.md },
   wide: { maxWidth: layout.workspaceWidth },
   columns: { flexDirection: "row", alignItems: "flex-start" },

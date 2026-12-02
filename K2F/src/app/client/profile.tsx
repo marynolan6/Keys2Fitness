@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   Alert,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -21,6 +20,7 @@ import { CheckInHistory } from "@/components/CheckInHistory";
 import { ProgressEmptyState } from "@/components/ProgressEmptyState";
 import { ProgressStatsSection } from "@/components/ProgressStatsSection";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { addCheckIn, deleteCheckIn, updateCheckIn, useCheckIns } from "@/checkins/checkInStore";
 import { mockClientStats } from "@/profile/mockStats";
@@ -160,8 +160,7 @@ export default function Profile() {
   };
   return (
     <ThemedBackground>
-      <ScrollView style={styles.screen} contentContainerStyle={[styles.screenContent,
-        { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
+      <TabScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.content}>
           <K2FBrand />
           <View style={styles.titleRow}>
@@ -268,7 +267,7 @@ export default function Profile() {
             </Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </TabScrollView>
     </ThemedBackground>
   );
 }
@@ -316,7 +315,7 @@ const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  screenContent: { padding: spacing.lg, paddingBottom: spacing.xl },
+  screenContent: { padding: spacing.lg },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
   title: { flex: 1, ...textStyles.page },

@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { useCoachClientsState } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { BrandedPage } from "@/components/BrandedPage";
 import { BackButton } from "@/components/BackButton";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
@@ -50,7 +51,7 @@ function WorkoutEditorForm({ template, assignment, initialClientId, closeAssignm
   const saving = savingNow || editor.reviewClients !== null;
 
   return <ThemedBackground><KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <TabScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <K2FBrand coach />
       <PageTitle style={styles.title}>{assignment ? "Edit assignment" : template ? "Edit Workout" : "Build Workout"}</PageTitle>
       <Text style={styles.muted}>{assignment ? `${assignment.workout.title} for ${clients.find((client) => client.id === assignment.clientId)?.name ?? "this client"}. Exercise changes apply the next time the client starts this workout.` : "Build a reusable plan or assign a fresh copy to selected demo clients. All weights are in pounds."}</Text>
@@ -112,7 +113,7 @@ function WorkoutEditorForm({ template, assignment, initialClientId, closeAssignm
         disabled={saving || (!assignment && !reusable && !selectedClients.length) || ((assignment !== undefined || selectedClients.length > 0) && loadStatus !== "ready")}
         onPress={() => editor.requestSave(clients)} />
       {assignment && <BuilderButton label="Cancel edit" secondary disabled={saving} onPress={closeAssignment} />}
-    </ScrollView>
+    </TabScrollView>
     {picker && <ExercisePicker title={picker.kind === "add" ? "Add exercise" : "Choose alternative exercise"}
       onClose={editor.closePicker} onSelect={editor.selectExercise} />}
     {editor.reviewClients && editor.state.workflow.status !== "saved" && <WorkoutAssignmentConfirmation title={draft.title.trim()}

@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCoachClientsState } from "@/clients/clientStore";
@@ -9,6 +9,7 @@ import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
 import { BackButton } from "@/components/BackButton";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { WorkoutLibraryLoadStatus } from "@/components/WorkoutLibraryControls";
 import { spacing } from "@/theme";
@@ -31,7 +32,7 @@ export default function WorkoutLibraryDetailsScreen() {
     else router.dismissTo({ pathname: from === "calendar" ? "/coach/workouts/calendar" : "/coach/workouts", params: clientId ? { clientId } : {} });
   };
 
-  return <ThemedBackground><ScrollView key={`${kind}:${itemId}`} style={styles.screen} keyboardShouldPersistTaps="handled"
+  return <ThemedBackground><TabScrollView key={`${kind}:${itemId}`} style={styles.screen} keyboardShouldPersistTaps="handled"
     contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
     <K2FBrand coach />
     <BackButton accessibilityLabel={from === "calendar" ? "Back to workout calendar" : "Back to workout library"} onPress={back} />
@@ -41,7 +42,7 @@ export default function WorkoutLibraryDetailsScreen() {
         <PageTitle style={styles.heading}>Library item unavailable</PageTitle>
         <Text style={styles.muted}>This workout or template could not be found on this device.</Text>
       </View>}
-  </ScrollView></ThemedBackground>;
+  </TabScrollView></ThemedBackground>;
 }
 
 function WorkoutLibraryDetails({ item, clientId, onRemoved }: { item: WorkoutLibraryItem; clientId?: string; onRemoved: () => void }) {

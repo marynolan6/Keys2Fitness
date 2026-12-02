@@ -21,6 +21,7 @@ The six screenshots in the main README gallery and its linked weight chart were 
 | [Coach diary review](coach-diary-review-tablet.png) | Android at 800 dp. Alex's meals and daily targets appear side by side above the current plan's nutrition tip. |
 | [Floating navigation mockups](floating-nav-comparison.png) · [Both account types](floating-nav-both-roles.png) | Option A, with the plus inside the oval, was selected for both roles. Option B is the earlier raised-plus proposal. |
 | [Implemented floating navigation](floating-nav-android.png) | Client and coach bars on a 390 dp Android emulator. The Messages badges show 2 and 12 unread messages. |
+| [Scrolling behind the floating bar](floating-nav-scroll-through.png) | Client Nutrition at the same scroll position on a 390 px mobile web viewport, before and after removing the full-width footer. |
 | [Nine-screen UI review](mobile-ui-review-1.0.4.png) | Standalone 1.0.4 demo, about 411 dp wide at 1× text. Screens are scaled for side-by-side comparison; labels above the captures are annotations. See the [visual audit](../mobile-ui-design-review.md). |
 | [Local 1.0.5 preview](mobile-ui-preview-1.0.5.png) | Same nine routes in the redesigned standalone demo, at the same viewport. See the [review walkthrough](../local-design-preview.md). |
 | `workout-progress.png` | K2F-47: progress remains pinned while scrolling through a two-exercise demo session (390 dp) |

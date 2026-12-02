@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCoachClientsState } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutAssignmentConfirmation } from "@/components/WorkoutAssignmentConfirmation";
 import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
@@ -71,7 +72,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
     finally { setBusy(false); }
   }
 
-  return <ThemedBackground><ScrollView style={styles.screen} keyboardShouldPersistTaps="handled"
+  return <ThemedBackground><TabScrollView style={styles.screen} keyboardShouldPersistTaps="handled"
     contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
     <K2FBrand coach />
     <PageTitle>Workout Library</PageTitle>
@@ -141,7 +142,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
           onRemoved={() => setFeedback(`Removed ${workout.title} from ${clientNames.get(item.clientId)}.`)} />}
       </View>)}
     </>}
-  </ScrollView>
+  </TabScrollView>
   {review && <WorkoutAssignmentConfirmation title={review.review.template.title} summary={workoutTemplateSummary(review.review.template)}
     clients={review.review.clients} saving={review.status === "saving"} error={review.error}
     onConfirm={assignment.confirm} onCancel={assignment.cancel} />}

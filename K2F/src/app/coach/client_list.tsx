@@ -6,7 +6,6 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -16,6 +15,7 @@ import { demoClients } from "@/clients/mockClients";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
@@ -27,7 +27,7 @@ export default function Client_List() {
 
   return (
     <ThemedBackground>
-      <ScrollView
+      <TabScrollView
         style={styles.screen}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
       >
@@ -84,7 +84,7 @@ export default function Client_List() {
             );
           })}</View>
         )}
-      </ScrollView>
+      </TabScrollView>
     </ThemedBackground>
   );
 }
@@ -99,7 +99,6 @@ const styles = StyleSheet.create({
     maxWidth: layout.maxContentWidth,
     alignSelf: "center",
     padding: spacing.lg,
-    paddingBottom: spacing.xl,
     gap: spacing.md,
   },
 

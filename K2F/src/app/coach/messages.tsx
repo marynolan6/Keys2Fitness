@@ -4,7 +4,6 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -14,6 +13,7 @@ import { ClientAvatar } from "@/components/ClientAvatar";
 import { BackButton } from "@/components/BackButton";
 import { PageTitle } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 
 // K2F-97: Import all clients so the coach can see everyone,
@@ -59,7 +59,7 @@ export default function CoachMessages() {
 
   return (
     <ThemedBackground>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}>
+      <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}>
 
         {/* Returns the coach to the dashboard. */}
         <BackButton accessibilityLabel="Back to coach home" onPress={() => router.replace("/coach")} />
@@ -142,7 +142,7 @@ export default function CoachMessages() {
             </Pressable>
           )
         )}
-      </ScrollView>
+      </TabScrollView>
     </ThemedBackground>
   );
 }

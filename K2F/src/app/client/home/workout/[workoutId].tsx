@@ -2,6 +2,7 @@ import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography
 import { ActionButton } from "@/components/ActionButton";
 import { BackButton } from "@/components/BackButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { BrandedPage } from "@/components/BrandedPage";
 import { AlternativeExerciseModal } from "@/components/AlternativeExerciseModal";
@@ -108,8 +109,9 @@ return (
     <ThemedBackground>
       <View style={styles.pinnedProgress}><K2FBrand /><WorkoutProgressIndicator progress={summary} /></View>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView
-        contentContainerStyle={[styles.content, coachNote && styles.contentWithNoteButton]}
+      <TabScrollView
+        contentContainerStyle={styles.content}
+        bottomSpacing={coachNote ? layout.minTouchTarget + spacing.lg + spacing.md : spacing.md}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         scrollEventThrottle={32}
@@ -234,7 +236,7 @@ return (
           </View>
           );
         })}
-      </ScrollView>
+      </TabScrollView>
       </KeyboardAvoidingView>
       {coachNote && noteScrolledAway && !overlay && (
         <CoachNoteButton onPress={() => setOverlay({ kind: "note" })} />
@@ -361,13 +363,10 @@ const styles = StyleSheet.create({
   exerciseStatusComplete: { ...textStyles.label, color: colors.achieved, marginTop: spacing.sm },
   content: {
     padding: spacing.lg,
-    paddingBottom: spacing.xl + spacing.md,
     width: "100%",
     maxWidth: layout.maxContentWidth,
     alignSelf: "center",
   },
-  // Room for the floating "Coach's note" button so it never covers the last actions.
-  contentWithNoteButton: { paddingBottom: spacing.xl + spacing.md + layout.minTouchTarget + spacing.lg },
   subtitle: {
     color: colors.textMuted,
     fontSize: typography.body,
