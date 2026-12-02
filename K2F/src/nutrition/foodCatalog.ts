@@ -60,6 +60,6 @@ export function catalogPortion(food: CatalogFood, text: string, unit: string): {
   const scale = (value: number) => Math.round(value * servings * 10) / 10;
   const { calories, protein, carbs, fats } = food.reference;
   const values = servingValues(food, quantity, unit, { calories: scale(calories), protein: scale(protein), carbs: scale(carbs), fats: scale(fats) });
-  if (calories > 0 && !values.calories) return { error: "This portion is too small to record to the nearest 0.1 kcal." };
+  if (calories > 0 && !values.calories) return { error: "This portion is too small to record to the nearest 0.1 cal." };
   return { values };
 }

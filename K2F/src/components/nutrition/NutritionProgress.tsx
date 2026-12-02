@@ -6,7 +6,8 @@ import { colors, layout, radii, spacing, textStyles, typography } from "@/theme"
 
 export default function NutritionProgress({ totals, goals, context }: { totals: NutritionTotals; goals: NutritionTargets; context: string }) {
   const [expanded, setExpanded] = useState(false);
-  const calories = goals.calories === null ? `${amount(totals.calories)} kcal logged · No calorie target` : `${amount(totals.calories)} / ${amount(goals.calories)} kcal`;
+  const unit = (goals.calories ?? totals.calories) === 1 ? "calorie" : "calories";
+  const calories = goals.calories === null ? `${amount(totals.calories)} ${unit} logged · No calorie target` : `${amount(totals.calories)} / ${amount(goals.calories)} ${unit}`;
   const macros = `Protein ${amount(totals.protein)} g · Carbs ${amount(totals.carbs)} g · Fat ${amount(totals.fats)} g`;
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel="Daily targets & intake" accessibilityState={{ expanded }}

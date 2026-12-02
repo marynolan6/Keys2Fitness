@@ -21,7 +21,7 @@ export type NutritionTotals = Record<Nutrient, number>;
 // Missing is different from an explicit zero target.
 export type NutritionTargets = Record<Nutrient, number | null>;
 export const nutrientLabels: Record<Nutrient, { label: string; unit: string }> = {
-  calories: { label: "Calories", unit: "kcal" },
+  calories: { label: "Calories", unit: "cal" },
   protein: { label: "Protein", unit: "g" },
   carbs: { label: "Carbohydrates", unit: "g" },
   fats: { label: "Fat", unit: "g" },
@@ -30,7 +30,7 @@ export const nutrientLabels: Record<Nutrient, { label: string; unit: string }> =
 export const nutritionAmount = (value: number) => Number(value.toFixed(1)).toLocaleString();
 
 export function nutritionLine(totals: NutritionTotals) {
-  return `${nutritionAmount(totals.calories)} kcal · Protein ${nutritionAmount(totals.protein)} g · Carbs ${nutritionAmount(totals.carbs)} g · Fat ${nutritionAmount(totals.fats)} g`;
+  return `${nutritionAmount(totals.calories)} ${nutrientLabels.calories.unit} · Protein ${nutritionAmount(totals.protein)} g · Carbs ${nutritionAmount(totals.carbs)} g · Fat ${nutritionAmount(totals.fats)} g`;
 }
 
 export function saveFoodEntry(entries: FoodEntry[], food: FoodEntry, editing: boolean): FoodEntry[] {
