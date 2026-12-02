@@ -104,15 +104,18 @@ export const branding = {
 // Render through AppTabBar so role-specific destinations never fork the design.
 export const navigation = {
   inactiveTint: "#6B7280",
-  cornerRadius: spacing.lg,
-  overlap: spacing.md,
-  centerSlotWidth: layout.minTouchTarget + spacing.md,
+  barMinHeight: layout.minTouchTarget + spacing.lg,
+  minLabeledWidth: 336, // Four one-line tab captions and the center button at normal text size.
+  pillRadius: 999,
+  bottomGap: spacing.lg,
+  badgeSize: 18,
+  badgeTextSize: 10,
   actionSize: layout.minTouchTarget + spacing.sm,
   actionRadius: (layout.minTouchTarget + spacing.sm) / 2,
   actionColor: colors.primaryDeep,
   actionPressedColor: colors.primaryDark,
-  actionElevation: 4,
-  actionShadowOpacity: 0.2,
+  barShadow: { shadowColor: colors.text, shadowOffset: { width: 0, height: spacing.xs }, shadowRadius: spacing.sm, shadowOpacity: 0.12, elevation: 4 },
+  actionShadow: { shadowColor: colors.text, shadowOffset: { width: 0, height: 2 }, shadowRadius: spacing.xs, shadowOpacity: 0.17, elevation: 2 },
 } as const;
 
 export const theme = {

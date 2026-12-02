@@ -35,7 +35,8 @@ Every new or modified client and coach tab, section, and detail screen must show
 - **Section header:** use the bundled `assets/images/K2F-Logo.png` beside `KEYS2FITNESS`. Pass `coach` for coach routes, including client detail views opened by a coach. The shared header uses a 40 dp mark and an 18 sp base wordmark. Allow system font scaling and wrapping. Do not shrink, crop, or create a separate logo for a tab.
 - **Placement and accessibility:** keep the logo clear of the status bar and notches. A native navigation bar may sit above it. The logo and name form one accessible image called `Keys2Fitness` or `Keys2Fitness, coach`. Use the shared `PageTitle` for the main heading or greeting. It supplies heading semantics and wraps long titles. Section headings inside cards remain ordinary headings.
 - **Messaging exception:** the Messages tabs and individual conversations show the list title or participant name instead of a brand row. Redirects have no screen content, and task dialogs do not repeat their parent screen's header. Keep the brand out of the bottom tab bar.
-- **Dashboards:** use `DashboardGreeting` with the device's local clock: morning before noon, afternoon until 6 pm, evening until midnight. Use the signed-in coach's first name or `Coach`. The client keeps its selected demo/profile name. Coach overview tiles share the tallest tile's natural height and the same column width. Stack them on compact or large-text layouts without truncating counts or actions.
+- **Dashboards:** use `DashboardGreeting` with the device's local clock: morning before noon, afternoon until 6 pm, evening until midnight. Use the signed-in coach's first name or `Coach`. The client keeps its selected demo/profile name. Both roles use `DashboardGrid` for four equal-height shortcuts. Stack them on compact or large-text layouts without truncating counts or actions.
+- **Client Home layout preview:** put today's scheduled workout first and the current goal second. Keep Recent messages, Nutrition, Workout calendar and Workout history in the shortcut grid below the goal. Preserve Continue for an unfinished workout and keep the demo client picker below the shortcuts. [Preview the layout](images/client-home-layout-preview.png).
 - **Coach Home, local review candidate:** lead with the form-check inbox, its pending count, and the oldest submission. The four equal tiles remain shortcuts. Use native video, message, group, and activity symbols; the whole tile is tappable. The wider layout places the latest check-in beside the inbox and shortcuts.
 - Change sizing in [`src/theme.ts`](../src/theme.ts), not in individual screens.
 
@@ -51,15 +52,17 @@ Android previews: [Coach dashboard](images/coach-dashboard.png) · [Client dashb
 
 ## Bottom navigation
 
-Client and coach navigation must have the same visual treatment. Both layouts render `AppTabBar` with a `role` prop and share `AppQuickAccessMenu`. Role-specific destinations and identity do not change the bar's styling.
+Client and coach use one bottom navigation design. Both tab layouts render [`AppTabBar`](../src/components/AppTabBar.tsx) and open [`AppQuickAccessMenu`](../src/components/AppQuickAccessMenu.tsx). Screens inherit the bar from their layout. Only destinations, labels, icons, and unread counts vary by role.
 
-- White surface, rounded top corners, and a subtle border. The active icon and label are blue; other tabs use `navigation.inactiveTint`. The rounded press highlight disappears on release.
+**Approved: option A, plus inside the floating oval.** [Implemented client and coach bars on Android](images/floating-nav-android.png) · [Original design comparison](images/floating-nav-both-roles.png).
+
+- The bar is a white oval with a subtle border and shadow. At 390 dp it is 358 dp wide and 72 dp high. Its dark-blue, 56 dp plus sits between tabs two and three with 8 dp above and below. Keep the whole button inside the oval.
+- The active icon and label are blue; other tabs use `navigation.inactiveTint`. A press uses dark-blue ink on a muted background. The highlight clears on release.
 - Four visible tabs, retaining the existing role-specific icon symbols and order.
-- Raised circular dark-blue plus button centered between tabs two and three, with a white plus and shared shadow/pressed treatment.
-- Use the `navigation` theme tokens for corner radius, overlap, center spacing, button size/radius, color, elevation, and shadow opacity. Continue using the common color, typography, spacing, and touch-target tokens for other details.
-- The area above the white surface is transparent and overlaps the scrolling screen. Do not recreate an opaque strip to disguise the button's protrusion. The button is a sibling of the bar so its whole raised circle is tappable.
-- Respect bottom and horizontal safe-area insets, maintain at least 48 dp touch targets, and keep the center button usable at all supported widths/font scales.
-- At narrow widths with large text, hide the visual tab labels while preserving full accessibility labels. The scrollable quick-access menu always provides full-size text labels.
+- Reserve space below the tab screen for the bar so pinned controls and the message composer stay reachable. Match the surrounding surface to the bottom of the page gradient. Leave 16 dp on each side plus the safe-area insets. Keep at least 24 dp below the bar and 4 dp clear of the bottom safe area. Center it on tablets at a maximum width of 600 dp.
+- Use `navigation` in `src/theme.ts` for the oval, button, badge and shadows. All five controls have targets of at least 48 × 48 dp. Keep keyboard focus in visual order, including the center button.
+- Anchor icon counters at the top right, with the badge extending 8 dp past the icon's right edge. Wider counts grow to the left.
+- When the oval is too narrow for one-line captions at the user's text size, show icons and keep the full accessible tab names. The scrollable quick-access menu also provides full-size labels.
 - Show extra destinations only in the menu, not as additional bottom tabs. Preferences and Account settings remain associated with the coach Profile tab.
 - Show only the destinations and a red **Close** button. Center each icon and label together. Keep **Close** below the scrolling list so it stays visible. Tapping outside the panel and Android Back also dismiss the menu. Keep the current-route highlight and accessible labels.
 
@@ -71,6 +74,10 @@ Client and coach navigation must have the same visual treatment. Both layouts re
 | Coach | Home, Client List, Messages, Profile | Home, Workout Library, Workout calendar, Check-ins, Video reviews, Messages, Profile, Preferences, Account settings |
 
 Nutrition opens the daily nutrition screen. Client Workout opens the active or assigned workout for the preview client. Check-ins and Video reviews are root-stack destinations; Android Back returns to the coach screen.
+
+**Option A verification:** At 320 dp with 1.5× text, 390 dp, and 800 dp, both roles had 8 dp of space above and below the plus. Tapping either edge of the button opened the correct menu. Checked all four tabs, Close, hardware Back, navigation to Nutrition and Video reviews, and the client message composer with the keyboard open. Mobile web checks covered four widths and keyboard navigation through the five controls in visual order.
+
+On the 390 dp Android emulator, the spacing adjustment moved both the one-digit client badge and two-digit coach badge 4 dp left and the bar 4 dp down. Both badges fit on one line at 320 dp with 1.5× text and at 800 dp. Opening Messages cleared the client's unread badge.
 
 ## Local design candidate: 1.0.5
 

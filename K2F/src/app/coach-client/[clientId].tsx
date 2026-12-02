@@ -13,12 +13,11 @@ import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 import { colors, radii, spacing, typography, layout } from "@/theme";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { K2FBrand, PageTitle } from "@/components/K2FBrand";
+import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 
 import { getClientById } from "@/clients/mockClients";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { BuilderButton } from "@/components/WorkoutBuilderControls";
-import { BackButton } from "@/components/BackButton";
 import { CoachClientCheckInSummary } from "@/components/CoachClientCheckInSummary";
 
 export default function ClientProfile() {
@@ -42,8 +41,7 @@ export default function ClientProfile() {
         style={styles.screen}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
       >
-        <K2FBrand coach />
-        <BackButton accessibilityLabel="Back from client profile" onPress={goBack} />
+        <SectionMasthead coach backLabel="Back from client profile" onBack={goBack} />
 
         {!client ? <View style={[styles.card, styles.profileCard]}>
           <PageTitle style={styles.sectionTitle}>Client not found</PageTitle>
@@ -77,7 +75,7 @@ export default function ClientProfile() {
             <BuilderButton label={`Message ${client.name}`} secondary onPress={() => router.push({
               pathname: "/coach-client/[clientId]/conversation", params: { clientId, from: "profile" },
             })} />
-            <BuilderButton label="Nutrition targets and tips" secondary onPress={() => router.push({
+            <BuilderButton label="Nutrition diary and targets" secondary onPress={() => router.push({
               pathname: "/coach-client/[clientId]/nutrition", params: { clientId },
             })} />
             <BuilderButton label="View Workouts →" secondary onPress={() => router.push({

@@ -7,7 +7,7 @@ const { createWorkoutLibraryRepository, workoutLibraryKey } = await import("../s
 const { createWorkoutLibraryService } = await import("../src/workouts/workoutLibraryService.ts");
 const { draftFromTemplate, validateWorkoutDraft } = await import("../src/workouts/workoutLibraryModel.ts");
 const { parseWorkoutLibrary } = await import("../src/workouts/workoutMigrations.ts");
-const { resolveClientWorkout, resolveWorkoutById, canPreviewWorkout, assignmentForDisplay, clientHomeWorkoutRows } = await import("../src/workouts/workoutAssignmentLookup.ts");
+const { resolveClientWorkout, resolveWorkoutById, canPreviewWorkout, assignmentForDisplay, clientHomeWorkouts } = await import("../src/workouts/workoutAssignmentLookup.ts");
 hooks.deregister();
 
 const draft = () => ({ title: "Upper Body Strength", durationMinutes: "45", notes: "Keep a controlled tempo.", exercises: [{
@@ -139,27 +139,30 @@ test("client preview isolation and latest assignment work while preserving earli
   assert.equal(restarted.getState().data.previewClientId, "2");
 });
 
-test("Home pins the active assignment once, keeps dated, same-title copies reachable and never mixes clients", async () => {
+test("Home shows a single scheduled workout and a different unfinished session only for the selected client", async () => {
   const { repo } = fixture();
-  const { assignments: [first], templateId } = await repo.saveWorkout(request(draft(), ["2"]));
-  const [newer, foreign] = await repo.assignTemplate({ templateId, clientIds: ["2", "1"] });
+  const today = "2026-11-08";
+  const { assignments: [undated], templateId } = await repo.saveWorkout(request(draft(), ["2"]));
+  const [first, foreign] = await repo.assignTemplate({ templateId, clientIds: ["2", "1"], scheduledDate: today });
+  const [newer] = await repo.assignTemplate({ templateId, clientIds: ["2"], scheduledDate: today });
+  const [future] = await repo.assignTemplate({ templateId, clientIds: ["2"], scheduledDate: "2026-11-09" });
   await repo.setPreviewClient("2");
   const data = repo.getState().data;
-  const rows = (activeId) => clientHomeWorkoutRows(data, activeId);
-  assert.deepEqual(rows(first.id).map((r) => [r.workout.id, r.assignedAt]), [[first.id, first.assignedAt], [newer.id, newer.assignedAt]]);
-  for (const activeId of [undefined, newer.id, foreign.id, "missing"]) {
-    assert.deepEqual(rows(activeId).map((r) => r.workout.id), [newer.id, first.id]);
-  }
+  const home = (activeId, date = today) => clientHomeWorkouts(data, activeId, date);
+  for (const activeId of [undefined, newer.id, foreign.id, "removed"]) assert.deepEqual(home(activeId), { featured: newer.workout, otherActive: null });
+  assert.deepEqual(home(first.id), { featured: first.workout, otherActive: null });
+  assert.deepEqual(home(undated.id), { featured: newer.workout, otherActive: undated.workout });
+  assert.deepEqual(home(undefined, "2026-11-09"), { featured: future.workout, otherActive: null });
+  assert.deepEqual(home(undated.id, "2026-12-01"), { featured: undated.workout, otherActive: null });
+  assert.deepEqual(home(undefined, "2026-12-01"), { featured: null, otherActive: null });
 });
 
-test("Home shows the stored current sample, pins an active upcoming copy, and never recreates a missing sample", () => {
-  const sample = { id: "today", status: "current", title: "Today's sample" };
-  const active = { id: "lower-body-next", status: "upcoming", title: "Lower body" };
-  const data = { ...initial(), assignments: [sample, active].map((workout) => ({ id: workout.id, workout, clientId: "1" })) };
-  assert.deepEqual(clientHomeWorkoutRows(data, active.id).map((r) => r.workout), [active, sample]);
-  assert.deepEqual(clientHomeWorkoutRows(data).map((r) => r.workout), [sample]);
-  assert.deepEqual(clientHomeWorkoutRows({ ...data, previewClientId: "2" }, active.id), []);
-  assert.deepEqual(clientHomeWorkoutRows(initial(), sample.id), []);
+test("a current but undated demo copy is not mislabelled as today's workout", () => {
+  const sample = { id: "today", status: "current", title: "Undated sample" };
+  const data = { ...initial(), assignments: [{ id: sample.id, workout: sample, clientId: "1" }] };
+  assert.equal(clientHomeWorkouts(data).featured, null);
+  assert.equal(clientHomeWorkouts({ ...data, previewClientId: "2" }, sample.id).featured, null);
+  assert.equal(clientHomeWorkouts(initial(), sample.id).featured, null);
 });
 
 test("invalid assignment selections, missing templates and malformed stored data do not overwrite saved work", async () => {

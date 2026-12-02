@@ -3,13 +3,13 @@ import test from "node:test";
 import { registerWorkoutTypes, libraryData, memoryStorage, workoutDraft } from "./helpers/workout-test-support.mjs";
 
 const hooks = registerWorkoutTypes();
-const { calendarDateLabel, shiftCalendarDay, localDateString } = await import("../src/utils/calendarDate.ts");
-const { calendarGroups, scheduleStatus } = await import("../src/workouts/workoutCalendar.ts");
+const { calendarDateLabel, calendarMonthLabel, monthStart, shiftCalendarMonth, shiftCalendarDay, localDateString } = await import("../src/utils/calendarDate.ts");
+const { calendarGroups, scheduleStatus, workoutMonth } = await import("../src/workouts/workoutCalendar.ts");
 const { createWorkoutLibraryRepository, workoutLibraryKey } = await import("../src/workouts/workoutLibraryRepository.ts");
 const { createWorkoutLibraryService } = await import("../src/workouts/workoutLibraryService.ts");
 const { assignmentTarget, draftFromAssignment } = await import("../src/workouts/workoutLibraryModel.ts");
 const { scopeWorkoutLibrary } = await import("../src/workouts/workoutLibraryBrowse.ts");
-const { clientHomeWorkoutRows, resolveClientWorkout, resolveWorkoutById } = await import("../src/workouts/workoutAssignmentLookup.ts");
+const { clientHomeWorkouts, resolveClientWorkout, resolveWorkoutById } = await import("../src/workouts/workoutAssignmentLookup.ts");
 const { getWorkoutCardLabels } = await import("../src/workouts/workoutSessionModel.ts");
 const { decodeWorkoutLibrary } = await import("../src/workouts/workoutMigrations.ts");
 const { createWorkoutSessionStore, workoutSessionPrefix } = await import("../src/workouts/workoutSessionStore.ts");
@@ -108,11 +108,39 @@ test("a future seed becomes today's workout without rewriting it, and first-laun
   const restarted = open({ ...data, assignments: [{ ...sample, workout: { ...sample.workout, scheduledDate: "2027-01-04" } }] });
   assert.deepEqual(await restarted.findAssignment(sample.id), sample);
   assert.equal(resolveClientWorkout(data, "1", tomorrow).id, sample.id);
-  assert.equal(clientHomeWorkoutRows(data, undefined, tomorrow)[0].workout.id, sample.id);
+  assert.equal(clientHomeWorkouts(data, undefined, tomorrow).featured.id, sample.id);
   assert.equal(getWorkoutCardLabels(sample.workout, null, today).status, "Upcoming workout");
   assert.equal(getWorkoutCardLabels(sample.workout, null, tomorrow).status, "Today's workout");
   assert.equal(getWorkoutCardLabels(sample.workout, { workoutId: sample.id, timer: { status: "ended" }, outcome: "completed" }, today).status, "Workout completed");
   assert.deepEqual([undefined, today, tomorrow, "2026-12-30"].map((d) => scheduleStatus(d, today)), ["Unscheduled", "Today", "Upcoming", "Past date"]);
+});
+
+test("months align to Sunday, include leap days and navigate across shorter months and calendar years", () => {
+  const leap = workoutMonth([], "2028-02-29");
+  assert.equal(leap[0][2].day, "2028-02-01");
+  assert.deepEqual(leap[0].slice(0, 2), [null, null]);
+  assert.equal(leap.flat().filter(Boolean).length, 29);
+  assert.equal(leap.at(-1)[2].day, "2028-02-29");
+  assert.equal(workoutMonth([], "2026-08-31").length, 6);
+  assert.equal(workoutMonth([], "2026-02-01").length, 4);
+  assert.equal(shiftCalendarMonth("2026-01-31", 1), "2026-02-01");
+  assert.equal(shiftCalendarMonth("2026-01-01", -1), "2025-12-01");
+  assert.equal(calendarMonthLabel(shiftCalendarMonth(today, 1)), "January 2027");
+  assert.equal(monthStart(shiftCalendarDay(today, 1)), "2027-01-01");
+});
+
+test("month markers count only the calendar's clients and follow rescheduling, clearing and removal", async () => {
+  const { repo, service } = fixture();
+  const { templateId, assignments: [mine] } = await service.saveWorkout({ draft: workoutDraft(), reusable: true, clientIds: ["1", "2"], scheduledDate: today });
+  await service.assignTemplate({ templateId, clientIds: ["1"], scheduledDate: today });
+  const marker = (day, clientId) => workoutMonth(scopeWorkoutLibrary(repo.getState().data, clientId).assignments, day).flat().find((cell) => cell?.day === day).count;
+  assert.equal(marker(today), 3); assert.equal(marker(today, "1"), 2); assert.equal(marker(today, "2"), 1);
+  await service.setAssignmentDate(assignmentTarget(mine), tomorrow);
+  assert.equal(marker(today, "1"), 1); assert.equal(marker(tomorrow, "1"), 1); assert.equal(marker(tomorrow, "2"), 0);
+  await service.setAssignmentDate(assignmentTarget(await repo.findAssignment(mine.id)), undefined);
+  assert.equal(marker(tomorrow), 0);
+  await service.removeAssignment(assignmentTarget(await repo.findAssignment(mine.id)));
+  assert.equal(marker(today), 2);
 });
 
 test("rescheduling preserves a completed alternative and the exact performed sets in history", async () => {

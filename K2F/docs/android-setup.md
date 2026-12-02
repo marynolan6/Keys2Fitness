@@ -43,6 +43,23 @@ export PATH="$ANDROID_HOME/platform-tools:$PATH"
 
 Reload `~/.bashrc` and check `"$ANDROID_HOME/platform-tools/adb" devices`. This shim is for running Expo Go with a Windows emulator. A native Android build needs a full SDK for its build host.
 
+## Package a signed demo APK
+
+The [packaging script](../scripts/package-demo-apk.sh) builds the current **commit**. Commit the app changes you want to distribute first. It uses a temporary checkout, installs the locked npm dependencies, runs Expo prebuild and Gradle `:app:assembleRelease`, and signs the APK. It verifies the package ID, version, demo certificate, and 16 KB alignment before copying the file to the directory you choose.
+
+1. **Set up the build tools.** Use Bash on Linux or WSL, Git, npm, [the project's recommended Node version](../../README.md#prerequisites), and JDK 21. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to a full **Linux** Android SDK. In SDK Manager install `platform-tools`, `platforms;android-37.0`, `build-tools;37.0.0`, `build-tools;36.0.0`, `ndk;27.1.12297006`, and `cmake;3.22.1`. Accept the SDK licenses. The first build downloads Gradle and dependencies.
+2. **Use the existing demo signing key.** The script expects `demo.p12` (alias `k2f-demo`) and its password file `demo.pass` in `$HOME/.local/share/keys2fitness-demo-signing`. If yours are elsewhere, set `K2F_DEMO_SIGNING_DIR` to their directory. Keep both files outside Git. A different key cannot update an installed demo.
+3. **Choose the next version and build.** Demo **1.0.7** uses Android version code **8**. For the next update, use a new version name and a higher code. From `K2F/`, for example:
+
+   ```bash
+   npm run package:apk -- 1.0.8 9 "/mnt/c/Users/Spencer/Downloads"
+   ```
+
+   The output directory must exist. The command leaves earlier APKs in place and prints the new file's SHA-256. If both npm and Gradle caches are populated, `npm --offline run package:apk -- ...` uses those caches.
+4. **Install and check the update.** Copy `Keys2Fitness-Demo-1.0.8.apk` to the phone and open it. Tap **Update** if an earlier demo is installed. On a connected emulator or phone, `adb install -r /path/to/Keys2Fitness-Demo-1.0.8.apk` preserves the existing installation. With a Windows ADB executable in WSL, pass `"$(wslpath -w /path/to/Keys2Fitness-Demo-1.0.8.apk)"` as the path. Launch the app without Metro and check the changed screen.
+
+The APK bundles the app for `arm64-v8a` phones and `x86_64` emulators under `com.keys2fitness.demo`. The food diary and coach tips still use in-session demo data. [Expo's local release guide](https://docs.expo.dev/guides/local-app-production/) covers the underlying tools.
+
 ## Troubleshooting
 
 | Symptom | What to check |

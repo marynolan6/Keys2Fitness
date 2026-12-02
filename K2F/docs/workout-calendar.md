@@ -7,8 +7,14 @@ Before this story, assigned workouts had an assignment timestamp and an optional
 | Subtask | Where to try it | Verified behavior |
 | --- | --- | --- |
 | **K2F-305: coach scheduling** | Coach **+ → Workout calendar** opens all clients. **Workout Library → Workout calendar** also works. Enter through a client's **View Workouts** to keep the calendar scoped to them. | **Upcoming** groups dated copies from today forward. Each row names the client and workout. Choose a date when confirming an assignment from the library or builder, or use **Set date / Change date** on a calendar row. Saving changes just that copy. Cancel keeps its previous date. |
-| **K2F-306: client calendar** | Client **Home → Workout calendar**, or **+ → Workout calendar**. Use the demo client picker on Home to switch clients. | Only that client's copies appear. Each row shows its title, date and status. Choose **By day**, then **Previous day**, **Next day**, **Today** or **Choose date**. Tap a workout to open its existing detail screen. Back returns to the selected day. |
+| **K2F-306: client calendar** | Client **Home → Workout calendar**, or **+ → Workout calendar**. Use the demo client picker on Home to switch clients. | The calendar opens on the current month. Today is highlighted. A bar under a date marks one or more scheduled workouts for this client; the button's accessible name includes the count. Tap any date to see its workouts, including empty days. |
 | **K2F-307: shared records and empty states** | On the coach side, clear a date and save. Open **Unscheduled**, pick the same copy and give it a new date. | Both calendars show the move after navigation and restart. Clearing a date keeps the assignment; removing the assignment removes its calendar entry. Empty days, no assignments and no upcoming dates have distinct messages. Date controls remain available. |
+
+## Moving between months and days
+
+Coach and client calendars share the month grid. **Previous** and **Next** move by whole months, including across years; **This month** returns to the current month. At narrow widths, swipe the grid sideways to reach the last columns without reducing the tap targets. **Upcoming** and **Unscheduled** remain available below the grid.
+
+In the day view the selected date sits between two arrow buttons, as it does in Nutrition. Use either arrow to cross day, month or year boundaries. **Back** returns to the month containing the displayed date. Opening a workout and returning keeps the selected day. The coach's date picker is available when setting or changing an assignment date.
 
 ## Storage and dates
 

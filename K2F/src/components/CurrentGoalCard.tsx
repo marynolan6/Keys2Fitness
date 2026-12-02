@@ -168,6 +168,7 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: "row",
+    columnGap: spacing.md,
     marginTop: spacing.md,
   },
   stat: {

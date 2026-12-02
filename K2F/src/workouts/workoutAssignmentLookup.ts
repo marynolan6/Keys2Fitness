@@ -25,16 +25,14 @@ export function canPreviewWorkout(data: WorkoutLibraryData, id: string, clientId
   return data.assignments.some((item) => item.id === id && item.clientId === clientId);
 }
 
-type HomeWorkoutRow = { workout: AssignedWorkout; assignedAt?: string };
-
-// Pin Continue (or the latest assignment) in the same list. A repeated assignment
-// of the same template is a different workout; identity is its ID, never its title.
-export function clientHomeWorkoutRows(data: WorkoutLibraryData, activeId?: string, today = localDateString()): HomeWorkoutRow[] {
-  const clientId = data.previewClientId;
-  const rows = data.assignments.filter((item) => item.clientId === clientId && (item.workout.status === "current" || item.workout.scheduledDate === today || item.id === activeId)).map((item) => ({
-    workout: assignmentForDisplay(item, data.templates), assignedAt: item.assignedAt,
-  }));
-  const active = rows.find((row) => row.workout.id === activeId) ?? rows.find((row) => row.workout.scheduledDate === today);
-  if (active) return [active, ...rows.filter((row) => row !== active)];
-  return rows;
+// Home features one workout for today. An unfinished workout remains resumable even on a different day.
+export function clientHomeWorkouts(data: WorkoutLibraryData, activeId?: string, today = localDateString()) {
+  const own = data.assignments.filter((item) => item.clientId === data.previewClientId);
+  const active = own.find((item) => item.id === activeId);
+  const scheduled = active?.workout.scheduledDate === today ? active : own.find((item) => item.workout.scheduledDate === today);
+  const first = scheduled ?? active;
+  return {
+    featured: first ? assignmentForDisplay(first, data.templates) : null,
+    otherActive: active && active !== first ? assignmentForDisplay(active, data.templates) : null,
+  };
 }

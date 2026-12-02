@@ -26,6 +26,7 @@ npm run check:branding
 ## Development references
 
 - [Android and WSL setup](docs/android-setup.md)
+- [Package and install a signed demo APK](docs/android-setup.md#package-a-signed-demo-apk)
 - [Workout architecture](docs/workout-architecture.md)
 - [UI/theme standards](docs/theme-standards.md)
 - [Required brand and title checks for every change](docs/theme-standards.md#check-on-every-code-change)

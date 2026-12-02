@@ -16,7 +16,7 @@ import { MessageSearchResults } from "@/messages/MessageSearchResults";
 import { MessageComposer } from "@/messages/MessageComposer";
 import { MessageTimestamp } from "@/messages/MessageTimestamp";
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { colors, layout, navigation, spacing, typography } from "@/theme";
+import { colors, layout, spacing, typography } from "@/theme";
 
 export default function Messages() {
   const library = useWorkoutLibraryState();
@@ -182,6 +182,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
   },
   composerContainer: {
-    flexShrink: 0, padding: spacing.sm, paddingBottom: navigation.overlap + spacing.xs,
+    flexShrink: 0, padding: spacing.sm,
   },
 });

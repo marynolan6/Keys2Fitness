@@ -9,6 +9,9 @@ const icons = {
   messages: { ios: "message", android: "chat", web: "chat" },
   clients: { ios: "person.2", android: "group", web: "group" },
   activity: { ios: "chart.bar", android: "bar_chart", web: "bar_chart" },
+  nutrition: { ios: "fork.knife", android: "restaurant", web: "restaurant" },
+  calendar: { ios: "calendar", android: "calendar_month", web: "calendar_month" },
+  history: { ios: "clock.arrow.circlepath", android: "history", web: "history" },
 } as const;
 
 type Tile = {
@@ -16,7 +19,7 @@ type Tile = {
   loading?: boolean;
 };
 
-export function CoachDashboardGrid({ tiles }: { tiles: Tile[] }) {
+export function DashboardGrid({ role, tiles }: { role: "coach" | "client"; tiles: Tile[] }) {
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const [heights, setHeights] = useState<Partial<Record<Tile["id"], number>>>({});
@@ -24,7 +27,7 @@ export function CoachDashboardGrid({ tiles }: { tiles: Tile[] }) {
 
   return <View style={styles.grid}>
     {tiles.map(({ id, title, summary, action, onPress, loading }) => (
-      <Pressable key={id} testID={`coach-tile-${id}`} accessibilityRole="button" accessibilityLabel={action}
+      <Pressable key={id} testID={`${role}-tile-${id}`} accessibilityRole="button" accessibilityLabel={action}
         accessibilityHint={`${title}. ${summary}`} accessibilityState={{ disabled: !!loading, busy: !!loading }}
         disabled={loading} onPress={onPress} style={({ pressed }) => [styles.tile, compact && styles.stacked, { minHeight }, pressed && styles.pressed]}>
         {/* Measure natural content, not the stretched card, so the grid can also shrink after rotation. */}
