@@ -34,6 +34,7 @@ export function AssignedWorkoutActions({ assignment, title, clientName, onRemove
   }
 
   return <>
+    {(assignment.revision ?? 0) > 0 && <Text accessibilityLiveRegion="polite" style={styles.muted}>Assignment changes saved on this device.</Text>}
     <View style={styles.actions}>
       <BuilderButton label="Edit assignment" secondary disabled={disabled} accessibilityLabel={`Edit ${title} for ${clientName}, assigned ${date}`}
         onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { assignmentId: assignment.id, clientId: assignment.clientId,

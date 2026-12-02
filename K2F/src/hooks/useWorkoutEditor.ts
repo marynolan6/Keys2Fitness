@@ -16,7 +16,8 @@ export function useWorkoutEditor(options: {
 }) {
   const service = options.service ?? workoutLibraryService;
   const { onSaved } = options;
-  const [state, dispatch] = useReducer(workoutEditorReducer, options, createWorkoutEditorState);
+  const [initial] = useState(() => createWorkoutEditorState(options));
+  const [state, dispatch] = useReducer(workoutEditorReducer, initial);
   const pending = useRef(false);
   const [reviewClients, setReviewClients] = useState<{ id: string; name: string }[] | null>(null);
   const deliveredResult = useRef<WorkoutEditorResult | null>(null);
@@ -65,11 +66,12 @@ export function useWorkoutEditor(options: {
     saving: state.workflow.status === "saving" || state.workflow.status === "saved",
     feedback: state.workflow.status === "error" ? state.workflow.message : "",
     requestSave, confirmSave: save, reviewClients,
+    discard: () => { if (!pending.current) { setReviewClients(null); dispatch({ type: "draft-discarded", initial }); } },
     cancelSave: () => { if (!pending.current) { setReviewClients(null); dispatch({ type: "confirmation-canceled" }); } },
     editField: (field: "title" | "durationMinutes" | "notes" | "scheduleLabel" | "scheduledDate", value: string) => dispatch({ type: "field-changed", field, value }),
     editExercise: (id: string, update: Partial<DraftExercise>) => dispatch({ type: "exercise-changed", id, update }),
     removeExercise: (id: string) => dispatch({ type: "exercise-removed", id }),
-    moveExercise: (id: string, offset: -1 | 1) => dispatch({ type: "exercise-moved", id, offset }),
+    moveExercise: (id: string, toIndex: number) => dispatch({ type: "exercise-moved", id, toIndex }),
     setSelectedClients: (ids: string[]) => dispatch({ type: "clients-selected", ids }),
     toggleReusable: () => dispatch({ type: "reusable-toggled" }),
     openPicker: (picker: Exclude<ExercisePickerState, null>) => dispatch({ type: "picker-opened", picker }),

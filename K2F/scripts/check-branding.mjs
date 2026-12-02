@@ -48,6 +48,8 @@ for (const page of pages) {
   }
   if (messaging.has(route)) {
     if (marks.length) fail("Messaging must use its conversation header without a brand row.");
+    const back = [...body.matchAll(/data-testid="k2f-back-button"/g)];
+    if (back.length !== 1 || back[0].index > titles[0].index) fail("Expected one Back button before the messaging title.");
     continue;
   }
   const welcome = route.startsWith("/auth/");

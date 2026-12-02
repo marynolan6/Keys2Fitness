@@ -66,7 +66,7 @@ function WorkoutLibraryDetails({ item, clientId, onRemoved }: { item: WorkoutLib
       </>}
       <Text style={styles.muted}>{item.kind === "template" ? workoutTemplateSummary(item.template) :
         [countLabel(plan.exercises.length, "exercise"), plan.durationMinutes ? `${plan.durationMinutes} min` : null].filter(Boolean).join(" · ")}</Text>
-      {plan.notes?.trim() && <DetailText label="Workout note" text={plan.notes} />}
+      {!!plan.notes?.trim() && <DetailText label="Workout note" text={plan.notes!} />}
       {assignment && client && <AssignedWorkoutActions assignment={assignment} title={plan.title} clientName={client.name}
         onRemoved={onRemoved} />}
       {item.kind === "template" ? <BuilderButton label="Edit template" onPress={() => router.push({ pathname: "/coach/workouts/editor",
@@ -76,11 +76,11 @@ function WorkoutLibraryDetails({ item, clientId, onRemoved }: { item: WorkoutLib
     </View>
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>Exercises</Text>
-      {feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
+      {!!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
       {plan.exercises.length === 0 && <Text style={styles.muted}>No exercises saved.</Text>}
       {item.kind === "template" ? item.template.exercises.map((exercise) => <ExerciseDetails key={exercise.id} exercise={exercise}
         weight={exercise.weightLb === undefined ? "" : exercise.weightLb === 0 ? "Bodyweight" : `${exercise.weightLb} lb`}>
-        {exercise.coachNotes.trim() && <DetailText label="Default coach recommendation" text={exercise.coachNotes} />}
+        {!!exercise.coachNotes.trim() && <DetailText label="Default coach recommendation" text={exercise.coachNotes} />}
       </ExerciseDetails>) : item.workout.exercises.map((exercise) => {
         const recommendation = getCoachTip({ assignments: [item.assignment] }, item.assignment.clientId, exercise);
         return <ExerciseDetails key={exercise.id} exercise={exercise} weight={exercise.weight}>
@@ -111,8 +111,8 @@ function ExerciseDetails({ exercise, weight, children }: {
     <Text accessibilityRole="header" style={styles.label}>{exercise.name}</Text>
     <Text style={styles.muted}>{prescriptionLabel({ ...exercise, weight })}</Text>
     {exercise.restSeconds !== undefined && <Text style={styles.muted}>Rest: {countLabel(exercise.restSeconds, "second")}</Text>}
-    {exercise.instructions?.trim() && <DetailText label="Instructions" text={exercise.instructions} />}
-    {exercise.alternative?.trim() && <DetailText label="Alternative exercise" text={exercise.alternative} />}
+    {!!exercise.instructions?.trim() && <DetailText label="Instructions" text={exercise.instructions!} />}
+    {!!exercise.alternative?.trim() && <DetailText label="Alternative exercise" text={exercise.alternative!} />}
     {children}
   </View>;
 }

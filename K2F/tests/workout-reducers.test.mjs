@@ -4,8 +4,9 @@ import { registerWorkoutTypes, workoutDraft, legacySession } from "./helpers/wor
 
 const hooks = registerWorkoutTypes();
 const { workoutSessionReducer, initialWorkoutSessionState } = await import("../src/workouts/workoutSessionReducer.ts");
-const { createWorkoutEditorState, workoutEditorReducer } = await import("../src/workouts/workoutEditorReducer.ts");
+const { createWorkoutEditorState, workoutEditFields, workoutEditorReducer } = await import("../src/workouts/workoutEditorReducer.ts");
 const { initializeSetPerformance } = await import("../src/workouts/setPerformance.ts");
+const { exerciseDropIndex } = await import("../src/workouts/exerciseOrder.ts");
 hooks.deregister();
 
 function runningState() {
@@ -69,6 +70,8 @@ test("editor retains draft and client selection on failure and blocks edits whil
   let state = createWorkoutEditorState({ availableClientIds: ["1", "2"], initialClientId: "2" });
   state = { ...state, draft: workoutDraft() };
   const saving = workoutEditorReducer(state, { type: "save-started" });
+  const discard = { type: "draft-discarded", initial: createWorkoutEditorState({ availableClientIds: [] }) };
+  assert.equal(workoutEditorReducer(saving, discard), saving);
   assert.equal(workoutEditorReducer(saving, { type: "field-changed", field: "title", value: "Lost draft" }), saving);
   const failed = workoutEditorReducer(saving, { type: "save-failed", error: "Disk full" });
   assert.deepEqual(failed.draft, state.draft);
@@ -77,7 +80,28 @@ test("editor retains draft and client selection on failure and blocks edits whil
   const retry = workoutEditorReducer(failed, { type: "save-started" });
   const saved = workoutEditorReducer(retry, { type: "save-succeeded", result: { templateId: "template", assignments: [] } });
   assert.equal(saved.workflow.status, "saved");
+  assert.equal(workoutEditorReducer(saved, discard), saved);
   assert.equal(workoutEditorReducer(saved, { type: "save-started" }), saved);
+});
+
+test("returning a workout to its original values is clean; discard restores the draft and review state", () => {
+  const draft = workoutDraft();
+  draft.exercises.push({ ...draft.exercises[0], id: "second" });
+  const initial = { ...createWorkoutEditorState({ availableClientIds: ["1", "2"] }), draft, selectedClients: ["2", "1"] };
+  const fields = workoutEditFields(initial);
+  const step = (state, ...actions) => actions.reduce(workoutEditorReducer, state);
+  const move = toIndex => ({ type: "exercise-moved", id: "bench", toIndex });
+  const rest = restSeconds => ({ type: "exercise-changed", id: "bench", update: { restSeconds } });
+  for (const action of [move(1), rest("0"), { type: "clients-selected", ids: ["2"] }, { type: "reusable-toggled" },
+    { type: "field-changed", field: "scheduledDate", value: "2027-01-03" }]) {
+    assert.notDeepEqual(workoutEditFields(step(initial, action)), fields);
+  }
+  const restored = step(initial, move(1), move(0), rest("30"), rest(""), { type: "clients-selected", ids: ["1", "2"] },
+    { type: "picker-opened", picker: { kind: "add" } }, { type: "picker-closed" }, { type: "validation-failed", errors: { title: "Retry" } });
+  assert.deepEqual(workoutEditFields(restored), fields);
+  const reviewing = step(initial, move(1), { type: "confirmation-requested" });
+  assert.deepEqual(step(reviewing, { type: "draft-discarded", initial }), initial);
+  assert.deepEqual(initial.selectedClients, ["2", "1"]);
 });
 
 test("editor exercise and alternative edits preserve unrelated rows and optional fields", () => {
@@ -98,20 +122,31 @@ test("a move follows the row ID, keeping prescriptions and errors with duplicate
   const second = { ...first, id: "heavy", sets: "4", weightLb: "142.5", restSeconds: "90", alternative: "Incline press" };
   const third = { ...first, id: "row", name: "Seated Cable Row" };
   const initial = { ...createWorkoutEditorState({ availableClientIds: [] }), draft: { ...workoutDraft(), exercises: [first, second, third] }, errors: { "heavy.reps": "Fix reps" } };
-  const move = (state, row, offset) => workoutEditorReducer(state, { type: "exercise-moved", id: row.id, offset });
-  for (const [row, offset] of [[first, -1], [third, 1], [{ id: "removed" }, 1]]) assert.equal(move(initial, row, offset), initial);
-  const up = move(initial, second, -1);
+  const move = (state, row, toIndex) => workoutEditorReducer(state, { type: "exercise-moved", id: row.id, toIndex });
+  for (const [row, to] of [[first, -1], [third, 3], [first, 0], [first, 0.5], [{ id: "removed" }, 1]]) assert.equal(move(initial, row, to), initial);
+  const up = move(initial, second, 0);
   assert.deepEqual(up.draft.exercises, [second, first, third]);
   assert.equal(up.errors["heavy.reps"], "Fix reps");
   assert.deepEqual(initial.draft.exercises, [first, second, third]);
-  const down = move(move(up, second, 1), second, 1);
+  const down = move(up, second, 2);
   assert.deepEqual(down.draft.exercises, [first, third, second]);
+  assert.deepEqual(move(down, second, 0).draft.exercises, [second, first, third]);
   const removed = workoutEditorReducer(down, { type: "exercise-removed", id: third.id });
-  assert.equal(move(removed, third, -1), removed);
+  assert.equal(move(removed, third, 0), removed);
   const added = workoutEditorReducer(removed, { type: "exercise-added", exercise: { ...third, id: "new-row" } });
   assert.deepEqual(added.draft.exercises.map(({ id }) => id), [first.id, second.id, "new-row"]);
   for (const status of ["confirming", "saving", "saved"]) {
     const locked = { ...down, workflow: { status } };
-    assert.equal(move(locked, second, -1), locked);
+    assert.equal(move(locked, second, 0), locked);
   }
+});
+
+test("dragging crosses the measured midpoint of wrapped rows and stops at either end", () => {
+  const boxes = [{ y: 0, height: 48 }, { y: 56, height: 96 }, { y: 160, height: 48 }];
+  assert.equal(exerciseDropIndex(boxes, 0, 55), 0);
+  assert.equal(exerciseDropIndex(boxes, 0, 56), 1);
+  assert.equal(exerciseDropIndex(boxes, 0, 500), 2);
+  assert.equal(exerciseDropIndex(boxes, 2, -55), 2);
+  assert.equal(exerciseDropIndex(boxes, 2, -56), 1);
+  assert.equal(exerciseDropIndex(boxes, 2, -500), 0);
 });

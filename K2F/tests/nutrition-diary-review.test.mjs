@@ -5,6 +5,9 @@ import { registerSourceTypes } from "./helpers/source-types.mjs";
 const hooks = registerSourceTypes();
 const { createNutritionRepository } = await import("../src/nutrition/nutritionRepository.ts");
 const { compareNutrition, diaryDateOrToday, getDailyNutrition } = await import("../src/utils/nutrition.ts");
+const { draftNutritionPlan } = await import("../src/nutrition/nutritionPlan.ts");
+const { demoClients, searchClientsByName } = await import("../src/clients/mockClients.ts");
+const { getCoachClientCheckIns } = await import("../src/checkins/coachCheckIns.ts");
 hooks.deregister();
 
 const today = "2026-12-01", yesterday = "2026-11-30";
@@ -37,4 +40,36 @@ test("reviewing a client/day reads real portions, four meal groups and the same 
 test("client preview opens the reviewed local day and falls back to today for a missing, malformed or future date", () => {
   assert.equal(diaryDateOrToday(yesterday, today), yesterday);
   for (const input of [undefined, "", [yesterday], "2026-02-30", "12/1/2026", "2026-12-02"]) assert.equal(diaryDateOrToday(input, today), today);
+});
+
+test("roster search selects the check-ins for that ID, including a client with no check-ins", () => {
+  const [alex] = searchClientsByName(demoClients, " mOrGAn ");
+  assert.equal(alex.name, "Alex Morgan");
+  assert.deepEqual(getCoachClientCheckIns(alex.id).map((c) => [c.weight, c.notes]), [[160, null]]);
+  const [spencer] = searchClientsByName(demoClients, "Spenc");
+  assert.deepEqual(getCoachClientCheckIns(spencer.id).map((c) => c.weight), [175, 177]);
+  assert.equal(searchClientsByName(demoClients, "  "), demoClients);
+  assert.deepEqual(searchClientsByName(demoClients, "no match"), []);
+  assert.deepEqual(getCoachClientCheckIns(searchClientsByName(demoClients, "lee")[0].id), []);
+  assert.deepEqual(getCoachClientCheckIns("missing"), []);
+});
+
+test("each nutrition target round-trips independently without changing the reviewed day, tip, favorites or other client", () => {
+  const repo = repository(), before = repo.getState(), initial = before.alex;
+  const expected = { ...initial.plan.targets };
+  for (const [key, text, value] of [["protein", ".5", 0.5], ["carbs", "40.", 40], ["calories", "0", 0], ["fats", " ", null]]) {
+    const { plan } = repo.getState().alex;
+    const edit = draftNutritionPlan(plan);
+    edit.targets[key] = text;
+    repo.savePlan("alex", edit, plan.revision);
+    expected[key] = value;
+    const saved = repo.getState().alex;
+    assert.deepEqual(saved.plan.targets, expected);
+    assert.equal(draftNutritionPlan(saved.plan).targets[key], value === null ? "" : String(value));
+    assert.equal(saved.plan.tip, initial.plan.tip);
+    assert.equal(saved.entries, initial.entries);
+    assert.equal(saved.favorites, initial.favorites);
+    assert.equal(getDailyNutrition(saved.entries, yesterday).totals.calories, 175);
+    assert.equal(repo.getState().spencer, before.spencer);
+  }
 });

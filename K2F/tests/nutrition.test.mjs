@@ -16,7 +16,8 @@ test("food drafts distinguish zero from blank and identify each field needing co
   assert.deepEqual(foodEntryErrors(draft), {});
   assert.deepEqual(Object.keys(foodEntryErrors({ ...draft, name: " ", serving: "", carbs: "", protein: "-1" })).sort(),
     ["carbs", "name", "protein", "serving"]);
-  for (const calories of ["Infinity", "not a number", "99999999999999999"]) assert.ok(foodEntryErrors({ ...draft, calories }).calories);
+  for (const calories of ["Infinity", "not a number", "99999999999999999", "0x10", "1e2", "-1"]) assert.ok(foodEntryErrors({ ...draft, calories }).calories);
+  for (const calories of ["0", ".5", "100.25"]) assert.equal(foodEntryErrors({ ...draft, calories }).calories, undefined);
 });
 function initial() {
   return {
@@ -151,6 +152,12 @@ test("stale and duplicate coach updates are rejected without changing the newest
   assert.equal(state.draft.targets.calories, "1900");
   assert.equal(repo.getState().alex.plan.targets.calories, 2200);
   assert.throws(() => repo.savePlan("alex", other, 0), /changed/);
+  const plan = repo.getState().alex.plan;
+  const reset = reduce(state, { type: "discard", plan });
+  assert.equal(reset.draft.targets.calories, "2200");
+  assert.equal(reset.expectedRevision, plan.revision);
+  assert.equal(reset.message, "");
+  assert.deepEqual(reset.errors, {});
 });
 
 test("calendar-day nutrition navigation works across month and year boundaries", () => {

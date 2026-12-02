@@ -39,13 +39,17 @@ export function saveFoodEntry(entries: FoodEntry[], food: FoodEntry, editing: bo
   return entries.some((entry) => entry.id === food.id) ? entries : [...entries, food];
 }
 
+export function isNutritionAmount(input: string) {
+  const text = input.trim();
+  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) && Number(text) <= Number.MAX_SAFE_INTEGER;
+}
+
 export function foodEntryErrors(form: Record<"name" | "serving" | Nutrient, string>) {
   const errors: Partial<Record<keyof typeof form, string>> = {};
   if (!form.name.trim()) errors.name = "Enter a food name.";
   if (!form.serving.trim()) errors.serving = "Enter a serving, such as 1 bowl.";
   for (const key of nutrients) {
-    const value = Number(form[key]);
-    if (!form[key].trim() || !Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER) {
+    if (!isNutritionAmount(form[key])) {
       errors[key] = `Enter ${nutrientLabels[key].label.toLowerCase()} as zero or a positive number.`;
     }
   }

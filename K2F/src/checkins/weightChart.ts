@@ -40,7 +40,7 @@ export function buildWeightChart(checkIns: readonly Reading[], range: WeightRang
     if (day === null || day > end || !validWeight(weightKg)) return [];
     if (day < cutoff) { hasEarlier = true; return []; }
     return [{ id, date, weightKg, day }];
-  }).sort((a, b) => a.day - b.day || a.id.localeCompare(b.id));
+  }).sort((a, b) => a.day - b.day);
   if (!readings.length) return { kind: "empty", hasEarlier };
 
   const first = readings[0];

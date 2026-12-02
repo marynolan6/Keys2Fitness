@@ -14,7 +14,7 @@ Nutrition already calculated food totals, provided daily navigation, and allowed
 | K2F-155 — coach tips | The same screen labels the tips as the current plan for the named client. Spencer and Alex have distinct sample guidance. Jordan has no tip and displays **No coach tips for this plan yet.** Cleared tips stay cleared. |
 | K2F-156 — integration/navigation | Goals, intake comparison, tips, date controls and food log appear together. The nutrition client picker uses the existing selected mock-client context. Leaving through the menu and returning retains the client, plan and logged food. |
 | Client-specific assignment | Shared state is keyed by demo-client ID. Unknown clients get an unavailable state rather than another client's plan. The nutrition picker is available even when no workouts have been assigned. |
-| Coach updates / K2F-229 handoff | Open **Nutrition diary and targets** from the client profile, then **Edit targets and tips** to edit the shared mock plan. **Preview nutrition as [client]** opens that client's Nutrition screen. Changes are published only on Save; Cancel discards the draft. Stale editor revisions are rejected. |
+| Coach updates / K2F-229 | **Edit nutrition goals** on the client profile, **Nutrition overview**, and the diary's **Edit targets and tips** open the same client-specific form. Only Save changes the plan. [Coach review walkthrough](coach-client-review.md) |
 | Totals/history separation | Plan saves replace only the scoped targets/tip. Food quantities, nutrition values, previous-day totals and other clients' state are preserved. A new target changes the comparison against those totals. The daily view explicitly compares current targets with food for the selected day. |
 | Missing versus explicit zero | All targets may be unassigned, or a plan may have only some targets. Explicit zero remains a visible zero target, without dividing by zero. Missing targets show no misleading progress bar. |
 
@@ -40,13 +40,13 @@ On Android, starting with 300 kcal, adding 12 tbsp of the oats fixture gave 525 
 
 - **K2F-315:** Each meal shows its calorie subtotal for the displayed day. Empty meals show **No food logged.**, **0 cal total**, and **+ Add food**. Tap a logged food to change its meal; the entry keeps its ID and its nutrients.
 - **K2F-316:** Tap a meal's **+ Add food** to see the last ten distinct foods this client logged, newest additions first. **Favorite** saves the displayed serving. Find it under **Favorites**, even if the original entry is later edited or deleted. Tap its checked **Favorite** button to remove it. All three lists support name search.
-- **K2F-317:** Choose a food to review it for the selected date and meal. A sample food opens with its saved quantity and unit; changing its portion scales all four nutrients. A manual food opens with its serving and nutrient fields filled in. **Add to diary** saves a new entry. Cancel discards the draft. The meal subtotals and daily intake both use the same dated entries.
+- **K2F-317:** Choose a food to review it for the selected date and meal. A sample food opens with its saved quantity and unit; changing its portion scales all four nutrients. A manual food opens with its serving and nutrient fields filled in. **Add to diary** saves a new entry. If you edited it, **Cancel** or **Back to food picker** asks whether to discard your changes. The meal subtotals and daily intake both use the same dated entries.
 
 Recent foods come from the client's diary in logging order, including backdated additions. A catalog ID identifies a sample food across portions. Manual foods with the same name stay separate when their servings or nutrients differ. Favorites store the food values and portion without the diary ID, date or meal. The in-memory repository retains each client's favorites and diary across navigation and resets when the app reloads. Cross-device history is outside this prototype.
 
 **Android verification:** At 390 dp, repeating yesterday's 12 tbsp of oats as 4 tbsp added 75 kcal to today's Lunch. Moving the copy to Snacks left today's intake at 375 kcal. Editing and deleting the copy left yesterday's 225 kcal entry and its saved favorite intact. Also checked same-name manual foods, Cancel, Back, empty lists for another client, and returning from Home. At 320 dp with 1.5× text and at 800 dp, repeated a manual favorite, added half a sample banana, and checked the meal subtotals. Run `npm run test:nutrition` for the model and repository checks.
 
-[Recent foods and favorite controls on Android](images/food-diary-recent-favorites.png)
+[Mobile web Lunch picker with two saved favorites](images/food-diary-recent-favorites.png)
 
 ### Sprint 5: coach diary review (K2F-311)
 

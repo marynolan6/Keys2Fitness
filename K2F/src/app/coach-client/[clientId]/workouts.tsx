@@ -82,8 +82,8 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
             }} />
         </View>;
       })}
-      {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      {feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
+      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+      {!!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
     </>}
   </ScrollView>
     {client && editing?.clientId === clientId && <ExerciseRecommendationEditor

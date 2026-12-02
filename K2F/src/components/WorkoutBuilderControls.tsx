@@ -17,7 +17,7 @@ export function BuilderField({ label, value, onChange, multiline = false, error,
 }) {
   return <View style={builderStyles.field}>
     <Text style={builderStyles.label}>{label}</Text>
-    <TextInput accessibilityLabel={accessibilityLabel ?? label} value={value} onChangeText={onChange} multiline={multiline}
+    <TextInput accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={error} aria-invalid={!!error} value={value} onChangeText={onChange} multiline={multiline}
       editable={!disabled} keyboardType={keyboardType} textAlignVertical={multiline ? "top" : "center"}
       style={[builderStyles.input, multiline && builderStyles.multiline, error && builderStyles.invalid]} />
     {error && <Text accessibilityRole="alert" style={builderStyles.error}>{error}</Text>}
@@ -99,7 +99,7 @@ export function ExercisePicker({ title, onSelect, onClose, catalog = exerciseCat
             <Text style={builderStyles.label}>{exercise.name}</Text>
             <Text style={builderStyles.muted}>{exercise.instructions}</Text>
           </Pressable>)}
-          {allowCustom && query && !catalog.some((exercise) => exercise.name.toLowerCase() === query) &&
+          {allowCustom && query.length > 0 && !catalog.some((exercise) => exercise.name.toLowerCase() === query) &&
             <BuilderButton label={`Use custom exercise: ${search.trim()}`} secondary
               onPress={() => onSelect({ name: search.trim(), instructions: "" })} />}
           {!results.length && <Text style={builderStyles.muted}>{allowCustom ? "No catalog matches. Use your custom name above." : "No lifts match. Try another name."}</Text>}

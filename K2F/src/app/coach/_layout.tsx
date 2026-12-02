@@ -3,7 +3,7 @@ import { AppTabBar } from "@/components/AppTabBar";
 
 export default function CoachLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <AppTabBar {...props} role="coach" />}>
+    <Tabs backBehavior="history" screenOptions={{ headerShown: false }} tabBar={(props) => <AppTabBar {...props} role="coach" />}>
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="client_list" options={{ title: "Client List" }} />
       <Tabs.Screen name="messages" options={{ title: "Messages" }} />

@@ -20,6 +20,7 @@ import {
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { coachCheckIns } from "@/checkins/coachCheckIns";
+import { CoachCheckInDetails } from "@/components/CoachClientCheckInSummary";
 import { BackButton } from "@/components/BackButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -83,24 +84,7 @@ export default function RecentCheckIns() {
             {index === 0 ? "Most Recent Check-in" : "Previous Check-in"}
             </Text>
 
-            {/* K2F-263: Display the recorded weight */}
-            <Text style={styles.detail}>
-            Weight: {item.weight != null ? `${item.weight} lb` : "Not provided"}
-            </Text>
-
-            {/* Display completed workouts when both values are available */}
-            <Text style={styles.detail}>
-            Workouts:{" "}
-            {item.workoutsCompleted != null &&
-            item.workoutsScheduled != null
-                ? `${item.workoutsCompleted} of ${item.workoutsScheduled} completed`
-                : "Not provided"}
-            </Text>
-
-            {/* Display optional client notes without causing errors */}
-            <Text style={styles.detail}>
-            Notes: {item.notes ?? "No notes submitted"}
-            </Text>
+            <CoachCheckInDetails entry={item} />
 
             </TouchableOpacity>
         )}

@@ -4,10 +4,13 @@ import { NutritionDialog } from "./NutritionDialog";
 import { compareNutrition, nutritionAmount as amount, nutrients, nutrientLabels, type NutritionTargets, type NutritionTotals } from "@/utils/nutrition";
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
+// Keep the precision the coach entered; diary portions are displayed to tenths.
+const formatTarget = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 17 }).format;
+
 export default function NutritionProgress({ totals, goals, context }: { totals: NutritionTotals; goals: NutritionTargets; context: string }) {
   const [expanded, setExpanded] = useState(false);
   const unit = (goals.calories ?? totals.calories) === 1 ? "calorie" : "calories";
-  const calories = goals.calories === null ? `${amount(totals.calories)} ${unit} logged · No calorie target` : `${amount(totals.calories)} / ${amount(goals.calories)} ${unit}`;
+  const calories = goals.calories === null ? `${amount(totals.calories)} ${unit} logged · No calorie target` : `${amount(totals.calories)} / ${formatTarget(goals.calories)} ${unit}`;
   const macros = `Protein ${amount(totals.protein)} g · Carbs ${amount(totals.carbs)} g · Fat ${amount(totals.fats)} g`;
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel="Daily targets & intake" accessibilityState={{ expanded }}
@@ -23,25 +26,28 @@ export default function NutritionProgress({ totals, goals, context }: { totals: 
   </>;
 }
 
-export function DailyTargetBreakdown({ totals, goals }: { totals: NutritionTotals; goals: NutritionTargets }) {
+export function DailyTargetBreakdown({ totals, goals, calorieUnit = nutrientLabels.calories.unit }: { totals: NutritionTotals; goals: NutritionTargets; calorieUnit?: string }) {
   return <>
     <Text style={styles.caption}>Current targets and intake logged for this day.</Text>
     {nutrients.map((key) => {
-      const { label, unit } = nutrientLabels[key];
+      const { label } = nutrientLabels[key];
+      const unit = key === "calories" ? calorieUnit : nutrientLabels[key].unit;
       const target = goals[key];
-      const result = compareNutrition(totals[key], target);
+      const { percent, remaining } = compareNutrition(totals[key], target);
+      const targetText = target === null ? "Not assigned" : `${formatTarget(target)} ${unit}`;
+      const distance = remaining === null ? 0 : Math.abs(remaining);
       return <View key={key} style={styles.nutrient}>
         <Text style={styles.label}>{label} ({unit})</Text>
         <View style={styles.values}>
           <Text style={styles.body}>{amount(totals[key])} {unit} logged</Text>
-          <Text style={styles.target}>Target: {target === null ? "Not assigned" : `${amount(target)} ${unit}`}</Text>
+          <Text style={styles.target}>Target: {targetText}</Text>
         </View>
-        {result.percent !== null && <View accessibilityRole="progressbar" accessibilityLabel={`${label} intake`}
-          accessibilityValue={{ min: 0, max: 100, now: result.percent, text: `${amount(totals[key])} of ${target} ${unit} logged` }} style={styles.track}>
-          <View style={[styles.fill, { width: `${result.percent}%` }]} />
+        {percent !== null && <View accessible accessibilityRole="progressbar" accessibilityLabel={`${label} intake`}
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${amount(totals[key])} of ${targetText} logged`} style={styles.track}>
+          <View style={[styles.fill, { width: `${percent}%` }]} />
         </View>}
-        {result.remaining !== null && <Text style={styles.caption}>
-          {result.remaining === 0 ? "At target" : result.remaining > 0 ? `${amount(result.remaining)} ${unit} remaining` : `${amount(-result.remaining)} ${unit} above target`}
+        {remaining !== null && <Text style={styles.caption}>
+          {remaining === 0 ? "At target" : `${distance < 0.1 ? "<0.1" : amount(distance)} ${unit} ${remaining < 0 ? "above target" : "remaining"}`}
         </Text>}
       </View>;
     })}

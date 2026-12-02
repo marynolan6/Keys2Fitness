@@ -40,9 +40,9 @@ export type CheckInMonth = {
   rows: CheckInRow[];
 };
 
-// Newest first; ties keep a stable order by id. "YYYY-MM-DD" strings sort chronologically.
+// Check-ins are appended. Within a day the last addition is newest, regardless of its ID.
 export function sortCheckInsNewestFirst(checkIns: readonly CheckIn[]): CheckIn[] {
-  return [...checkIns].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  return [...checkIns].reverse().sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export function buildCheckInRows(checkIns: readonly CheckIn[]): CheckInRow[] {

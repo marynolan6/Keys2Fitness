@@ -88,8 +88,8 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
               selected={filter === value} disabled={busy} onPress={() => setFilter(value)} />)}
           </View>
         </>}
-        {(feedback || assignmentFeedback || saved) && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback || assignmentFeedback || "Workout saved on this device."}</Text>}
-        {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+        {!!(feedback || assignmentFeedback || saved) && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback || assignmentFeedback || "Workout saved on this device."}</Text>}
+        {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         {previewTarget && <BuilderButton label="Preview assigned client workout" secondary disabled={busy}
           onPress={() => { void act(async () => { await workoutLibrary.setPreviewClient(previewTarget); router.push("/client/home"); }); }} />}
       </>}
@@ -153,7 +153,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
         <ScrollView contentContainerStyle={styles.field}>
         <Text style={styles.label}>{deleteTarget?.title}</Text>
         <Text style={styles.muted}>This removes the reusable template from your library. Workouts already assigned to clients stay available.</Text>
-        {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+        {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         </ScrollView>
         <BuilderButton label={busy ? "Deleting…" : "Delete template"} danger disabled={busy} onPress={() => {
           if (deleteTarget) void act(async () => { await workoutLibrary.deleteTemplate(deleteTarget.id); setDeleteTarget(null); setFeedback("Template deleted."); });

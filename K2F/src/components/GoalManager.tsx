@@ -22,6 +22,7 @@ import type { LiftRecords } from "@/goals/liftRecords";
 import { liftCatalog } from "@/workouts/exerciseCatalog";
 import { ExercisePicker } from "@/components/WorkoutBuilderControls";
 import { addGoal, deleteGoal, newGoalId, updateGoal } from "@/goals/goalStore";
+import { UnsavedLabel, useDraftChanged, useGuardedNavigation, useUnsavedChanges } from "@/forms/UnsavedChanges";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 // Only one thing at a time: adding a goal, or editing / confirming deletion of one goal.
@@ -32,12 +33,16 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
   clientId: string; clientName: string; goals: readonly FitnessGoal[]; checkIns: readonly CheckIn[]; records?: LiftRecords; initiallyAdding: boolean;
 }) {
   const [action, setAction] = useState<GoalAction>(initiallyAdding ? { kind: "add" } : null);
+  const [feedback, setFeedback] = useState("");
+  const leave = useGuardedNavigation();
+  const open = (next: GoalAction) => leave(() => { setFeedback(""); setAction(next); });
   const { width, fontScale } = useWindowDimensions();
 
   const save = (values: GoalValues, previous?: FitnessGoal) => {
     const goal = buildGoal(previous?.id ?? newGoalId(), values, checkIns, localDateString(), previous, records);
     if (previous) updateGoal(clientId, goal);
     else addGoal(clientId, goal);
+    setFeedback(`Goal saved for ${clientName}.`);
     setAction(null);
   };
 
@@ -46,10 +51,11 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
       <View style={styles.headerRow}>
         <Text style={textStyles.meta}>Demo goals for {clientName} · reset on reload.</Text>
         {action?.kind !== "add" && (
-          <ActionButton label="Add goal" onPress={() => setAction({ kind: "add" })} />
+          <ActionButton label="Add goal" onPress={() => open({ kind: "add" })} />
         )}
       </View>
 
+      {!!feedback && <Text accessibilityLiveRegion="polite" style={textStyles.label}>{feedback}</Text>}
       {action?.kind === "add" && (
         <GoalForm initialDraft={emptyGoalDraft()} records={records} onSave={(values) => save(values)} onCancel={() => setAction(null)} />
       )}
@@ -73,8 +79,8 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
             goal={withGoalReadings(goal, checkIns, records)}
             recordsUnavailable={goal.type === "lift-pr" && !records}
             confirmingDelete={action?.kind === "confirm-delete" && action.id === goal.id}
-            onEdit={() => setAction({ id: goal.id, kind: "edit" })}
-            onAskDelete={() => setAction({ id: goal.id, kind: "confirm-delete" })}
+            onEdit={() => open({ id: goal.id, kind: "edit" })}
+            onAskDelete={() => open({ id: goal.id, kind: "confirm-delete" })}
             onCancelDelete={() => setAction(null)}
             onConfirmDelete={() => {
               deleteGoal(clientId, goal.id);
@@ -161,6 +167,8 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
   const [errors, setErrors] = useState<Partial<Record<GoalField, string>>>({});
   const info = goalTypeInfo(draft.type);
   const [pickingLift, setPickingLift] = useState(false);
+  const dirty = useDraftChanged([draft.type, draft.lift ?? "", draft.targetValue, draft.targetDate]);
+  const guard = useUnsavedChanges(dirty, onCancel);
 
   const update = (field: GoalField) => (text: string) => {
     setDraft((current) => ({ ...current, [field]: text }));
@@ -176,6 +184,7 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
   return (
     <View style={styles.form}>
       <Text style={styles.label} nativeID="goal-type-label">Goal type</Text>
+      {dirty && <UnsavedLabel />}
       <View style={styles.typeRow} accessibilityRole="radiogroup" accessibilityLabelledBy="goal-type-label">
         {GOAL_TYPES.map(({ type, label }) => {
           const selected = draft.type === type;
@@ -226,10 +235,11 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
         <Text style={styles.summary} accessibilityRole="alert">Nothing was saved. Fix the fields marked in red.</Text>
       ) : null}
       <View style={styles.actions}>
-        <ActionButton label="Cancel" secondary onPress={onCancel} />
+        <ActionButton label="Cancel" secondary onPress={() => guard.leave(onCancel)} />
         <ActionButton label={previous ? "Update goal" : "Save goal"} disabled={draft.type === "lift-pr" && !records} onPress={submit} />
       </View>
       {draft.type === "lift-pr" && !records && <Text style={textStyles.meta}>Workout history must load before you can save a PR goal.</Text>}
+      {guard.confirmation}
     </View>
   );
 }
@@ -252,6 +262,7 @@ function Field({ label, hint, value, error, placeholder, keyboardType, autoFocus
       <TextInput
         accessibilityLabel={hint ? `${label}, ${hint}` : label}
         accessibilityHint={error}
+        aria-invalid={!!error}
         autoFocus={autoFocus}
         keyboardType={keyboardType}
         onChangeText={onChangeText}

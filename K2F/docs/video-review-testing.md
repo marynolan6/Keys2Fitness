@@ -19,7 +19,9 @@ Set `PREVIEW_NO_VIDEOS = true` in the mock file to start with an empty queue.
 3. **Coach → Messages:** Open that same client's conversation, tap **Open review**, play the video, and send feedback. The coach's existing **Video reviews** queue opens the same submission.
 4. **Client → Messages:** Tap **View video and feedback** on the submission labeled **Feedback received**. Back returns to the same chat row. Video cards in search results open the same detail. To try readback without picking a file, preview Alex Morgan and open the reviewed **Romanian Deadlift** sample. **K2F-308.**
 
-[Android preview: selection before Send and feedback after review](images/workout-video-messages.png)
+[Mobile web preview: Back to the draft or the reviewed video](images/workout-video-messages.png)
+
+The [client chat](images/client-messages.png) and [coach inbox and conversation](images/coach-messages.png) keep Back above the scrolling content. Returning from a coach thread keeps the inbox search or reopens the client profile or dashboard that led to it. The compact Back inside a video preview closes only the preview.
 
 ### Coach demonstration videos
 

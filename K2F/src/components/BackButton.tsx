@@ -12,5 +12,5 @@ export function BackButton({ accessibilityLabel, onPress }: { accessibilityLabel
 
 const styles = StyleSheet.create({
   button: { alignSelf: "flex-start", maxWidth: "100%", flexDirection: "row", gap: spacing.xs,
-    borderWidth: 1, borderColor: colors.controlBorder },
+    paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.controlBorder },
 });

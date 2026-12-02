@@ -1,7 +1,6 @@
 // K2F-97: Coach-facing message list
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Pressable,
   StyleSheet,
@@ -10,33 +9,28 @@ import {
 } from "react-native";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
-import { BackButton } from "@/components/BackButton";
-import { PageTitle } from "@/components/K2FBrand";
+import { MessagingHeader } from "@/messages/MessageFeatures";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 
 // K2F-97: Import all clients so the coach can see everyone,
 // including clients who haven't sent messages yet.
-import { demoClients } from "@/clients/mockClients";
+import { demoClients, searchClientsByName } from "@/clients/mockClients";
 
 import { getThreadMessages, useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 
-import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { colors, layout, radii, spacing, typography } from "@/theme";
 
 export default function CoachMessages() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const coachMessages = useMessages();
   const [query, setQuery] = useState("");
 
   // Build the conversation list from all clients,
   // instead of only clients who already have messages.
-  const normalizedQuery = query.trim().toLowerCase();
-  const filteredClients = demoClients.filter((client) =>
-    client.name.toLowerCase().includes(normalizedQuery),
-  );
+  const filteredClients = searchClientsByName(demoClients, query);
 
   const conversations = filteredClients.map((client) => {
     // Find messages belonging to the current client.
@@ -59,13 +53,7 @@ export default function CoachMessages() {
 
   return (
     <ThemedBackground>
-      <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}>
-
-        {/* Returns the coach to the dashboard. */}
-        <BackButton accessibilityLabel="Back to coach home" onPress={() => router.replace("/coach")} />
-
-        <PageTitle style={styles.title}>Messages</PageTitle>
-
+      <MessagingHeader title="Messages" backLabel="Back from coach inbox" onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")}>
         <ConversationSearchBar
           query={query}
           onChangeQuery={setQuery}
@@ -73,9 +61,10 @@ export default function CoachMessages() {
           accessibilityLabel="Search clients by name"
           autoFocus={false}
         />
-
+      </MessagingHeader>
+      <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.container}>
         {/* K2F-98: Display every client in the list. */}
-        {normalizedQuery.length > 0 && conversations.length === 0 ? (
+        {query.trim().length > 0 && conversations.length === 0 ? (
           <View style={styles.emptySearch}>
             <Text style={styles.emptySearchText}>
               No clients found for “{query.trim()}”.
@@ -154,11 +143,6 @@ const styles = StyleSheet.create({
     width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
   },
   pressed: { backgroundColor: colors.surfaceMuted },
-  title: {
-    marginTop: spacing.sm,
-    ...textStyles.page,
-    marginBottom: spacing.lg,
-  },
   messageCard: {
     backgroundColor: colors.surface,
     borderRadius: radii.card,

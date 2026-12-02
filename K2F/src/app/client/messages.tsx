@@ -1,16 +1,15 @@
 import { useRef, useState } from "react";
+import { router } from "expo-router";
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFirstUnreadIndex } from "@/messages/MessageReadState";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
-import { ConversationHeader, NewMessagesDivider, TypingIndicator } from "@/messages/MessageFeatures";
+import { MessagingHeader, NewMessagesDivider, TypingIndicator } from "@/messages/MessageFeatures";
 import { mockCoachTyping } from "@/messages/mockMessageCoachClient";
 import { getThreadMessages, useMessages } from "@/messages/messageStore";
 import { VideoMessageCard } from "@/messages/VideoMessageCard";
 import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 import { getClientById } from "@/clients/mockClients";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
-import { PageTitle } from "@/components/K2FBrand";
 import { ActionButton } from "@/components/ActionButton";
 import { MessageBubble } from "@/messages/MessageBubble";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
@@ -22,19 +21,22 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { colors, layout, spacing, typography } from "@/theme";
 
+const backFromMessages = () => router.canGoBack() ? router.back() : router.replace("/client/home");
+
 export default function Messages() {
   const library = useWorkoutLibraryState();
   const client = getClientById(library.data.previewClientId);
-  const insets = useSafeAreaInsets();
-  if (library.status !== "ready" || !client) return <ThemedBackground><View style={[styles.headerArea, { paddingTop: insets.top + spacing.md }]}>
-    <PageTitle>Messages</PageTitle><Text style={styles.empty}>{library.status === "loading" ? "Loading conversation…" : "Conversation unavailable."}</Text>
-    {library.status === "error" && <ActionButton label="Retry conversation" onPress={() => { void workoutLibrary.load(); }} />}
-  </View></ThemedBackground>;
+  if (library.status !== "ready" || !client) return <ThemedBackground>
+    <MessagingHeader title="Messages" backLabel="Back from messages" onBack={backFromMessages} />
+    <View style={styles.status}>
+      <Text style={styles.empty}>{library.status === "loading" ? "Loading conversation…" : "Conversation unavailable."}</Text>
+      {library.status === "error" && <ActionButton label="Retry conversation" onPress={() => { void workoutLibrary.load(); }} />}
+    </View>
+  </ThemedBackground>;
   return <ClientThread key={client.id} clientId={client.id} clientName={client.name} />;
 }
 
 function ClientThread({ clientId, clientName }: { clientId: string; clientName: string }) {
-  const insets = useSafeAreaInsets();
   const barHeight = useBottomTabBarHeight();
   const [composerHeight, setComposerHeight] = useState(0);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
@@ -70,13 +72,9 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
         style={styles.screen}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Pinned above the conversation so search stays reachable however far the client has scrolled. */}
-        <View style={[styles.headerArea, { paddingTop: insets.top + spacing.md }]}>
-          <ConversationHeader
-            name="Coach Keys"
-            onSearchPress={() => (isSearchOpen ? closeSearch() : setIsSearchOpen(true))}
-            isSearchActive={isSearchOpen}
-          />
+        <MessagingHeader title="Coach Keys" avatar backLabel="Back from messages" onBack={backFromMessages}
+          onSearchPress={() => (isSearchOpen ? closeSearch() : setIsSearchOpen(true))}
+          isSearchActive={isSearchOpen}>
           {isSearchOpen && (
             <ConversationSearchBar
               query={searchQuery}
@@ -84,7 +82,7 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
               onCancel={closeSearch}
             />
           )}
-        </View>
+        </MessagingHeader>
 
         <View style={styles.thread}>
           <TabScrollView ref={scrollViewRef} style={styles.thread} contentContainerStyle={styles.messageList}
@@ -119,11 +117,9 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
 
 const styles = StyleSheet.create({
   empty: { padding: spacing.xl, textAlign: "center", color: colors.textMuted, fontSize: typography.body },
+  status: { alignSelf: "center", maxWidth: layout.maxContentWidth, paddingHorizontal: spacing.md },
   screen: { flex: 1, width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
   thread: { flex: 1 },
-  headerArea: {
-    paddingHorizontal: spacing.lg,
-  },
   messageList: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,

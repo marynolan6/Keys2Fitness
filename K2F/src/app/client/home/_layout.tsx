@@ -4,6 +4,7 @@ import { colors } from "@/theme";
 export default function HomeLayout() {
     return (<Stack screenOptions={{
         headerStyle: { backgroundColor: colors.background },
+        headerBackButtonDisplayMode: "minimal",
         headerTintColor: colors.primaryDark,
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
