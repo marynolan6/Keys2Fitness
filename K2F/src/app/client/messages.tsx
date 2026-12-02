@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
+import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFirstUnreadIndex } from "@/messages/MessageReadState";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { ConversationHeader, NewMessagesDivider, TypingIndicator } from "@/messages/MessageFeatures";
 import { mockCoachTyping } from "@/messages/mockMessageCoachClient";
 import { addMessage, getThreadMessages, useMessages } from "@/messages/messageStore";
@@ -16,6 +17,7 @@ import { MessageSearchResults } from "@/messages/MessageSearchResults";
 import { MessageComposer } from "@/messages/MessageComposer";
 import { MessageTimestamp } from "@/messages/MessageTimestamp";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { colors, layout, spacing, typography } from "@/theme";
 
 export default function Messages() {
@@ -31,6 +33,8 @@ export default function Messages() {
 
 function ClientThread({ clientId, clientName }: { clientId: string; clientName: string }) {
   const insets = useSafeAreaInsets();
+  const barHeight = useBottomTabBarHeight();
+  const [composerHeight, setComposerHeight] = useState(0);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const messages = getThreadMessages(useMessages(), clientId);
 
@@ -88,81 +92,31 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
           )}
         </View>
 
-        <ScrollView
-          ref={scrollViewRef}
-          style={styles.thread}
-          contentContainerStyle={styles.messageList}
-          keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() =>
-            // Results are newest first, so start them at the top; the conversation starts at the latest message.
-            isShowingResults
-              ? scrollViewRef.current?.scrollTo({ y: 0, animated: false })
-              : scrollViewRef.current?.scrollToEnd({
-                animated: false,
-              })
-          }
-        >
-          {isShowingResults ? (
-            <MessageSearchResults query={searchQuery} results={searchResults} onClearQuery={() => setSearchQuery("")} />
-          ) : messages.length === 0 ? (
-            <Text style={styles.empty}>No messages yet.</Text>
-          ) : (
-            <>
-              {messages.map((item, index) => {
-                const previousMessage = messages[index - 1];
-
-                const showTimestamp = !previousMessage || Date.parse(item.createdAt) - Date.parse(previousMessage.createdAt) > 30 * 60 * 1000;
-
-                return (
-                  <View key={item.id}>
-                    {index === firstUnreadIndex && (
-                      <NewMessagesDivider />
-                    )}
-
-                    {showTimestamp && (
-                      <MessageTimestamp
-                        createdAt={item.createdAt}
-                      />
-                    )}
-
-                    <MessageBubble
-                      sender={
-                        item.senderType === "client"
-                          ? "You"
-                          : item.sender
-                      }
-                      message={item.message}
-                      time={new Date(
-                        item.createdAt,
-                      ).toLocaleTimeString("en-US", {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                      isOwnMessage={
-                        item.senderType === "client"
-                      }
-                    />
-                  </View>
-                );
-              })}
-
-              {mockCoachTyping && (
-                <TypingIndicator
-                  sender="Coach Keys"
-                  isOwnMessage={false}
-                />
-              )}
-
-            </>
-          )}
-        </ScrollView>
-
-        <View style={styles.composerContainer}>
-          <MessageComposer
-            message={message}
-            onChangeMessage={setMessage}
-            onSend={sendMessage}
-          />
+        <View style={styles.thread}>
+          <TabScrollView ref={scrollViewRef} style={styles.thread} contentContainerStyle={styles.messageList}
+            bottomSpacing={composerHeight + spacing.sm} keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => isShowingResults ? scrollViewRef.current?.scrollTo({ y: 0, animated: false })
+              : scrollViewRef.current?.scrollToEnd({ animated: false })}>
+            {isShowingResults ? <MessageSearchResults query={searchQuery} results={searchResults} onClearQuery={() => setSearchQuery("")} />
+              : messages.length === 0 ? <Text style={styles.empty}>No messages yet.</Text> : <>
+                {messages.map((item, index) => {
+                  const previous = messages[index - 1];
+                  const showTimestamp = !previous || Date.parse(item.createdAt) - Date.parse(previous.createdAt) > 30 * 60 * 1000;
+                  const own = item.senderType === "client";
+                  return <View key={item.id}>
+                    {index === firstUnreadIndex && <NewMessagesDivider />}
+                    {showTimestamp && <MessageTimestamp createdAt={item.createdAt} />}
+                    <MessageBubble sender={own ? "You" : item.sender} message={item.message} isOwnMessage={own}
+                      time={new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} />
+                  </View>;
+                })}
+                {mockCoachTyping && <TypingIndicator sender="Coach Keys" isOwnMessage={false} />}
+              </>}
+          </TabScrollView>
+          <View pointerEvents="box-none" style={[styles.composerContainer, { bottom: barHeight }]}
+            onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
+            <MessageComposer message={message} onChangeMessage={setMessage} onSend={sendMessage} />
+          </View>
         </View>
       </KeyboardAvoidingView>
     </ThemedBackground>
@@ -177,11 +131,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   messageList: {
-    paddingBottom: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
   },
   composerContainer: {
-    flexShrink: 0, padding: spacing.sm,
+    position: "absolute", left: 0, right: 0, padding: spacing.sm,
   },
 });

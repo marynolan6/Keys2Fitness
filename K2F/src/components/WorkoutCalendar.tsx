@@ -7,6 +7,7 @@ import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore"
 import { ActionButton } from "@/components/ActionButton";
 import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { DayNavigator } from "@/components/DayNavigator";
 import { WorkoutDateField } from "@/components/WorkoutDateField";
@@ -44,12 +45,11 @@ function CalendarPage({ coach, onBack, backLabel = "Back from workout calendar",
   coach: boolean; onBack: () => void; backLabel?: string;
 }>) {
   const insets = useSafeAreaInsets();
-  return <ThemedBackground><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content,
-    { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
+  return <ThemedBackground><TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
     <SectionMasthead coach={coach} onBack={onBack} backLabel={backLabel} />
     <PageTitle>Workout calendar</PageTitle>
     {children}
-  </ScrollView></ThemedBackground>;
+  </TabScrollView></ThemedBackground>;
 }
 
 function Agenda({ coach, scope, data, names, onBack }: { coach: boolean; scope?: string; data: WorkoutLibraryData; names: ReadonlyMap<string, string>; onBack: () => void }) {

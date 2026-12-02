@@ -20,7 +20,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -31,6 +30,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { auth, db } from "@/lib/firebase";
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutHistorySection } from "@/components/WorkoutHistorySection";
 import { WeightProgressChart } from "@/components/WeightProgressChart";
@@ -53,7 +53,6 @@ import {
 import { CheckInForm } from "@/components/CheckInForm";
 
 const MAX_HISTORY = 5;
-const TAB_BAR_CLEARANCE = 96;
 
 type Goal = {
   title: string;
@@ -93,11 +92,11 @@ export default function Progress() {
   return (
     <ThemedBackground>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScrollView
+        <TabScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.content,
-            { paddingTop: Math.max(insets.top + spacing.sm, spacing.xl), paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+            { paddingTop: Math.max(insets.top + spacing.sm, spacing.xl) },
           ]}
         >
           <K2FBrand />
@@ -111,7 +110,7 @@ export default function Progress() {
               <Text style={styles.muted}>Sign in to see your saved goal and weight history.</Text>
             </View>
           ) : <AccountProgress key={userId} userId={userId} />}
-        </ScrollView>
+        </TabScrollView>
       </KeyboardAvoidingView>
     </ThemedBackground>
   );

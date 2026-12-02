@@ -3,7 +3,6 @@ import { useState } from "react";
 import {
   Alert,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -18,6 +17,7 @@ import { signOut } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
@@ -71,8 +71,7 @@ export default function CoachProfile() {
 
   return (
     <ThemedBackground>
-      <ScrollView style={styles.screen} contentContainerStyle={[styles.screenContent,
-        { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
+      <TabScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.content}>
           <K2FBrand coach />
 
@@ -158,7 +157,7 @@ export default function CoachProfile() {
             </Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </TabScrollView>
     </ThemedBackground>
   );
 }
@@ -213,7 +212,7 @@ const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  screenContent: { padding: spacing.lg, paddingBottom: spacing.xl },
+  screenContent: { padding: spacing.lg },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
   title: { flex: 1, ...textStyles.page },

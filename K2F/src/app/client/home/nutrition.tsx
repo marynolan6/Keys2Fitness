@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { TabScrollView } from "@/components/TabScrollView";
 import { useCoachClientsState } from "@/clients/clientStore";
 import { DemoWorkoutClientPicker } from "@/components/DemoWorkoutClientPicker";
 import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
@@ -22,7 +23,7 @@ export default function NutritionScreen() {
   const nutrition = useClientNutrition(clientId);
   return <ThemedBackground>
     <Stack.Screen options={{ headerShown: false }} />
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]} keyboardShouldPersistTaps="handled">
+    <TabScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]} keyboardShouldPersistTaps="handled">
       <SectionMasthead backLabel="Back from nutrition" onBack={() => router.canGoBack() ? router.back() : router.replace("/client/home")} />
       <PageTitle>Nutrition</PageTitle>
       {library.status === "loading" ? <Text style={styles.body}>Loading demo client…</Text>
@@ -38,12 +39,12 @@ export default function NutritionScreen() {
             </View>}
           <DemoWorkoutClientPicker context="nutrition" />
         </>}
-    </ScrollView>
+    </TabScrollView>
   </ThemedBackground>;
 }
 
 const styles = StyleSheet.create({
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
+  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.md, gap: spacing.sm },
   context: { ...textStyles.meta, marginBottom: spacing.sm },
   body: textStyles.body,
 });

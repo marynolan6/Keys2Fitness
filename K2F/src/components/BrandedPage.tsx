@@ -1,8 +1,9 @@
 import type { PropsWithChildren } from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { layout, spacing } from "@/theme";
 
 export function BrandedPage({ title, coach = false, underNativeHeader = false, children }: PropsWithChildren<{
@@ -10,11 +11,11 @@ export function BrandedPage({ title, coach = false, underNativeHeader = false, c
 }>) {
   const insets = useSafeAreaInsets();
   return <ThemedBackground>
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: (underNativeHeader ? 0 : insets.top) + spacing.md }]}>
+    <TabScrollView contentContainerStyle={[styles.content, { paddingTop: (underNativeHeader ? 0 : insets.top) + spacing.md }]}>
       <K2FBrand coach={coach} />
       <PageTitle>{title}</PageTitle>
       {children}
-    </ScrollView>
+    </TabScrollView>
   </ThemedBackground>;
 }
 

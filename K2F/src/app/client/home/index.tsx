@@ -1,6 +1,7 @@
 import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { TabScrollView } from "@/components/TabScrollView";
 
 import { CurrentGoalCard } from "@/components/CurrentGoalCard";
 import { ActionButton } from "@/components/ActionButton";
@@ -90,7 +91,7 @@ export default function ClientHome() {
   });
   return (
     <ThemedBackground variant="home">
-      <ScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
+      <TabScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.content}>
           <K2FBrand />
           <DashboardGreeting name={greetingName} />
@@ -122,7 +123,7 @@ export default function ClientHome() {
           ]} />
           <DemoWorkoutClientPicker />
         </View>
-      </ScrollView>
+      </TabScrollView>
     </ThemedBackground>
   );
 }
@@ -135,7 +136,6 @@ const styles = StyleSheet.create({
   },
   screenContent: {
     padding: spacing.lg,
-    paddingBottom: spacing.xl,
   },
   content: {
     gap: spacing.md,
