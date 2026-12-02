@@ -16,7 +16,7 @@ export function NutritionDialog({ title, children, onClose, onBack = onClose, cl
       <View accessibilityViewIsModal style={styles.modal}>
         <Text accessibilityRole="header" style={[styles.heading, { flexShrink: 0 }]}>{title}</Text>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.field}>{children}</ScrollView>
-        {message && <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text>}
+        {!!message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
         <View style={styles.actions}>
           {primary && <BuilderButton {...primary} style={{ flexGrow: 2 }} />}
           <BuilderButton label={closeLabel} secondary onPress={onClose} style={{ flexGrow: 1 }} />

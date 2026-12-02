@@ -17,12 +17,12 @@ For the combined template/assigned-workout library and current acceptance checks
 K2F-37 covers exercise selection, reordering and persistence:
 
 1. **K2F-202:** In **Workout Library**, choose **Create workout** or edit an existing plan. Under **Exercise order**, choose **Add exercise**. Search the catalog or enter a custom name. Each selection appears at the end of the numbered list.
-2. **K2F-203:** Tap **Up** or **Down** beside an exercise. Its number and prescription card update immediately. The first row cannot move up; the last cannot move down. Repeated names are separate rows, each with its own prescription, notes and alternative.
-3. **K2F-204:** Save the template or assignment, then reopen it. Details and the editor use the same saved sequence. **Cancel edit** discards draft moves. Editing an assigned copy changes only that copy. Existing attempts keep their recorded sets and order.
+2. **K2F-203:** Touch and hold anywhere on an exercise row, then drag it to its new position. The numbered rows make space as you move. Release to update the draft, or swipe without holding to scroll. For a long list, hold near the top or bottom of the visible list to scroll while dragging. A focused row also accepts the up and down arrow keys and the screen reader's position adjustment actions. Repeated names are separate rows, each with its own prescription, notes and alternative.
+3. **K2F-204:** Save the template or assignment, then reopen it. Details and the editor use the same saved sequence. After a move, **Cancel edit** offers **Keep Editing** or **Discard Changes**. Moving every row back to its starting position clears the warning if nothing else changed. Editing an assigned copy changes only that copy. Existing attempts keep their recorded sets and order.
 
 [Exercise order on Android](images/workout-exercise-order.png)
 
-`npm run test:workouts` covers bounds, duplicate names, remove/re-add, locked saves, retry after a failed write, and order after a restart. On Android, a coach selected Bench Press, Back Squat and Shoulder Press and saved them in a different order. The same template reopened in that order at 390 dp, 320 dp with 1.5× text and 800 dp. On web, a three-exercise plan included a custom exercise. Its template details, prescriptions, and two client copies retained the order after reload. Moving a row in one client's copy left the other copy intact.
+`npm run test:workouts` covers multi-position moves, wrapped rows, duplicate names, remove/re-add, locked saves, failed writes and order after a restart. Android checks at 390 dp, 320 dp with 1.5× text and 800 dp covered a quick swipe, a canceled drag and moves in both directions. At 390 dp the saved template reopened in the new order; canceling a later edit kept that saved order. Mobile Chromium checks included touch and mouse drags, keyboard moves, and edge scrolling in an 18-row workout.
 
 ## Client display and scope
 

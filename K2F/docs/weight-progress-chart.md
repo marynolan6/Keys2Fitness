@@ -14,6 +14,8 @@ Open **Client → Progress → Weight over time**. Spencer's sample weight and m
 
 On Progress, **Your goals** shows the selected demo client's goal count and first goal, the same one shown on Home. **View goals** opens a separate screen with progress bars, deadlines, Edit and Delete. **Add goal** opens the form directly. Enter a target date of today or later. Back returns to Progress with the updated count. Demo goals reset on app reload.
 
+If a goal has unsaved edits, Back and Cancel offer [Keep Editing or Discard Changes](images/unsaved-changes.png). Saving closes the form. In Profile, the weight tile shows the latest actual check-in. When two weigh-ins share a date, the last one added is the latest in the tile, history, and chart.
+
 - **Weight, Waist, Hips, Arm:** Enter pounds for weight or inches for a measurement. Progress uses the latest check-in with that reading. The chart marks the first weight goal with a current or future deadline. Lift targets never appear on the weight chart.
 - **Lift PR:** Choose one of the nine sample weighted exercises and enter a target in pounds above the client's current best. The starting point is the heaviest confirmed set with at least one rep for that lift in the client's saved workouts. Confirmed sets from a workout ended early count. If the client performed an alternative, it counts toward the alternative. A later, lighter set does not lower the PR. With no recorded sets, the goal waits for the first one. If history fails to load, retry it before saving a PR goal.
 - **Signed-in account:** **Manage account weight target** opens the existing Firestore target inside **Your goals**. **Weight history** still lists the signed-in user's check-ins. Switching the demo client does not switch either account record.

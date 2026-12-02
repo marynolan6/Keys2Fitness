@@ -1,16 +1,21 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { KeyboardAvoidingView, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useCoachClientsState } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { BrandedPage } from "@/components/BrandedPage";
 import { BackButton } from "@/components/BackButton";
+import { ExerciseOrderList } from "@/components/ExerciseOrderList";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutAssignmentConfirmation } from "@/components/WorkoutAssignmentConfirmation";
 import { WorkoutDateField } from "@/components/WorkoutDateField";
 import { BuilderButton, BuilderField, ClientAssignmentPicker, ExercisePicker, PrescriptionStepper, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { useWorkoutEditor } from "@/hooks/useWorkoutEditor";
+import { UnsavedLabel, useDraftChanged, useUnsavedChanges } from "@/forms/UnsavedChanges";
+import { workoutEditFields } from "@/workouts/workoutEditorReducer";
 import { isCompactLayout, layout } from "@/theme";
 import { assignmentForDisplay } from "@/workouts/workoutAssignmentLookup";
 import type { ClientWorkoutAssignment, WorkoutTemplate } from "@/workouts/workoutLibraryModel";
@@ -49,11 +54,18 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
       params: { saved: String(Date.now()), clientId: result.assignments[0]?.clientId ?? initialClientId ?? "" } }) });
   const { draft, selectedClients, reusable, picker, errors, feedback, saving: savingNow, editExercise, setSelectedClients } = editor;
   const saving = savingNow || editor.reviewClients !== null;
+  const dirty = useDraftChanged(workoutEditFields(editor.state)) && editor.state.workflow.status !== "saved";
+  const guard = useUnsavedChanges(dirty, editor.discard, editor.state.workflow.status === "saving");
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const [dragging, setDragging] = useState(false);
 
-  return <ThemedBackground><KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-    <TabScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+  return <ThemedBackground><GestureHandlerRootView style={styles.screen}><KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <TabScrollView ref={scroll} scrollEnabled={!dragging} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+      style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <K2FBrand coach />
       <PageTitle style={styles.title}>{assignment ? "Edit assignment" : template ? "Edit Workout" : "Build Workout"}</PageTitle>
+      {dirty && <UnsavedLabel />}
       <Text style={styles.muted}>{assignment ? `${assignment.workout.title} for ${clients.find((client) => client.id === assignment.clientId)?.name ?? "this client"}. Exercise changes apply the next time the client starts this workout.` : "Build a reusable plan or assign a fresh copy to selected demo clients. All weights are in pounds."}</Text>
       <BuilderField label="Workout name" value={draft.title} disabled={saving} error={errors.title}
         onChange={(title) => editor.editField("title", title)} />
@@ -70,17 +82,9 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
         <Text accessibilityRole="header" style={styles.heading}>Exercise order</Text>
         {errors.exercises && <Text accessibilityRole="alert" style={styles.error}>{errors.exercises}</Text>}
         {!draft.exercises.length && <Text style={styles.muted}>Add an exercise from the catalog or use a custom name.</Text>}
-        {draft.exercises.map(({ id, name }, index) => {
-          const position = `position ${index + 1} of ${draft.exercises.length}`;
-          const label = name.trim() || "Unnamed exercise";
-          return <View key={id} style={compact ? styles.field : styles.row}>
-            <Text accessibilityLiveRegion="polite" style={[styles.label, !compact && styles.flex]}>{index + 1}. {label}</Text>
-            <View style={styles.actions}>
-              <BuilderButton label="Up" secondary accessibilityLabel={`Move ${label} up, ${position}`} disabled={saving || index === 0} onPress={() => editor.moveExercise(id, -1)} />
-              <BuilderButton label="Down" secondary accessibilityLabel={`Move ${label} down, ${position}`} disabled={saving || index === draft.exercises.length - 1} onPress={() => editor.moveExercise(id, 1)} />
-            </View>
-          </View>;
-        })}
+        {draft.exercises.length > 1 && <Text style={styles.muted}>Touch and hold an exercise, then drag it into place.</Text>}
+        {draft.exercises.length > 0 && <ExerciseOrderList exercises={draft.exercises} disabled={saving} onMove={editor.moveExercise}
+          scroll={scroll} scrollY={scrollY} onDragChange={setDragging} />}
         <BuilderButton label="Add exercise" secondary disabled={saving} onPress={() => editor.openPicker({ kind: "add" })} />
       </View>
       {draft.exercises.map((exercise) => <View key={exercise.id} style={styles.card}>
@@ -102,10 +106,10 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
           onChange={(instructions) => editExercise(exercise.id, { instructions })} />
         <BuilderField label={assignment ? "Client recommendation" : "Default coach recommendation (copied to new assignments)"} accessibilityLabel={`Coach notes for ${exercise.name}`} value={exercise.coachNotes} multiline disabled={saving}
           onChange={(coachNotes) => editExercise(exercise.id, { coachNotes })} />
-        {exercise.alternative && <Text style={styles.muted}>Alternative: {exercise.alternative}</Text>}
+        {!!exercise.alternative && <Text style={styles.muted}>Alternative: {exercise.alternative}</Text>}
         <View style={[styles.actions, compact && styles.stacked]}>
           <BuilderButton label={exercise.alternative ? "Change alternative" : "Add alternative"} accessibilityLabel={`Choose alternative for ${exercise.name}`} secondary disabled={saving} onPress={() => editor.openPicker({ kind: "alternative", id: exercise.id })} />
-          {exercise.alternative && <BuilderButton label="Remove alternative" accessibilityLabel={`Remove alternative for ${exercise.name}`} secondary disabled={saving}
+          {!!exercise.alternative && <BuilderButton label="Remove alternative" accessibilityLabel={`Remove alternative for ${exercise.name}`} secondary disabled={saving}
             onPress={() => editExercise(exercise.id, { alternative: undefined })} />}
           <BuilderButton label="Remove exercise" accessibilityLabel={`Remove ${exercise.name}`} secondary disabled={saving}
             onPress={() => editor.removeExercise(exercise.id)} />
@@ -120,17 +124,18 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
         <Text style={styles.heading}>Assign to clients</Text>
         <ClientAssignmentPicker clients={clients} loadStatus={loadStatus} selected={selectedClients} onChange={setSelectedClients} disabled={saving} />
       </View>}
-      {feedback && <Text accessibilityRole="alert" style={styles.error}>{feedback}</Text>}
+      {!!feedback && <Text accessibilityRole="alert" style={styles.error}>{feedback}</Text>}
       {!assignment && !reusable && !selectedClients.length && <Text style={styles.muted}>Select clients to assign without saving a reusable template.</Text>}
-      <BuilderButton label={saving ? "Saving…" : assignment ? "Save assignment" : selectedClients.length ? `Assign workout · ${selectedClients.length} selected` : "Save template"}
+      <BuilderButton label={savingNow ? "Saving…" : assignment ? "Save assignment" : selectedClients.length ? `Assign workout · ${selectedClients.length} selected` : "Save template"}
         disabled={saving || (!assignment && !reusable && !selectedClients.length) || ((assignment !== undefined || selectedClients.length > 0) && loadStatus !== "ready")}
         onPress={() => editor.requestSave(clients)} />
       <BuilderButton label="Cancel edit" secondary disabled={saving} onPress={onClose} />
     </TabScrollView>
-    {picker && <ExercisePicker title={picker.kind === "add" ? "Add exercise" : "Choose alternative exercise"}
+     {guard.confirmation}
+     {picker && !guard.confirmation && <ExercisePicker title={picker.kind === "add" ? "Add exercise" : "Choose alternative exercise"}
       onClose={editor.closePicker} onSelect={editor.selectExercise} />}
-    {editor.reviewClients && editor.state.workflow.status !== "saved" && <WorkoutAssignmentConfirmation title={draft.title.trim()}
+     {editor.reviewClients && !guard.confirmation && editor.state.workflow.status !== "saved" && <WorkoutAssignmentConfirmation title={draft.title.trim()}
       summary={`${draft.exercises.length} ${draft.exercises.length === 1 ? "exercise" : "exercises"}${draft.durationMinutes ? ` · ${draft.durationMinutes} min` : ""}${reusable ? " · Also saves a reusable template" : ""}`}
       clients={editor.reviewClients} saving={savingNow} error={feedback} onConfirm={editor.confirmSave} onCancel={editor.cancelSave} />}
-  </KeyboardAvoidingView></ThemedBackground>;
+  </KeyboardAvoidingView></GestureHandlerRootView></ThemedBackground>;
 }

@@ -4,6 +4,7 @@
 // K2F-153: open the selected client's profile
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -11,7 +12,10 @@ import {
   View,
 } from "react-native";
 
-import { demoClients } from "@/clients/mockClients";
+import { searchClientsByName } from "@/clients/mockClients";
+import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
+import { ActionButton } from "@/components/ActionButton";
+import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { ThemedBackground } from "@/components/ThemedBackground";
@@ -22,36 +26,44 @@ import { colors, layout, radii, spacing, textStyles, typography } from "@/theme"
 
 export default function Client_List() {
   const insets = useSafeAreaInsets();
-  const clientCount = demoClients.length;
+  const { clients, loadStatus } = useCoachClientsState();
+  const [query, setQuery] = useState("");
+  const matches = searchClientsByName(clients, query);
   const { pending: pendingVideos } = useVideoReviewQueue();
 
   return (
     <ThemedBackground>
-      <TabScrollView
+      <TabScrollView keyboardShouldPersistTaps="handled"
         style={styles.screen}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
       >
         <K2FBrand coach />
         <PageTitle>My Clients</PageTitle>
 
-        {/* Number of clients */}
+        {loadStatus !== "ready" ? <View style={styles.emptyCard}>
+          {loadStatus === "loading" ? <Text style={textStyles.meta}>Loading clients…</Text> : <>
+            <Text accessibilityRole="alert" style={textStyles.body}>The client list could not be loaded.</Text>
+            <ActionButton label="Retry client list" secondary onPress={reloadCoachClients} />
+          </>}
+        </View> : <>
+        {!!clients.length && <ConversationSearchBar query={query} onChangeQuery={setQuery} autoFocus={false}
+          placeholder="Search clients by name" accessibilityLabel="Search clients by name" />}
         <View style={styles.metaRow}>
-          <Text style={styles.count}>
-            {clientCount} {clientCount === 1 ? "client" : "clients"}
+          <Text style={styles.count} accessibilityLiveRegion="polite">
+            {matches.length} {matches.length === 1 ? "client" : "clients"}
           </Text>
           <Text style={styles.demoLabel}>Demo data</Text>
         </View>
 
-        {clientCount === 0 ? (
-          // Shown when there are no clients
+        {matches.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>No clients yet</Text>
+            <Text style={styles.emptyTitle}>{clients.length ? "No matching clients" : "No clients yet"}</Text>
             <Text style={styles.emptyText}>
-              Clients assigned to you will appear here.
+              {clients.length ? "Try another name or clear the search." : "Clients assigned to you will appear here."}
             </Text>
           </View>
         ) : (
-          <View style={styles.roster}>{demoClients.map((client) => {
+          <View style={styles.roster}>{matches.map((client) => {
             const waiting = pendingVideos.filter(
               (video) => video.clientId === client.id,
             ).length;
@@ -83,7 +95,7 @@ export default function Client_List() {
               </Pressable>
             );
           })}</View>
-        )}
+        )}</>}
       </TabScrollView>
     </ThemedBackground>
   );

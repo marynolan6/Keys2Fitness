@@ -35,9 +35,9 @@ export function GoalProgressBar({
     <View>
       <View
         style={styles.barArea}
-        accessibilityRole="progressbar"
+        accessible accessibilityRole="progressbar"
         accessibilityLabel={`Goal progress: ${current} now, target ${target}`}
-        accessibilityValue={{ min: 0, max: 100, now: percent, text: `${percent}% of goal reached` }}
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}% of goal reached`}
       >
         <View style={styles.track}>
           <View

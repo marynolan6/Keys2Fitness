@@ -5,9 +5,10 @@ import { BuilderButton, BuilderField, builderStyles as styles } from "@/componen
 import { catalogPortion, portionLabel, type CatalogFood } from "@/nutrition/foodCatalog";
 import { nutritionLine, type FoodValues } from "@/utils/nutrition";
 import { NutritionDialog } from "./NutritionDialog";
+import { UnsavedLabel, useUnsavedChanges } from "@/forms/UnsavedChanges";
 
-export function PortionEditor({ food, portion, context, onBack, onClose, onSave, children, deleteReview }: {
-  food: CatalogFood; portion: NonNullable<FoodValues["catalogPortion"]>; context: string; children: ReactNode; deleteReview?: ReactNode;
+export function PortionEditor({ food, portion, context, mealChanged, onBack, onClose, onSave, children, deleteReview, writeError }: {
+  food: CatalogFood; portion: NonNullable<FoodValues["catalogPortion"]>; context: string; mealChanged: boolean; children: ReactNode; deleteReview?: ReactNode; writeError: string;
   onBack?: () => void; onClose: () => void; onSave: (values: FoodValues) => void;
 }) {
   const [unit, setUnit] = useState(portion.unit);
@@ -15,11 +16,15 @@ export function PortionEditor({ food, portion, context, onBack, onClose, onSave,
   const result = catalogPortion(food, quantity, unit);
   const selectedMeasure = food.measures.find((m) => m.unit === unit);
   const reference = food.measures[0];
-  if (deleteReview) return <>{deleteReview}</>;
-  return <NutritionDialog title={onBack ? "Choose portion" : "Edit portion"} closeLabel="Cancel" onClose={onClose} onBack={onBack}
-    message={"error" in result ? result.error : undefined} primary={{ label: onBack ? "Add to diary" : "Save changes", disabled: "error" in result,
+  const dirty = mealChanged || unit !== portion.unit || quantity !== String(portion.quantity);
+  const guard = useUnsavedChanges(dirty, onClose);
+  if (guard.confirmation || deleteReview) return <>{guard.confirmation || deleteReview}</>;
+  const back = () => guard.leave(onBack ?? onClose);
+  return <NutritionDialog title={onBack ? "Choose portion" : "Edit portion"} closeLabel="Cancel" onClose={() => guard.leave(onClose)} onBack={back}
+    message={"error" in result ? result.error : writeError} primary={{ label: onBack ? "Add to diary" : "Save changes", disabled: "error" in result,
       onPress: () => { if ("values" in result) onSave(result.values); } }}>
-    {onBack && <BackButton accessibilityLabel="Back to food picker" onPress={onBack} />}
+    {dirty && <UnsavedLabel />}
+    {onBack && <BackButton accessibilityLabel="Back to food picker" onPress={back} />}
     <Text style={styles.muted}>{context}</Text>
     <Text accessibilityRole="header" style={styles.heading}>{food.name}</Text>
     <Text style={styles.muted}>Sample values · Per {portionLabel(reference.amount, reference.unit)}: {nutritionLine(food.reference)}</Text>

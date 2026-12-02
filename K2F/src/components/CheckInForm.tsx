@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActionButton } from "@/components/ActionButton";
 
 import {
   CHECK_IN_MEASUREMENTS,
@@ -41,33 +42,27 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saveError,
   return (
     <View style={styles.form}>
       <View style={[styles.row, compact && styles.stacked]}>
-        <Field compact={compact} label="Date" hint="YYYY-MM-DD" value={draft.date} error={errors.date} onChangeText={update("date")}
+        <Field compact={compact} disabled={saving} label="Date" hint="YYYY-MM-DD" value={draft.date} error={errors.date} onChangeText={update("date")}
           keyboardType="numbers-and-punctuation" />
-        <Field compact={compact} label="Weight (lb)" value={draft.weight} error={errors.weight} onChangeText={update("weight")}
+        <Field compact={compact} disabled={saving} label="Weight (lb)" value={draft.weight} error={errors.weight} onChangeText={update("weight")}
           placeholder="e.g. 165.5" keyboardType="decimal-pad" autoFocus={!isEditing} />
       </View>
 
       <Text style={styles.sectionLabel}>Body measurements (optional, inches)</Text>
       <View style={[styles.row, compact && styles.stacked]}>
         {CHECK_IN_MEASUREMENTS.map(({ key, label }) => (
-          <Field key={key} compact={compact} label={label} value={draft[key]} error={errors[key]} onChangeText={update(key)}
+          <Field key={key} compact={compact} disabled={saving} label={label} value={draft[key]} error={errors[key]} onChangeText={update(key)}
             placeholder="—" keyboardType="decimal-pad" />
         ))}
       </View>
 
       {Object.keys(errors).length > 0 ? (
-        <Text style={styles.summary} accessibilityRole="alert">Nothing was saved. Fix the fields marked in red.</Text>
+        <Text style={styles.summary} accessibilityRole="alert">Check the fields with an error before saving.</Text>
       ) : null}
       {saveError ? <Text style={styles.error} accessibilityLiveRegion="polite">{saveError}</Text> : null}
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" disabled={saving} accessibilityState={{ disabled: saving }} onPress={onCancel}
-          style={({ pressed }) => [styles.button, styles.cancel, pressed && styles.pressed]}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving}
-          onPress={submit} style={({ pressed }) => [styles.button, styles.save, pressed && styles.pressed]}>
-          <Text style={styles.saveText}>{saving ? "Saving…" : isEditing ? "Update check-in" : "Save check-in"}</Text>
-        </Pressable>
+        <ActionButton label="Cancel" secondary disabled={saving} style={styles.button} onPress={onCancel} />
+        <ActionButton label={saving ? "Saving…" : isEditing ? "Update check-in" : "Save check-in"} disabled={saving} style={styles.button} onPress={submit} />
       </View>
     </View>
   );
@@ -76,6 +71,7 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saveError,
 type FieldProps = {
   // Stacked fields size to their content; side-by-side fields share the row equally.
   compact: boolean;
+  disabled: boolean;
   label: string;
   hint?: string;
   value: string;
@@ -86,13 +82,13 @@ type FieldProps = {
   onChangeText: (text: string) => void;
 };
 
-function Field({ compact, label, hint, value, error, placeholder, keyboardType, autoFocus, onChangeText }: FieldProps) {
+function Field({ compact, disabled, label, hint, value, error, placeholder, keyboardType, autoFocus, onChangeText }: FieldProps) {
   return (
     <View style={compact ? null : styles.rowField}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={hint ? `${label}, ${hint}` : label}
-        accessibilityHint={error}
+        editable={!disabled} aria-invalid={!!error} accessibilityHint={error}
         autoFocus={autoFocus}
         keyboardType={keyboardType}
         onChangeText={onChangeText}
@@ -167,33 +163,5 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: spacing.sm,
   },
-  button: {
-    alignItems: "center",
-    borderRadius: radii.button,
-    flexGrow: 1,
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-  },
-  cancel: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-  },
-  cancelText: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-  save: {
-    backgroundColor: colors.primaryDark,
-  },
-  saveText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.8,
-  },
+  button: { flexGrow: 1 },
 });

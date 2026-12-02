@@ -18,13 +18,16 @@ test("sortCheckInsNewestFirst puts newest dates first", () => {
   assert.deepEqual(input.map((c) => c.id), ["a", "c", "b"]);
 });
 
-test("sortCheckInsNewestFirst breaks ties by id", () => {
-  const input = [
+test("the last weigh-in added on a date is the latest, regardless of its ID", () => {
+  const input = Object.freeze([
     checkIn("b", "2026-10-03", 70),
-    checkIn("a", "2026-10-03", 71),
-  ];
-  const sorted = sortCheckInsNewestFirst(input);
-  assert.deepEqual(sorted.map((c) => c.id), ["b", "a"]);
+    checkIn("c", "2026-10-03", 71),
+    checkIn("a", "2026-10-03", 72),
+  ]);
+  const rows = buildCheckInRows(input);
+  assert.deepEqual(rows.map((row) => row.checkIn.id), ["a", "c", "b"]);
+  assert.equal(rows[0].isLatest, true);
+  assert.equal(rows[0].weightChange, 1);
 });
 
 test("buildCheckInRows marks latest and first, computes weight change", () => {

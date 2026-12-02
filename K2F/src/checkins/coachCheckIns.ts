@@ -7,3 +7,7 @@ export const coachCheckIns = [
   { id: "3", clientId: "1", clientName: "Spencer", date: "October 20, 2026", weight: 177,
     workoutsCompleted: 3, workoutsScheduled: 4, notes: "Working on staying consistent." },
 ];
+
+export function getCoachClientCheckIns(clientId: string) {
+  return coachCheckIns.filter((entry) => entry.clientId === clientId);
+}

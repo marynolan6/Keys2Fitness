@@ -15,7 +15,7 @@ On Android, both date buttons measured 50 × 50 dp at 320 dp with 1.5× text, 39
 
 ## Back buttons
 
-Use [`BackButton`](../src/components/BackButton.tsx) for app-drawn return navigation in either role. It displays a platform chevron and the word **Back** in a compact, outlined secondary button. It inherits `ActionButton`'s pressed and keyboard-focus states, scalable label, and minimum 48 × 48 dp target. On branded detail pages, `SectionMasthead` puts the brand on its own line and Back on the leading edge below it, above the page title. Do not tuck Back into the wordmark, underline it, or use a typed arrow.
+Use the same compact [`BackButton`](../src/components/BackButton.tsx) on client and coach screens and detail sheets. Its outline fits the platform chevron and visible **Back** label with 8 dp of padding on each side. The label scales, the touch target stays at least 48 × 48 dp, and `ActionButton` supplies press feedback and keyboard focus. On branded detail pages, `SectionMasthead` places Back on the leading edge below the brand and above the title. In Messaging, keep Back at the leading edge of the fixed header so scrolling, search and typing never move it offscreen.
 
 ```tsx
 <SectionMasthead coach backLabel="Back from video review" onBack={goBack} />
@@ -23,9 +23,11 @@ Use [`BackButton`](../src/components/BackButton.tsx) for app-drawn return naviga
 <BackButton accessibilityLabel="Back to workout history" onPress={closeDetail} />
 ```
 
-The caller owns navigation. Return to the actual entry screen, preserve the selected client, and provide a sensible destination for a direct link with no history. A sheet's Back action dismisses the detail. Keep native stack navigation where available. Close, Cancel, date steppers and **Back to Today** are distinct actions. Verify a normal entry and a direct entry, plus the full button and wordmark at 320 dp with 1.5× text.
+The caller owns navigation. Return to the entry screen with the same client or list filter. With no history, the Messages tabs return to their role’s Home; a coach thread returns to its named source or the inbox. A sheet's Back action dismisses the detail. Keep native stack Back in minimal display mode where available. Close, Cancel, date steppers and **Back to Today** are distinct actions. Verify a normal entry and a direct entry, plus the full button and wordmark at 320 dp with 1.5× text.
 
-![Android video review showing Back on its own line below the coach brand](images/video-review-back.png)
+[Client chat](images/client-messages.png) · [Coach inbox and conversation](images/coach-messages.png) · [Coach video review masthead](images/video-review-back.png)
+
+On Android, the Back button in each Messaging header measured 80 × 48 dp at 390 and 800 dp wide. At 320 dp with 1.5× text it grew to 98 × 48 dp. Its bounds stayed fixed while scrolling and while the keyboard was open.
 
 ## Required screen branding
 
@@ -45,6 +47,8 @@ Every new or modified client and coach tab, section, and detail screen must show
 Run `npm run check:branding` from `K2F/` before handoff. The **Screen branding** GitHub Actions workflow runs the same check on pushes and pull requests. It exports the web screens, discovers the routes, and checks for one shared logo and wordmark, the right role/variant, and one accessible `PageTitle` after the brand. It rejects a section mark smaller than 40 dp or a base wordmark smaller than 18 sp. Messaging is checked for a heading and no brand row. New rendered routes participate without adding a snapshot.
 
 For UI changes, also inspect the affected screens on Android at 320 dp with 1.5× text, about 390 dp, and tablet width. Check safe areas, title wrapping, empty/loading/error states, and navigation back. On coach Home, compare all four cards, open each action, and check the check-in preview. Record what you ran. The export checks initial markup; it cannot detect a clipped native label or a missing brand in a later state.
+
+Review the [current screenshots and refresh rule](images/README.md#when-to-update-screenshots) before handing off a UI change.
 
 Android previews: [Coach dashboard](images/coach-dashboard.png) · [Client dashboard](images/client-home.png) · [Welcome](images/branded-login.png).
 

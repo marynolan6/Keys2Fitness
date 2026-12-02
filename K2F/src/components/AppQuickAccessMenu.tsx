@@ -1,8 +1,9 @@
-import { usePathname, useRouter } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/ActionButton";
+import { useGuardedNavigation } from "@/forms/UnsavedChanges";
 import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
 import { canPreviewWorkout, resolveClientWorkout } from "@/workouts/workoutAssignmentLookup";
 import { workoutLibrary } from "@/workouts/workoutLibraryStore";
@@ -34,12 +35,26 @@ const coachItems = [
   { label: "Account settings", path: "/coach/subscreens/settings", icon: { ios: "gearshape", android: "settings", web: "settings" } },
 ] as const;
 
+async function openWorkout() {
+  try {
+    await workoutLibrary.load();
+    const library = workoutLibrary.getState();
+    if (library.status !== "ready") throw new Error("Workout library unavailable");
+    const clientId = library.data.previewClientId;
+    const active = await loadActiveWorkoutSession((id) => canPreviewWorkout(library.data, id, clientId));
+    const workoutId = active?.workoutId ?? resolveClientWorkout(library.data, clientId)?.id;
+    if (workoutId) router.navigate({ pathname: "/client/home/workout/[workoutId]",
+      params: { workoutId, ...(active ? { resume: String(Date.now()) } : {}) } });
+    else router.navigate("/client/home");
+  } catch { Alert.alert("Workout unavailable", "Your saved workout could not be loaded. Please try again."); }
+}
+
 export function AppQuickAccessMenu({ role, visible, onClose }: {
   role: NavigationRole;
   visible: boolean;
   onClose: () => void;
 }) {
-  const router = useRouter();
+  const leave = useGuardedNavigation();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
@@ -63,21 +78,9 @@ export function AppQuickAccessMenu({ role, visible, onClose }: {
                 <Pressable key={item.label} accessibilityRole="button"
                   accessibilityLabel={item.label}
                   accessibilityState={{ selected }}
-                  onPress={async () => {
-                    if (item.label === "Workout") {
-                      try {
-                        await workoutLibrary.load();
-                        const library = workoutLibrary.getState();
-                        if (library.status !== "ready") throw new Error("Workout library unavailable");
-                        const clientId = library.data.previewClientId;
-                        const active = await loadActiveWorkoutSession((id) => canPreviewWorkout(library.data, id, clientId));
-                        const workoutId = active?.workoutId ?? resolveClientWorkout(library.data, clientId)?.id;
-                        onClose();
-                        if (workoutId) router.navigate({ pathname: "/client/home/workout/[workoutId]",
-                          params: { workoutId, ...(active ? { resume: String(Date.now()) } : {}) } });
-                        else router.navigate("/client/home");
-                      } catch { Alert.alert("Workout unavailable", "Your saved workout could not be loaded. Please try again."); }
-                    } else { onClose(); router.navigate(item.path); }
+                  onPress={() => {
+                    onClose();
+                    if (item.path !== pathname) leave(item.label === "Workout" ? openWorkout : () => router.navigate(item.path));
                   }}
                   style={({ pressed }) => [styles.row, (selected || pressed) && styles.highlight]}>
                   <SymbolView name={item.icon} size={spacing.lg} tintColor={colors.primaryDark} />

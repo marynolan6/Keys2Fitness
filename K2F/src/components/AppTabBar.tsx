@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Rect } from "react-native-svg";
 import { MessageCount } from "@/components/MessageCount";
 import { AppQuickAccessMenu, type NavigationRole } from "@/components/AppQuickAccessMenu";
+import { useGuardedNavigation } from "@/forms/UnsavedChanges";
 import { colors, layout, navigation, radii, spacing, typography } from "@/theme";
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
@@ -27,6 +28,7 @@ const coachTabIcons = {
 
 export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: TabBarProps & { role: NavigationRole }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const leave = useGuardedNavigation();
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
@@ -50,8 +52,12 @@ export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: 
           <Rect width="100%" height="100%" ry="50%" fill={colors.surface} onStartShouldSetResponder={() => true} />
         </Svg>}
         {routes.map((route, index) => {
-          const selected = route.name === activeTab;
-          const label = descriptors[route.key].options.title ?? route.name;
+            const selected = route.name === activeTab;
+            const label = descriptors[route.key].options.title ?? route.name;
+            const open = () => {
+              const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!event.defaultPrevented) navigateToTab(route.key);
+            };
           return (
             <Fragment key={route.key}>
               {index === 2 && <Pressable accessibilityRole="button" accessibilityLabel="Open quick access menu"
@@ -60,10 +66,7 @@ export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: 
                 <SymbolView name={{ ios: "plus", android: "add", web: "add" }} size={typography.title} tintColor={colors.surface} accessible={false} aria-hidden />
               </Pressable>}
               <Pressable accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected}
-                onPress={() => {
-                  const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-                  if (!event.defaultPrevented) navigateToTab(route.key);
-                }}
+                onPress={() => selected ? open() : leave(open)}
                 onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
                 style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
                 {({ pressed }) => {

@@ -153,7 +153,7 @@ test("saved exercise order survives a restart; reordering one assigned copy leav
   const row = { ...bench, id: "row", name: "Seated Cable Row", sets: "2", weightLb: "100", restSeconds: "60" };
   let editor = { ...createWorkoutEditorState({ availableClientIds: [] }), draft };
   editor = workoutEditorReducer(editor, { type: "exercise-added", exercise: row });
-  editor = workoutEditorReducer(editor, { type: "exercise-moved", id: row.id, offset: -1 });
+  editor = workoutEditorReducer(editor, { type: "exercise-moved", id: row.id, toIndex: 0 });
   const { templateId, assignments: [alex, sibling] } = await plans.saveWorkout({ draft: editor.draft, clientIds: ["2", "1"], reusable: true });
 
   const cold = application(storage);
@@ -163,7 +163,7 @@ test("saved exercise order survives a restart; reordering one assigned copy leav
   const assigned = open({ assignment: await cold.library.findAssignment(alex.id) });
   const [rowCopy, benchCopy] = assigned.draft.exercises;
   assert.deepEqual([rowCopy.name, benchCopy.name, rowCopy.restSeconds], [row.name, bench.name, "60"]);
-  const moved = workoutEditorReducer(assigned, { type: "exercise-moved", id: benchCopy.id, offset: -1 });
+  const moved = workoutEditorReducer(assigned, { type: "exercise-moved", id: benchCopy.id, toIndex: 0 });
 
   const write = storage.setItem;
   storage.setItem = async () => { throw new Error("Disk full"); };

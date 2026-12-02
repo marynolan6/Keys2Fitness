@@ -71,7 +71,7 @@ test("equal weights on different dates plot a flat line; same-day readings are r
   assert.ok(flat.highKg > flat.lowKg);
   const same = buildWeightChart([reading(sampleCheckInAsOf, 72, "b"), reading(sampleCheckInAsOf, 71, "a")], "all", sampleCheckInAsOf);
   assert.equal(same.kind, "same-day");
-  assert.deepEqual(same.points.map((p) => [p.id, p.x]), [["a", 0.5], ["b", 0.5]]);
+  assert.deepEqual(same.points.map((p) => [p.id, p.x]), [["b", 0.5], ["a", 0.5]]);
 });
 
 test("calendar filtering covers leap days and stays consistent through daylight-saving changes", () => {

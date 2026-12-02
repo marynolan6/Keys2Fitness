@@ -1,40 +1,40 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
+import { BackButton } from "@/components/BackButton";
 import { PageTitle } from "@/components/K2FBrand";
 import { SearchIcon } from "@/messages/ConversationSearchBar";
-import { colors, layout, spacing, typography } from "@/theme";
+import { colors, isCompactLayout, layout, spacing, textStyles, typography } from "@/theme";
 
-type ConversationHeaderProps = {
-  name: string;
-  imageUrl?: string;
-  // Shows a search button on the right when provided.
-  onSearchPress?: () => void;
-  isSearchActive?: boolean;
-};
-
-export function ConversationHeader({
-  name,
-  imageUrl,
-  onSearchPress,
-  isSearchActive = false,
-}: ConversationHeaderProps) {
-  return (
-      <View style={styles.header}>
-        <ClientAvatar name={name} imageUrl={imageUrl} size={layout.minTouchTarget} />
-        <View style={styles.profileInfo}>
-          <PageTitle style={styles.name}>{name}</PageTitle>
-        </View>
-        {onSearchPress && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Search conversation"
-            accessibilityState={{ expanded: isSearchActive }} onPress={onSearchPress}
-            style={({ pressed }) => [styles.searchButton, isSearchActive && styles.searchButtonActive,
-              pressed && styles.searchButtonPressed]}>
-            <SearchIcon color={isSearchActive ? colors.surface : colors.primaryDark} />
-          </Pressable>
-        )}
+// Outside the scroll view so Back stays above the inbox, search results and newest message.
+export function MessagingHeader({ title, backLabel, onBack, avatar, subtitle, onSearchPress, isSearchActive, children }: {
+  title: string; backLabel: string; onBack: () => void; avatar?: boolean; subtitle?: string;
+  onSearchPress?: () => void; isSearchActive?: boolean; children?: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  return <View style={[styles.headerArea, { paddingTop: insets.top + spacing.sm,
+    paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md }]}>
+    <View style={styles.header}>
+      <BackButton accessibilityLabel={backLabel} onPress={() => { Keyboard.dismiss(); onBack(); }} />
+      {avatar && !isCompactLayout(width, fontScale) && <ClientAvatar name={title} />}
+      <View style={styles.profileInfo}>
+        <PageTitle style={textStyles.section}>{title}</PageTitle>
+        {!!subtitle && <Text style={textStyles.meta}>{subtitle}</Text>}
       </View>
-  );
+      {onSearchPress && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Search conversation"
+          accessibilityState={{ expanded: isSearchActive }} onPress={onSearchPress}
+          style={({ pressed }) => [styles.searchButton, isSearchActive && styles.searchButtonActive,
+            pressed && styles.searchButtonPressed]}>
+          <SearchIcon color={isSearchActive ? colors.surface : colors.primaryDark} />
+        </Pressable>
+      )}
+    </View>
+    {children}
+  </View>;
 }
 
 export function NewMessagesDivider() {
@@ -92,19 +92,15 @@ export function TypingIndicator({
 }
 
 const styles = StyleSheet.create({
+  headerArea: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", gap: spacing.sm, paddingBottom: spacing.sm,
+    backgroundColor: colors.background, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
   header: {
-    paddingBottom: spacing.sm,
     alignItems: "center",
     flexDirection: "row",
     gap: spacing.sm,
   },
   profileInfo: {
     flex: 1,
-  },
-  name: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "700",
   },
   searchButton: {
     alignItems: "center",

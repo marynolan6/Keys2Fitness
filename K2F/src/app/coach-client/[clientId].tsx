@@ -58,8 +58,11 @@ export default function ClientProfile() {
             <Text style={styles.description}>{client.plan}</Text>
           </View>
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Fitness Goals</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Goals and progress</Text>
             <Text style={styles.description}>{client.goal}</Text>
+            <BuilderButton label="Nutrition overview" onPress={() => router.push({ pathname: "/coach-client/[clientId]/nutrition-overview", params: { clientId } })} />
+            <BuilderButton label="Edit nutrition goals" secondary onPress={() => router.push({ pathname: "/coach-client/[clientId]/nutrition-goals", params: { clientId } })} />
+            <BuilderButton label="Review progress" secondary onPress={() => router.push({ pathname: "/coach-client/[clientId]/progress", params: { clientId } })} />
           </View>
           <CoachClientCheckInSummary clientId={clientId} />
           {videos.length > 0 && <View style={styles.card}>
@@ -80,9 +83,6 @@ export default function ClientProfile() {
             })} />
             <BuilderButton label="View Workouts →" secondary onPress={() => router.push({
               pathname: "/coach-client/[clientId]/workouts", params: { clientId },
-            })} />
-            <BuilderButton label="View Progress →" secondary onPress={() => router.push({
-              pathname: "/coach-client/[clientId]/progress", params: { clientId },
             })} />
           </View>
         </>}

@@ -2,7 +2,7 @@
 
 Tested November 29, 2026 on the K2F-42 feature branch with PR #65 (coach notifications) included. The walkthrough used Expo Go, Expo SDK 58, a disposable Android API 37 emulator and local Firebase Auth and Firestore emulators. The two test roles signed in through the normal login form. The demo client picker controls the local workout, history, message and nutrition views; it does not switch Firebase accounts.
 
-The combined branch is `spencer/sprint-5/K2F-42-K2F-293-K2F-295/workout-calendar-and-ui-handoff`. For the later date-based calendar and PR #66 integration, see [K2F-295 verification](workout-calendar.md). The results below describe the earlier handoff pass.
+The combined branch is `spencer/sprint-5/K2F-42-K2F-293-K2F-295/workout-calendar-and-ui-handoff`. For the later date-based calendar and PR #66 integration, see [K2F-295 verification](workout-calendar.md). The K2F-293 results describe that earlier pass. See the [final UI checks](#final-ui-checks) for K2F-294, K2F-133 and Messaging Back.
 
 ## K2F-42 prerequisite
 
@@ -35,7 +35,7 @@ On the client workout list, cancel removal, edit one assignment, then confirm it
 
 - Tested 390 × 844 dp at normal text, 320 × 800 dp at 1.5× text, and 800 × 1100 dp at normal text. On narrow and tablet layouts the role menus opened and dismissed, the selected client's edit/remove actions stayed reachable, cancellation retained the copy, and progress and nutrition controls remained usable.
 - Before the search fix, the coach search field offered two Clear controls and the inner target measured 24 × 24 dp. The shared field now offers one Clear action in that inbox. It measured 63 × 48 dp at large text and 48 × 48 dp on tablet. A search for `qqq` showed no matches; clearing it and tapping a client opened the thread on the first tap with the keyboard up.
-- [Video review Back preview](images/video-review-back.png): the accessible hierarchy exposed one named Back button below the coach wordmark and above the title. It measured 96 × 48 dp at 390 and 800 dp, and 114 × 48 dp at 320 dp with large text. Tested Back from the queue, a cold review link, a missing video link and the profile feedback flow. The secondary label contrast is 6.99:1 at rest and 5.68:1 when pressed. The outline is 3.30:1 against its fill. See the [shared rule for new screens](theme-standards.md#back-buttons).
+- At the K2F-293 milestone, the accessible hierarchy exposed one named Back button below the coach wordmark and above the title. It measured 96 × 48 dp at 390 and 800 dp, and 114 × 48 dp at 320 dp with large text. Tested Back from the queue, a cold review link, a missing video link and the profile feedback flow. The secondary label contrast is 6.99:1 at rest and 5.68:1 when pressed. The outline is 3.30:1 against its fill. See the [current compact Back standard and previews](theme-standards.md#back-buttons).
 - TypeScript and full-project lint passed. All 225 Node tests passed, including 122 workout tests. The Expo web export passed branding, heading and custom Back checks on 28 content screens. UI validation covered named buttons, selected tabs, checked/disabled states, target bounds and readable text. Spoken TalkBack, VoiceOver, physical devices and iOS were not exercised.
 
 ## Repeat with local accounts
@@ -63,3 +63,37 @@ For the layout checks use `adb shell wm density 160`, `adb shell wm size 320x800
 ## Handoff limits
 
 The workout library and history persist on the device. Messages, nutrition plans and video feedback use local demo stores. In the later [goals update](weight-progress-chart.md#your-goals), the selected demo client owns their goals, and Spencer's Profile check-ins supply his sample measurements. Authenticated weight entries remain separate. This pass did not test live Firebase accounts, cross-device delivery, real uploads, media playback quality, calendar scheduling, or push notifications. The notification links exercise the in-app dashboard, not OS delivery.
+
+## Final UI checks
+
+### Leaving an edited form (K2F-294)
+
+Change a field, press Back or Cancel, then choose [**Keep Editing** or **Discard Changes**](images/unsaved-changes.png). Keeping restores the open editor with its values. Discarding follows the requested destination without writing. An unchanged form, including one whose fields were returned to their original values, closes without asking.
+
+| Editor | Paths checked |
+| --- | --- |
+| Client goal | Cancel, Back to Progress, browser Back, another goal, and the Messages tab. A saved goal appeared in the selected client's list and count. |
+| Manual food and catalog portion | Back to the picker or Cancel to the diary. Kept edits included the meal, quantity and unit. Failed saves kept the form open; retry added or updated exactly one food. Deleting had its own confirmation. |
+| Coach nutrition targets and tip | Back and Cancel returned to the selected client's review. Saving retained the selected date, including a blank target alongside an explicit zero. |
+| Coach workout template and assignment | Tested a changed name, reordered exercises, a canceled picker and a canceled recipient review. The tab bar and quick-access menu asked before leaving an edited draft. A failed assignment save preserved the draft; while retrying, Cancel, tab changes and browser Back could not interrupt the write. |
+
+The browser checks used mobile Chromium and disposable demo data. The Android checks used Expo Go at 390 dp, 320 dp with 1.5× text, and 800 dp. At each size, client goal, meal and workout edits survived **Keep Editing**. **Discard Changes**, Android Back, save and reopen reached the expected screen. These checks cover the editors above, not account settings or recovery after force-closing the app.
+
+### Nutrition and progress (K2F-133)
+
+| Reproducible check | Result |
+| --- | --- |
+| Enter `0x10`, then `0` or a decimal in a nutrient field. Add, move or delete a meal entry. | Plain nonnegative decimals pass validation. Changing meals preserves the daily total. The model tests cover favorites, empty days, missing targets and other clients' totals. |
+| Add a 167.5 lb check-in in Profile, edit it to 169 lb, then delete it. | Profile previously kept showing 150.4 lb. The tile and chart now use the new reading and return to the previous one after deletion. Same-day readings use insertion order. |
+| Inspect a goal's progress bar, change chart range, then switch to a client with no readings. | The goal exposes its percentage to the browser accessibility tree. Changing range collapses the readings list. Empty charts and PRs show no invented measurement. A new PR goal also appeared on Home. |
+| Cancel a photo preview, reject a mismatched file, then choose two valid photos in reverse date order. | The comparison put the earlier photo on the left at 320, 390 and 800 CSS px. Back returned to the gallery. Switching to Jordan showed his empty gallery. |
+
+The demo workouts persist on this device. Demo goals, food diaries, media and reviews last for the session. Profile's sample check-ins feed Spencer's chart. The account weight target and weight history use separate Firestore records for the signed-in user; selecting a demo client does not change that account.
+
+### Messaging Back
+
+The [client chat](images/client-messages.png), [coach inbox and coach conversation](images/coach-messages.png) keep one compact Back button above the scroll area. On Android its bounds did not move between old and new messages, with search open, or with the keyboard above the composer. Back from Profile now returns there for both roles. Browser checks covered Home, tabs, quick access, a filtered inbox, client profile, dashboard notification and direct links. Back was available during initial client loading, a failed library read, an empty thread and an unknown-client link.
+
+Run the checks from `K2F/`. The full `npm test` run passed 268 tests. The targeted runs passed 21 nutrition, 51 progress and 139 workout tests. TypeScript and lint passed. `npm run check:branding` checked 33 exported screens, including one Back before the title on each Messaging route.
+
+Review used the native Ponytail, Subtract Before You Add, Thermo-Nuclear Code Quality Review and Unslop skills. The compact button has one style and no size switch. Both roles use Expo Router's tab history rather than tracking the previous screen themselves. This pass did not exercise iOS, physical devices, spoken screen readers or live Firebase accounts.

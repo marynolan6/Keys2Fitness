@@ -23,6 +23,7 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { addCheckIn, deleteCheckIn, updateCheckIn, useCheckIns } from "@/checkins/checkInStore";
+import { sortCheckInsNewestFirst } from "@/checkins/checkIn";
 import { mockClientStats } from "@/profile/mockStats";
 import { ClientStats, hasRecordedProgress } from "@/profile/stats";
 import { centimetersToInches, defaultProfile, EditableProfile, formatHeightImperial, normalizeProfile, validateProfile } from "@/profile/profile";
@@ -122,9 +123,10 @@ export default function Profile() {
   };
 
   const checkIns = useCheckIns();
-  const hasProgress = hasRecordedProgress(mockClientStats) || checkIns.length > 0;
-  const stats = {
+  const [latest] = sortCheckInsNewestFirst(checkIns);
+  const stats: ClientStats = {
     ...mockClientStats,
+    latestWeight: latest ? { date: latest.date, value: latest.weightKg, unit: "kg" } : null,
     heightCm: mockClientStats.heightCm === null ? null : Number(profile.heightInches) * 2.54,
     age: mockClientStats.age === null ? null : Number(profile.age),
   };
@@ -230,18 +232,14 @@ export default function Profile() {
             )}
           </View>
 
-          {hasProgress ? (
-            <>
-              <View style={styles.section}>
-                <ProgressStatsSection stats={stats} />
-              </View>
-              <View style={styles.section}><CheckInHistory checkIns={checkIns} onAdd={addCheckIn} onUpdate={updateCheckIn} onDelete={deleteCheckIn} /></View>
-            </>
+          {hasRecordedProgress(stats) ? (
+            <View style={styles.section}><ProgressStatsSection stats={stats} /></View>
           ) : (
             <View style={styles.section}>
               <ProgressEmptyState profileDetails={describeProfileDetails(stats)} onMessageCoach={() => router.push("/client/messages")} />
             </View>
           )}
+          <View style={styles.section}><CheckInHistory checkIns={checkIns} onAdd={addCheckIn} onUpdate={updateCheckIn} onDelete={deleteCheckIn} /></View>
 
           <Pressable
             accessibilityRole="button"

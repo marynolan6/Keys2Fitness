@@ -11,7 +11,7 @@ import {
 import { useCallback, useRef } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { BackButton } from "@/components/BackButton";
+import { MessagingHeader } from "@/messages/MessageFeatures";
 import { getThreadMessages, markThreadRead, useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 import { MessageComposer } from "@/messages/MessageComposer";
@@ -20,10 +20,8 @@ import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 // K2F-282: Find the selected client's profile using their ID.
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
-import { actionColors, colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { actionColors, colors, layout, radii, spacing, typography } from "@/theme";
 
-import { ClientAvatar } from "@/components/ClientAvatar";
-import { PageTitle } from "@/components/K2FBrand";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function CoachConversation() {
@@ -56,41 +54,19 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={insets.top}
       >
+      <MessagingHeader title={selectedClient?.name ?? "Client unavailable"} avatar={!!selectedClient} subtitle={selectedClient?.goal}
+        backLabel={backLabel} onBack={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
+          pathname: "/coach-client/[clientId]", params: { clientId },
+        } : from === "dashboard" ? "/coach" : "/coach/messages")} />
       <ScrollView
         ref={scrollViewRef}
-        contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
+        contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => {
           const id = orderedMessages.at(-1)?.id;
           if (id !== lastScrolledId.current) { lastScrolledId.current = id; scrollViewRef.current?.scrollToEnd({ animated: true }); }
         }}
       >
-        <BackButton accessibilityLabel={backLabel}
-          onPress={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
-            pathname: "/coach-client/[clientId]", params: { clientId },
-          } : from === "dashboard" ? "/coach" : "/coach/messages")} />
-
-
-        {/* K2F-282: Show the selected client's name and profile.
-            Use mockClients instead of relying on existing messages.
-            This also supports clients without message history.
-        */}
-        <View style={styles.profileHeader}>
-          <ClientAvatar name={selectedClient?.name ?? "Client"} />
-
-          <View style={styles.profileText}>
-            {/* Display the selected client's name. */}
-            <PageTitle style={styles.title}>{selectedClient?.name ?? "Client unavailable"}</PageTitle>
-
-            {/* Display their fitness goal when available. */}
-            {selectedClient?.goal ? (
-              <Text style={styles.clientGoal}>
-                {selectedClient.goal}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-
         {/* K2F-282: Display a message when the client has no
             conversation history yet.
         */}
@@ -215,29 +191,6 @@ const styles = StyleSheet.create({
     fontSize: typography.label,
     fontWeight: "700",
   },
-  profileHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  title: {
-    ...textStyles.page,
-    flex: 1,
-  },
-  
-  // K2F-97: Allows the client name and goal to fit on mobile.
-  profileText: {
-    flex: 1,
-  },
-
-  // Shows the selected client's fitness goal.
-  clientGoal: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    marginTop: spacing.xs,
-  },
-
   // Container displayed when there are no messages.
   emptyConversation: {
     backgroundColor: colors.surface,

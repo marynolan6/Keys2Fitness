@@ -51,7 +51,7 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Accounts and login | Firebase email/password signup and login; a Firestore user role determines the destination dashboard. Persistent native login sessions and centralized authorization still need integration work. |
 | Coach dashboard and client list | Client summaries, activity, profiles, and navigation using clearly labeled demo data. |
 | Workout library | Search reusable templates and assigned workouts by name or exercise. Open an item for its prescription and notes, edit a template, or change a recommendation on a client's copy. |
-| Exercise prescriptions | Add catalog or custom exercises, then move them up or down in the builder. Saving keeps each exercise's sets, reps, weight, rest, instructions and alternative in the chosen order. [Exercise order walkthrough](K2F/docs/workout-builder-testing.md#exercise-order) |
+| Exercise prescriptions | Add catalog or custom exercises. Hold and drag a row to set its place in the workout. Saving keeps its sets, reps, weight, rest, instructions and alternative together. [Exercise order walkthrough](K2F/docs/workout-builder-testing.md#exercise-order) |
 | Workout assignment | Confirm named recipients and an optional date, then edit or remove a client's assigned copy. The source template, other assignments and completed history stay intact. |
 | Workout calendar | Both roles start on the current month with today highlighted and scheduled days marked. Tap a date for the daily list, step between days with the arrows, or use Back to return to that month. Coaches can schedule, move or clear assignment dates. [Calendar walkthrough](K2F/docs/workout-calendar.md) |
 | Client-specific recommendations | Edit an existing assigned exercise's recommendation independently of reusable instructions and prescriptions, scoped to the client, workout, and exercise. |
@@ -64,14 +64,12 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Progress photos | Clients can preview and date JPG/PNG images, browse their newest-first session gallery, and compare two photos side by side. [Progress photo walkthrough](K2F/docs/progress-photos.md) |
 | Check-ins | Demo check-in/history views and coach navigation. |
 | Nutrition | Log a manual or sample food, or repeat a recent or favorite food in a dated meal. The client's in-memory diary shows calorie subtotals for each meal and daily calories, protein, carbs and fat. [Food diary walkthrough](K2F/docs/nutrition-and-workout-progress.md#sprint-5-meal-subtotals-recent-foods-and-favorites-k2f-310) |
-| Coach nutrition review | From a client profile, read the daily meal diary, compare intake with current targets, and edit the client's nutrition tip. The client sees that tip on every diary day. [Review walkthrough](K2F/docs/nutrition-and-workout-progress.md#sprint-5-coach-diary-review-k2f-311) |
+| Coach client review | Search the client list by name, edit the client's daily calorie and macro goals, compare a day's intake with those targets, or review recent check-ins. The [nutrition overview](K2F/docs/coach-client-review.md) links to the [detailed food diary and plan tip](K2F/docs/nutrition-and-workout-progress.md#sprint-5-coach-diary-review-k2f-311). |
 | Media and notifications | Sample exercise-video and form-check views; production media workflows and notifications remain integration work. |
 
 ## App screenshots
 
-[Preview the Sprint 5 client dashboard layout](K2F/docs/images/client-home-layout-preview.png): today's workout and the current goal lead into four shortcuts for messages, nutrition, calendar and history.
-
-These screenshots show the standalone Android demo, version 1.0.5, with sample coaching data. Select an image to enlarge it.
+These screenshots show the Sprint 5 app on Android. The [client and coach tab bars](K2F/docs/images/floating-nav-android.png) float over the content, with the quick-access plus centered inside each oval. Select an image to enlarge it.
 
 <table>
   <tr>
@@ -92,11 +90,11 @@ These screenshots show the standalone Android demo, version 1.0.5, with sample c
   <tr>
     <td><a href="K2F/docs/images/client-workout.png"><img src="K2F/docs/images/client-workout.png" alt="Upper Body Strength ended early at 50%, with each confirmed Bench Press set listed as 8 reps, 135 lb" width="240" /></a></td>
     <td><a href="K2F/docs/images/exercise-details.png"><img src="K2F/docs/images/exercise-details.png" alt="Bench Press details with prescribed sets, reps and weight, lifting instructions, and a labeled sample video" width="240" /></a></td>
-    <td><a href="K2F/docs/images/client-messages.png"><img src="K2F/docs/images/client-messages.png" alt="Client conversation with Coach Keys, a blue outgoing message about increasing weight, and the message composer" width="240" /></a></td>
+    <td><a href="K2F/docs/images/client-messages.png"><img src="K2F/docs/images/client-messages.png" alt="Client chat with Back beside Coach Keys, video messages below, and the message field above the floating tabs" width="240" /></a></td>
   </tr>
 </table>
 
-The [nine-screen overview](K2F/docs/images/mobile-ui-preview-1.0.5.png) also shows Client Home, Nutrition, and Progress. See the [screenshot notes](K2F/docs/images/README.md) for capture details or the [original mockups](K2F/design-references) for the design references.
+The [nine-screen overview](K2F/docs/images/current-ui-overview.png) includes client search, Nutrition, and Progress. The [Client Home preview](K2F/docs/images/client-home-layout-preview.png) shows the same dashboard before and after scrolling to its shortcuts. See the [screenshot index](K2F/docs/images/README.md) for individual screens and capture details.
 
 ## Technology and architecture
 
@@ -291,6 +289,8 @@ npm run check:branding
 `npm test` runs every Node test in `K2F/tests`. For a workout-only run, use `npm run test:workouts`. The Python command checks fixture cleanup without a device. The [Android smoke drivers](K2F/docs/smoke-test-cleanup.md) exercise the UI and restore workout data after each run. See the [repository audit](K2F/docs/codebase-audit.md) for the checks run on this branch.
 
 The [Sprint 5 UI handoff](K2F/docs/sprint-5-ui-journeys.md) records client and coach walkthroughs, Firebase Emulator setup, responsive checks and release limitations. The [Back button standard](K2F/docs/theme-standards.md#back-buttons) includes the Android video-review preview.
+
+For UI changes, [review and refresh the affected screenshots](K2F/docs/images/README.md#when-to-update-screenshots) in the same PR.
 
 ## Next-semester roadmap
 

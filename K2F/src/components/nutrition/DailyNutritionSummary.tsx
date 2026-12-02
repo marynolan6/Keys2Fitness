@@ -19,11 +19,13 @@ export default function DailyNutritionSummary({ diary, initialDate, updateFood, 
   const today = useLocalDay();
   const [date, setDate] = useState(() => diaryDateOrToday(initialDate, today));
   const [editor, setEditor] = useState<{ meal: Meal; entry?: FoodEntry; list?: FoodFilter["list"] } | null>(null);
+  const [feedback, setFeedback] = useState("");
   const day = getDailyNutrition(diary.entries, date);
   const context = `${clientName} · ${calendarDateLabel(date)}`;
   return <View style={{ gap: spacing.md }}>
-    <DiaryDayNavigator date={date} today={today} onChange={setDate} />
+    <DiaryDayNavigator date={date} today={today} onChange={(next) => { setDate(next); setFeedback(""); }} />
     <NutritionProgress totals={day.totals} goals={diary.plan.targets} context={context} />
+    {!editor && !!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
     <DailyMealLog day={day} actions={{ search: () => setEditor({ meal: "Breakfast", list: "Sample catalog" }),
       add: (meal) => setEditor({ meal }), edit: (entry) => setEditor({ meal: entry.meal, entry }) }} />
     <View style={styles.card}>
@@ -33,7 +35,7 @@ export default function DailyNutritionSummary({ diary, initialDate, updateFood, 
     </View>
     {editor && <FoodEntryEditor initialMeal={editor.meal} entry={editor.entry} initialList={editor.list}
       diary={diary} onFavorite={onFavorite} date={date} context={context} onClose={() => setEditor(null)}
-      onDelete={(id) => { updateFood((current) => current.filter((item) => item.id !== id)); setEditor(null); }}
-      onSave={(food) => { updateFood((current) => saveFoodEntry(current, food, !!editor.entry)); setEditor(null); }} />}
+      onDelete={(id) => { updateFood((current) => current.filter((item) => item.id !== id)); setFeedback("Food removed from this day."); setEditor(null); }}
+      onSave={(food) => { updateFood((current) => saveFoodEntry(current, food, !!editor.entry)); setFeedback(`${food.name} saved to ${food.meal}.`); setEditor(null); }} />}
   </View>;
 }

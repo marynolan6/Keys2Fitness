@@ -6,7 +6,7 @@ Open **Client → Progress → Progress photos**. The section names the selected
 - **K2F-227, gallery:** Saved photos show the chosen date and filename, newest date first. For photos on the same day, the most recently added appears first. Changing tabs retains the gallery for this app session. Switching demo clients shows only that client's photos.
 - **K2F-228, compare:** Select two thumbnails, then tap **Compare photos**. The older photo is on the left and the newer one is on the right. Each image keeps its proportions and has its own date. At narrow widths the gallery uses rows, but the comparison stays side by side. Back returns to the gallery with the pair selected. Deselect either photo to choose another.
 
-[Android photo comparison](images/progress-photo-comparison.png) · The two images in this screenshot are illustrated test fixtures.
+[Mobile web photo comparison](images/progress-photo-comparison.png) · The two images in this screenshot are illustrated test fixtures.
 
 The gallery sits between **Weight over time** and **Your goals**. The three cards share their edges and heading alignment. [Android spacing preview](images/progress-card-spacing.png)
 

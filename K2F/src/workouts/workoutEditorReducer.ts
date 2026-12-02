@@ -19,7 +19,7 @@ export type WorkoutEditorAction =
   | { type: "exercise-changed"; id: string; update: Partial<DraftExercise> }
   | { type: "exercise-added"; exercise: DraftExercise }
   | { type: "exercise-removed"; id: string }
-  | { type: "exercise-moved"; id: string; offset: -1 | 1 }
+  | { type: "exercise-moved"; id: string; toIndex: number }
   | { type: "clients-selected"; ids: string[] }
   | { type: "reusable-toggled" }
   | { type: "picker-opened"; picker: Exclude<ExercisePickerState, null> }
@@ -27,6 +27,7 @@ export type WorkoutEditorAction =
   | { type: "validation-failed"; errors: Record<string, string> }
   | { type: "confirmation-requested" }
   | { type: "confirmation-canceled" }
+  | { type: "draft-discarded"; initial: WorkoutEditorState }
   | { type: "save-started" }
   | { type: "save-succeeded"; result: WorkoutEditorResult }
   | { type: "save-failed"; error: string };
@@ -44,6 +45,7 @@ export function workoutEditorReducer(state: WorkoutEditorState, action: WorkoutE
   if (action.type === "save-succeeded") return state.workflow.status === "saving" ? { ...state, workflow: { status: "saved", result: action.result } } : state;
   if (action.type === "save-failed") return state.workflow.status === "saving" ? { ...state, workflow: { status: "error", message: action.error } } : state;
   if (state.workflow.status === "saving" || state.workflow.status === "saved") return state;
+  if (action.type === "draft-discarded") return action.initial;
   if (action.type === "confirmation-canceled") return { ...state, workflow: { status: "editing" } };
   if (state.workflow.status === "confirming" && action.type !== "save-started") return state;
   const edited = { ...state, workflow: { status: "editing" } as const };
@@ -63,10 +65,11 @@ export function workoutEditorReducer(state: WorkoutEditorState, action: WorkoutE
     case "exercise-moved": {
       const rows = state.draft.exercises;
       const from = rows.findIndex(({ id }) => id === action.id);
-      const to = from + action.offset;
-      if (from < 0 || to < 0 || to >= rows.length) return state;
+      const to = action.toIndex;
+      if (from < 0 || !Number.isInteger(to) || to < 0 || to >= rows.length || to === from) return state;
       const exercises = [...rows];
-      [exercises[from], exercises[to]] = [rows[to], rows[from]];
+      exercises.splice(from, 1);
+      exercises.splice(to, 0, rows[from]);
       return { ...edited, draft: { ...state.draft, exercises } };
     }
     case "clients-selected": return { ...edited, selectedClients: [...new Set(action.ids)] };
@@ -77,4 +80,10 @@ export function workoutEditorReducer(state: WorkoutEditorState, action: WorkoutE
     case "save-started": return { ...state, errors: {}, workflow: { status: "saving" } };
     case "confirmation-requested": return { ...state, errors: {}, workflow: { status: "confirming" } };
   }
+}
+
+export function workoutEditFields({ draft, selectedClients, reusable }: WorkoutEditorState) {
+  const { scheduleLabel = "", scheduledDate = "", exercises, ...fields } = draft;
+  return [fields, scheduleLabel, scheduledDate, reusable, [...selectedClients].sort(),
+    exercises.map(({ restSeconds = "", alternative = "", ...row }) => [row, restSeconds, alternative])];
 }
