@@ -19,6 +19,11 @@ The six screenshots in the main README gallery and its linked weight chart were 
 | [Nutrition date controls](nutrition-date-controls.png) | Previous day and disabled Next day on Today, cropped from the standalone 1.0.4 demo at 390 dp |
 | [Recent foods and favorites](food-diary-recent-favorites.png) | Android at 390 dp. The Lunch picker shows the client's saved portions of sample oats and manual oatmeal. |
 | [Coach diary review](coach-diary-review-tablet.png) | Android at 800 dp. Alex's meals and daily targets appear side by side above the current plan's nutrition tip. |
+| [Workout video messages](workout-video-messages.png) | Android at 390 dp. The client previews a local MP4 before Send and reads the coach's feedback on that submission. The clip is an MDN CC0 test file. |
+| [Progress photo comparison](progress-photo-comparison.png) | Android at 390 dp. Two illustrated test photos appear side by side with their individual dates. |
+| [Compact goals summary](progress-card-spacing.png) | Cropped 390 dp Android view: three goals share one summary between Progress photos and Workout history. |
+| [Lift PR goal](lift-pr-goal.png) | Bench Press goal on Android at 390 dp, with a 135 lb confirmed best and a 165 lb target. |
+| [Workout exercise order](workout-exercise-order.png) | Three exercises after reordering on Android at 390 dp, with the first Up and last Down buttons disabled. |
 | [Floating navigation mockups](floating-nav-comparison.png) · [Both account types](floating-nav-both-roles.png) | Option A, with the plus inside the oval, was selected for both roles. Option B is the earlier raised-plus proposal. |
 | [Implemented floating navigation](floating-nav-android.png) | Client and coach bars on a 390 dp Android emulator. The Messages badges show 2 and 12 unread messages. |
 | [Scrolling behind the floating bar](floating-nav-scroll-through.png) | Client Nutrition at the same scroll position on a 390 px mobile web viewport, before and after removing the full-width footer. |

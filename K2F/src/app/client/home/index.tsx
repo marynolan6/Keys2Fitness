@@ -16,7 +16,9 @@ import { DemoWorkoutClientPicker } from "@/components/DemoWorkoutClientPicker";
 import { useLocalDay } from "@/hooks/useLocalDay";
 import { useCoachClients } from "@/clients/clientStore";
 import { loadActiveWorkoutSession, loadWorkoutSession, type WorkoutSession } from "@/workouts/workoutSession";
-import { withCheckIns } from "@/goals/goalProgress";
+import { withGoalReadings } from "@/goals/goalProgress";
+import { liftRecords } from "@/goals/liftRecords";
+import { useWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { useGoals } from "@/goals/goalStore";
 import { useCheckIns } from "@/checkins/checkInStore";
 import { useMessages } from "@/messages/messageStore";
@@ -34,12 +36,14 @@ type HomeSessions = { clientId: string } & (
 export default function ClientHome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const firstGoal = useGoals()[0];
-  const checkIns = useCheckIns();
-  const currentGoal = firstGoal ? withCheckIns(firstGoal, checkIns) : null;
   const focused = useIsFocused();
   const library = useWorkoutLibraryState();
   const previewClientId = library.data.previewClientId;
+  const checkIns = useCheckIns(previewClientId);
+  const firstGoal = useGoals(library.status === "ready" ? previewClientId : null)[0];
+  const history = useWorkoutHistory(firstGoal?.type === "lift-pr" ? previewClientId : null);
+  const records = firstGoal?.type === "lift-pr" && history.status === "ready" ? liftRecords(history.entries, previewClientId) : undefined;
+  const currentGoal = firstGoal ? withGoalReadings(firstGoal, checkIns, records) : null;
   const clients = useCoachClients();
   const today = useLocalDay();
   const assignedId = library.data.assignments.find((copy) => copy.clientId === previewClientId && copy.workout.scheduledDate === today)?.id;
@@ -111,7 +115,7 @@ export default function ClientHome() {
             </>}
           </View>
 
-          <CurrentGoalCard goal={currentGoal}
+          <CurrentGoalCard goal={currentGoal} recordsUnavailable={firstGoal?.type === "lift-pr" && !records}
             onViewProgress={() => router.push("/client/progress")} onMessageCoach={() => router.push("/client/messages")} />
 
           <DashboardGrid role="client" tiles={[

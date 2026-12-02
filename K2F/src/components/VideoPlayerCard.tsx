@@ -35,7 +35,7 @@ export function VideoPlayerCard({ uri, eyebrow, videoName, caption }: VideoPlaye
   };
 
   if (status === "error") {
-    return <UnavailableCard message="The video couldn't load. Check your connection and try again later." />;
+    return <UnavailableCard message={/^https?:/i.test(uri) ? "The video couldn't load. Check your connection and try again later." : "This video couldn't be played. The file may be unavailable or its format unsupported."} />;
   }
 
   return (

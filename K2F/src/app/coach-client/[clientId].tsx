@@ -66,7 +66,7 @@ export default function ClientProfile() {
             <Text accessibilityRole="header" style={styles.sectionTitle}>Uploaded Form Checks</Text>
             {videos.map((video) => <View key={video.id} style={styles.videoRow}>
               <Text style={styles.description}>{video.status === "pending" ? "Awaiting review" : "Reviewed"} · {formatVideoDate(video.reviewedAt ?? video.submittedAt)}</Text>
-              <BuilderButton label={`${video.status === "pending" ? "Review" : "View feedback for"} ${video.exerciseName}`} secondary
+              <BuilderButton label={`${video.status === "pending" ? "Review" : "View feedback for"} ${video.title}`} secondary
                 onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: video.id } })} />
             </View>)}
           </View>}

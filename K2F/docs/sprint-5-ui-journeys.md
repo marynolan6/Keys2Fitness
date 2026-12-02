@@ -62,4 +62,4 @@ For the layout checks use `adb shell wm density 160`, `adb shell wm size 320x800
 
 ## Handoff limits
 
-The workout library and history persist on the device. Messages, nutrition plans and video feedback use local demo stores. Goal and Profile check-in samples are independent of the workout preview; authenticated weight entries are separate. This pass did not test live Firebase accounts, cross-device delivery, real uploads, media playback quality, calendar scheduling, or push notifications. The notification links exercise the in-app dashboard, not OS delivery.
+The workout library and history persist on the device. Messages, nutrition plans and video feedback use local demo stores. In the later [goals update](weight-progress-chart.md#your-goals), the selected demo client owns their goals, and Spencer's Profile check-ins supply his sample measurements. Authenticated weight entries remain separate. This pass did not test live Firebase accounts, cross-device delivery, real uploads, media playback quality, calendar scheduling, or push notifications. The notification links exercise the in-app dashboard, not OS delivery.

@@ -79,18 +79,19 @@ export function ClientAssignmentPicker({ clients, loadStatus, selected, onChange
   })}</View>;
 }
 
-export function ExercisePicker({ title, onSelect, onClose }: {
+export function ExercisePicker({ title, onSelect, onClose, catalog = exerciseCatalog, allowCustom = true }: {
   title: string; onSelect: (exercise: { name: string; instructions: string }) => void; onClose: () => void;
+  catalog?: readonly { name: string; instructions: string }[]; allowCustom?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const insets = useSafeAreaInsets();
   const query = search.trim().toLowerCase();
-  const results = exerciseCatalog.filter((exercise) => exercise.name.toLowerCase().includes(query));
+  const results = catalog.filter((exercise) => exercise.name.toLowerCase().includes(query));
   return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
     <View style={[builderStyles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
       <View accessibilityViewIsModal style={builderStyles.modal}>
         <Text accessibilityRole="header" style={builderStyles.heading}>{title}</Text>
-        <BuilderField label="Search exercises or enter a custom name" value={search} onChange={setSearch} />
+        <BuilderField label={allowCustom ? "Search exercises or enter a custom name" : "Search lifts"} value={search} onChange={setSearch} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={builderStyles.field}>
           {results.map((exercise) => <Pressable key={exercise.name} accessibilityRole="button"
             accessibilityLabel={`Choose ${exercise.name}`} onPress={() => onSelect(exercise)}
@@ -98,10 +99,10 @@ export function ExercisePicker({ title, onSelect, onClose }: {
             <Text style={builderStyles.label}>{exercise.name}</Text>
             <Text style={builderStyles.muted}>{exercise.instructions}</Text>
           </Pressable>)}
-          {query && !exerciseCatalog.some((exercise) => exercise.name.toLowerCase() === query) &&
+          {allowCustom && query && !catalog.some((exercise) => exercise.name.toLowerCase() === query) &&
             <BuilderButton label={`Use custom exercise: ${search.trim()}`} secondary
               onPress={() => onSelect({ name: search.trim(), instructions: "" })} />}
-          {!results.length && <Text style={builderStyles.muted}>No catalog matches. Use your custom name above.</Text>}
+          {!results.length && <Text style={builderStyles.muted}>{allowCustom ? "No catalog matches. Use your custom name above." : "No lifts match. Try another name."}</Text>}
         </ScrollView>
         <BuilderButton label="Close exercise picker" secondary onPress={onClose} />
       </View>

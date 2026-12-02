@@ -14,12 +14,14 @@ import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography
 
 type CurrentGoalCardProps = {
   goal: FitnessGoal | null;
+  recordsUnavailable: boolean;
   onViewProgress: () => void;
   onMessageCoach: () => void;
 };
 
 export function CurrentGoalCard({
   goal,
+  recordsUnavailable,
   onViewProgress,
   onMessageCoach,
 }: CurrentGoalCardProps) {
@@ -56,7 +58,7 @@ export function CurrentGoalCard({
 
       <Text style={styles.goalTitle}>{goal.title}</Text>
 
-      {progress.status === "no-data" ? (
+      {recordsUnavailable ? <Text style={styles.summary}>Workout history is unavailable. Open Progress to check your saved sets.</Text> : progress.status === "no-data" ? (
         <>
           <View style={[styles.statsRow, compact && styles.compactRow]}>
             <View style={[styles.stat, compact && styles.compactStat]}>
@@ -73,10 +75,10 @@ export function CurrentGoalCard({
             </View>
           </View>
           <GoalNoDataNotice
-            title="No measurements yet"
-            body="Your progress will show here after your first check-in."
+            title={goal.type === "lift-pr" ? "No recorded PR yet" : "No measurements yet"}
+            body={goal.type === "lift-pr" ? `Finish a workout with a confirmed ${goal.lift} set to track your PR.` : "Your progress will show here after your first check-in."}
           />
-          <SecondaryButton label="Ask your coach to log one" onPress={onMessageCoach} />
+          <SecondaryButton label={goal.type === "lift-pr" ? "View your goals" : "Ask your coach to log one"} onPress={goal.type === "lift-pr" ? onViewProgress : onMessageCoach} />
         </>
       ) : (
         <>

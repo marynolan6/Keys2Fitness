@@ -92,3 +92,26 @@ test("editor exercise and alternative edits preserve unrelated rows and optional
   state = workoutEditorReducer(state, { type: "exercise-removed", id: "bench" });
   assert.deepEqual(state.draft.exercises, [second]);
 });
+
+test("a move follows the row ID, keeping prescriptions and errors with duplicate names", () => {
+  const first = workoutDraft().exercises[0];
+  const second = { ...first, id: "heavy", sets: "4", weightLb: "142.5", restSeconds: "90", alternative: "Incline press" };
+  const third = { ...first, id: "row", name: "Seated Cable Row" };
+  const initial = { ...createWorkoutEditorState({ availableClientIds: [] }), draft: { ...workoutDraft(), exercises: [first, second, third] }, errors: { "heavy.reps": "Fix reps" } };
+  const move = (state, row, offset) => workoutEditorReducer(state, { type: "exercise-moved", id: row.id, offset });
+  for (const [row, offset] of [[first, -1], [third, 1], [{ id: "removed" }, 1]]) assert.equal(move(initial, row, offset), initial);
+  const up = move(initial, second, -1);
+  assert.deepEqual(up.draft.exercises, [second, first, third]);
+  assert.equal(up.errors["heavy.reps"], "Fix reps");
+  assert.deepEqual(initial.draft.exercises, [first, second, third]);
+  const down = move(move(up, second, 1), second, 1);
+  assert.deepEqual(down.draft.exercises, [first, third, second]);
+  const removed = workoutEditorReducer(down, { type: "exercise-removed", id: third.id });
+  assert.equal(move(removed, third, -1), removed);
+  const added = workoutEditorReducer(removed, { type: "exercise-added", exercise: { ...third, id: "new-row" } });
+  assert.deepEqual(added.draft.exercises.map(({ id }) => id), [first.id, second.id, "new-row"]);
+  for (const status of ["confirming", "saving", "saved"]) {
+    const locked = { ...down, workflow: { status } };
+    assert.equal(move(locked, second, -1), locked);
+  }
+});

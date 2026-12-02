@@ -5,7 +5,9 @@ import { useFirstUnreadIndex } from "@/messages/MessageReadState";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { ConversationHeader, NewMessagesDivider, TypingIndicator } from "@/messages/MessageFeatures";
 import { mockCoachTyping } from "@/messages/mockMessageCoachClient";
-import { addMessage, getThreadMessages, useMessages } from "@/messages/messageStore";
+import { getThreadMessages, useMessages } from "@/messages/messageStore";
+import { VideoMessageCard } from "@/messages/VideoMessageCard";
+import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 import { getClientById } from "@/clients/mockClients";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { PageTitle } from "@/components/K2FBrand";
@@ -38,7 +40,8 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const messages = getThreadMessages(useMessages(), clientId);
 
-  const [message, setMessage] = useState("");
+  const videos = useVideoSubmissions();
+  const scrollKey = useRef<string | null>(null);
 
   // Search lives in local state and only reads this conversation's messages; it never changes them.
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -53,21 +56,12 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
 
   const firstUnreadIndex = useFirstUnreadIndex(messages, clientId);
 
-  function sendMessage() {
-    const trimmedMessage = message.trim();
-
-    if (!trimmedMessage) return;
-
-    addMessage({
-      id: `client-${Date.now()}`,
-      clientId, clientName, sender: clientName,
-      message: trimmedMessage,
-      createdAt: new Date().toISOString(),
-      senderType: "client",
-      unreadFor: "coach",
-    });
-
-    setMessage("");
+  function scrollAfterChange() {
+    const key = isShowingResults ? `search:${searchQuery}` : `${messages.at(-1)?.id}:${composerHeight}`;
+    if (scrollKey.current === key) return;
+    scrollKey.current = key;
+    if (isShowingResults) scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+    else scrollViewRef.current?.scrollToEnd({ animated: false });
   }
 
   return (
@@ -95,9 +89,8 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
         <View style={styles.thread}>
           <TabScrollView ref={scrollViewRef} style={styles.thread} contentContainerStyle={styles.messageList}
             bottomSpacing={composerHeight + spacing.sm} keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => isShowingResults ? scrollViewRef.current?.scrollTo({ y: 0, animated: false })
-              : scrollViewRef.current?.scrollToEnd({ animated: false })}>
-            {isShowingResults ? <MessageSearchResults query={searchQuery} results={searchResults} onClearQuery={() => setSearchQuery("")} />
+            onContentSizeChange={scrollAfterChange}>
+            {isShowingResults ? <MessageSearchResults query={searchQuery} results={searchResults} videos={videos} onClearQuery={() => setSearchQuery("")} />
               : messages.length === 0 ? <Text style={styles.empty}>No messages yet.</Text> : <>
                 {messages.map((item, index) => {
                   const previous = messages[index - 1];
@@ -106,8 +99,9 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
                   return <View key={item.id}>
                     {index === firstUnreadIndex && <NewMessagesDivider />}
                     {showTimestamp && <MessageTimestamp createdAt={item.createdAt} />}
-                    <MessageBubble sender={own ? "You" : item.sender} message={item.message} isOwnMessage={own}
-                      time={new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} />
+                    {item.attachment ? <VideoMessageCard message={item} submissions={videos} />
+                      : <MessageBubble sender={own ? "You" : item.sender} message={item.message} isOwnMessage={own}
+                        time={new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} />}
                   </View>;
                 })}
                 {mockCoachTyping && <TypingIndicator sender="Coach Keys" isOwnMessage={false} />}
@@ -115,7 +109,7 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
           </TabScrollView>
           <View pointerEvents="box-none" style={[styles.composerContainer, { bottom: barHeight }]}
             onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
-            <MessageComposer message={message} onChangeMessage={setMessage} onSend={sendMessage} />
+            <MessageComposer role="client" client={{ id: clientId, name: clientName }} onSent={closeSearch} />
           </View>
         </View>
       </KeyboardAvoidingView>

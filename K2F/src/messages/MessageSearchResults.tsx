@@ -1,11 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { MessageSearchResult } from "@/messages/messageSearch";
+import { VideoMessageCard } from "./VideoMessageCard";
+import type { VideoSubmission } from "@/videoReviews/videoReview";
 import { colors, layout, radii, spacing, typography } from "@/theme";
 
 type MessageSearchResultsProps = {
   query: string;
   results: MessageSearchResult[];
+  videos: readonly VideoSubmission[];
   // Clears the query so the full conversation shows again.
   onClearQuery: () => void;
 };
@@ -18,7 +21,7 @@ function formatResultTime(createdAt: string): string {
   return `${day} · ${time}`;
 }
 
-export function MessageSearchResults({ query, results, onClearQuery }: MessageSearchResultsProps) {
+export function MessageSearchResults({ query, results, videos, onClearQuery }: MessageSearchResultsProps) {
   const trimmed = query.trim();
 
   if (results.length === 0) {
@@ -46,6 +49,7 @@ export function MessageSearchResults({ query, results, onClearQuery }: MessageSe
       </Text>
 
       {results.map(({ message, segments }) => {
+        if (message.attachment) return <VideoMessageCard key={message.id} message={message} submissions={videos} />;
         const sender = message.senderType === "client" ? "You" : message.sender;
         const time = formatResultTime(message.createdAt);
         return (

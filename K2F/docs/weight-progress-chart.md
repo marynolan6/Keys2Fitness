@@ -1,6 +1,6 @@
 # K2F-129 — Weight over time
 
-Open **Client → Progress → Weight over time**. The chart, **Your goals**, and the Home goal card use the check-ins from Client Profile. Chart ranges end on **October 3, 2026** or the latest check-in date, whichever is later. Sample goals and check-ins reset on reload. Signed-in account measurements use Firestore separately.
+Open **Client → Progress → Weight over time**. Spencer's sample weight and measurement readings come from Client Profile. Other demo clients start without those readings. Chart ranges end on **October 3, 2026** or the latest check-in date, whichever is later.
 
 | Subtask | Acceptance check |
 | --- | --- |
@@ -10,10 +10,24 @@ Open **Client → Progress → Weight over time**. The chart, **Your goals**, an
 
 [Android chart preview](images/weight-progress-chart.png)
 
-Under **Your goals**, add a Weight, Waist, Hips, or Arm goal. Enter a target in pounds or inches and a date of today or later. The goal uses the latest check-in that includes that measurement. Home shows the first goal in the list. The chart marks the first weight goal whose target date is today or later with a dashed line and names the target in its accessibility summary.
+## Your goals
+
+On Progress, **Your goals** shows the selected demo client's goal count and first goal, the same one shown on Home. **View goals** opens a separate screen with progress bars, deadlines, Edit and Delete. **Add goal** opens the form directly. Enter a target date of today or later. Back returns to Progress with the updated count. Demo goals reset on app reload.
+
+- **Weight, Waist, Hips, Arm:** Enter pounds for weight or inches for a measurement. Progress uses the latest check-in with that reading. The chart marks the first weight goal with a current or future deadline. Lift targets never appear on the weight chart.
+- **Lift PR:** Choose one of the nine sample weighted exercises and enter a target in pounds above the client's current best. The starting point is the heaviest confirmed set with at least one rep for that lift in the client's saved workouts. Confirmed sets from a workout ended early count. If the client performed an alternative, it counts toward the alternative. A later, lighter set does not lower the PR. With no recorded sets, the goal waits for the first one. If history fails to load, retry it before saving a PR goal.
+- **Signed-in account:** **Manage account weight target** opens the existing Firestore target inside **Your goals**. **Weight history** still lists the signed-in user's check-ins. Switching the demo client does not switch either account record.
+
+[Compact Progress card with three goals](images/progress-card-spacing.png) · [Bench Press PR detail](images/lift-pr-goal.png)
 
 ## Verification
 
 From `K2F/`, run `npm run test:progress` for chronological ordering, proportional spacing, inclusive boundaries, leap days, invalid data and sparse/flat series. The full Node test suite, TypeScript check, changed-file ESLint and Expo web export passed.
 
 The three controls, their selected states, axis dates, reading counts and displayed changes were checked in Expo Go on Android at **390 dp**, **320 dp with 1.5× text**, and **800 dp**. Single-entry, no-entry and range-empty → All time recovery were also exercised using temporary in-memory sample data. The original samples and emulator display settings were restored. iOS and spoken screen-reader output were not manually tested.
+
+On the same three Android layouts, a PR goal showed a 135 lb best despite a later 120 lb set and a different client's 185 lb set. At 390 dp the form rejected a 135 lb target and accepted 165 lb. Mobile web checks covered goal editing and deletion, client switching, Home, and retry after a history read failed. At 320, 390, 800 and 920 CSS px, the chart, photo and goals cards shared both outer edges and a heading inset. The gaps on both sides of the photo card measured 16 px.
+
+With the sample weight goal plus Bench Press and Seated Cable Row PR targets, the compact card measured the same height as with just the weight goal: 208 CSS px on a 390 px viewport. Checked the two shortcuts, direct links, browser Back, and the empty summary when switching clients.
+
+With local Firebase emulators, a signed-in client switched demo previews, reopened their original account target, and edited it. A denied write kept the draft; retry saved the new target and preserved its start date and unrelated document fields. Account check-in creation, editing, canceled deletion and confirmed deletion also passed. No production account was used.

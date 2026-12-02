@@ -1,6 +1,6 @@
 import type { VideoSubmission } from "./videoReview";
 
-// K2F-58: Sample videos until clients can upload their own.
+// These examples appear in both the coach queue and their clients' conversations.
 // Client IDs and names match mockClients.ts (1 = Spencer, 2 = Alex Morgan).
 // The clip is a free CC0 sample from MDN, NOT a real client video. The UI labels it as a sample.
 const sampleClip = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
@@ -13,7 +13,7 @@ const sampleSubmissions: VideoSubmission[] = [
     id: "v1",
     clientId: "1",
     clientName: "Spencer",
-    exerciseName: "Bench Press",
+    title: "Bench Press",
     submittedAt: "2026-11-14T17:20:00.000Z",
     uri: sampleClip,
     isSample: true,
@@ -24,7 +24,7 @@ const sampleSubmissions: VideoSubmission[] = [
     id: "v2",
     clientId: "2",
     clientName: "Alex Morgan",
-    exerciseName: "Back Squat",
+    title: "Back Squat",
     submittedAt: "2026-11-15T14:05:00.000Z",
     uri: sampleClip,
     isSample: true,
@@ -35,7 +35,7 @@ const sampleSubmissions: VideoSubmission[] = [
     id: "v3",
     clientId: "1",
     clientName: "Spencer",
-    exerciseName: "Seated Cable Row",
+    title: "Seated Cable Row",
     submittedAt: "2026-11-16T19:45:00.000Z",
     uri: sampleClip,
     isSample: true,
@@ -45,7 +45,7 @@ const sampleSubmissions: VideoSubmission[] = [
     id: "v4",
     clientId: "2",
     clientName: "Alex Morgan",
-    exerciseName: "Romanian Deadlift",
+    title: "Romanian Deadlift",
     submittedAt: "2026-11-10T16:00:00.000Z",
     uri: sampleClip,
     isSample: true,

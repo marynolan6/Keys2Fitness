@@ -69,6 +69,7 @@ export function useWorkoutEditor(options: {
     editField: (field: "title" | "durationMinutes" | "notes" | "scheduleLabel" | "scheduledDate", value: string) => dispatch({ type: "field-changed", field, value }),
     editExercise: (id: string, update: Partial<DraftExercise>) => dispatch({ type: "exercise-changed", id, update }),
     removeExercise: (id: string) => dispatch({ type: "exercise-removed", id }),
+    moveExercise: (id: string, offset: -1 | 1) => dispatch({ type: "exercise-moved", id, offset }),
     setSelectedClients: (ids: string[]) => dispatch({ type: "clients-selected", ids }),
     toggleReusable: () => dispatch({ type: "reusable-toggled" }),
     openPicker: (picker: Exclude<ExercisePickerState, null>) => dispatch({ type: "picker-opened", picker }),

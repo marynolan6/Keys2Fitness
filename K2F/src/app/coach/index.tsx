@@ -82,7 +82,7 @@ export default function CoachHome() {
           <View style={styles.inbox}>
             <Text style={textStyles.eyebrow}>FORM CHECK INBOX</Text>
             <Text accessibilityRole="header" style={textStyles.page}>{oldest ? count(pending.length, "pending video") : "All caught up"}</Text>
-            <Text style={textStyles.body}>{oldest ? `${oldest.clientName} · ${oldest.exerciseName}` : "There are no form checks waiting for feedback."}</Text>
+            <Text style={textStyles.body}>{oldest ? `${oldest.clientName} · ${oldest.title}` : "There are no form checks waiting for feedback."}</Text>
             {oldest && <><Text style={textStyles.meta}>Oldest submission · {formatVideoDate(oldest.submittedAt)}</Text>
               <ActionButton label="Review oldest video" onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: oldest.id } })} />
             </>}
