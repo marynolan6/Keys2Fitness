@@ -17,7 +17,8 @@ Keys2Fitness is a React Native app for a personal fitness coaching business. Coa
 - [Entity relationship diagram](#entity-relationship-diagram)
 - [Getting started](#getting-started)
 - [Testing and quality](#testing-and-quality)
-- [Next-semester roadmap](#next-semester-roadmap)
+- [CSC 191 backend roadmap](#csc-191-backend-roadmap)
+  - [Deployment](#deployment)
 - [Services and costs](#services-and-costs)
 - [Project documentation](#project-documentation)
 
@@ -25,7 +26,7 @@ Keys2Fitness is a React Native app for a personal fitness coaching business. Coa
 
 A coach can save a reusable plan, select clients, and confirm an assignment. Each client receives a copy that survives edits to the template. Clients can pause a workout, resume it, and review the reps and weight they recorded.
 
-To try both roles on one device, assign a workout from the coach's library and open the demo client preview. Cross-device assignment is on the [roadmap](#next-semester-roadmap).
+To try both roles on one device, assign a workout from the coach's library and open the demo client preview. Cross-device assignment is on the [CSC 191 roadmap](#csc-191-backend-roadmap).
 
 ## Team
 
@@ -292,17 +293,36 @@ The [Sprint 5 UI handoff](K2F/docs/sprint-5-ui-journeys.md) records client and c
 
 For UI changes, [review and refresh the affected screenshots](K2F/docs/images/README.md#when-to-update-screenshots) in the same PR.
 
-## Next-semester roadmap
+<a name="next-semester-roadmap"></a>
 
-These are proposed CSC 191 milestones. The team and client still need to confirm scope and sprint numbers against the Jira backlog.
+## CSC 191 backend roadmap
 
-| Sprint | Proposed focus | Expected outcome |
-| --- | --- | --- |
-| **5** | Authenticated coach/client linking, role enforcement, native session persistence, and Firestore access rules | Real account identities replace preview-only client selection in the integrated workflow; access checks are tested. |
-| **6** | Remote workout templates, assignments, performed-set checkpoints, and completion history | A coach assigns a plan and the intended client accesses it on another device, preserving snapshot and completion semantics. |
-| **7** | Private messaging, read state, and push notifications | Coach/client conversations use shared backend data; notification permissions and delivery are tested. |
-| **8** | Nutrition workflow and agreed media/check-in integrations | Replace prioritized placeholders with working client/coach flows and finalize the related storage model. |
-| **9** | iOS stability, cross-platform regression, performance, release preparation, and handoff | A verified release candidate, updated documentation, deployment instructions, and a client demonstration. |
+The CSC 190 prototype uses Firebase for sign-in and account weight records. A coach can already [edit a demo client's nutrition targets (K2F-132)](K2F/docs/coach-client-review.md). In CSC 191, the assigned coach will [save those targets to Firebase (K2F-534, 5 points)](https://csus-team-404.atlassian.net/browse/K2F-534). Coach and client will then [compare the same day's meals with those targets (K2F-420, 3 points)](https://csus-team-404.atlassian.net/browse/K2F-420) on separate phones.
+
+The December 2, 2026 [Jira backlog](https://csus-team-404.atlassian.net/browse/K2F-323) schedules **70 stories totaling 328 team hours** for the backend, an invited demonstration or pilot, and business handoff. One point is one hands-on person-hour. The table groups story points by feature; each estimate already includes its subtasks. The plan averages 65.6 team hours per sprint, or about 10.9 hours per person across six team members. These are estimates, not individual assignments.
+
+| Jira sprint (2027) | Scheduled work (points by feature) | Stories | Team hours (avg. per person) | End-of-sprint demonstration |
+| --- | --- | ---: | ---: | --- |
+| [5 · Jan 25–Feb 8][backend-s5] | Pilot scope and account ownership (6); Firebase environments and automated checks (12); sign-in and recovery (12); coach/client linking (14); profiles and preferences (9); native Firebase setup and demo data isolation (10). | 15 | 63 (10.5) | A client accepts an invitation and stays signed in after a restart. Their coach can open their profile; an unrelated coach cannot. |
+| [6 · Feb 8–22][backend-s6] | Workout templates (10); assignment copies (12); calendars (8); offline set logging and resume (12); completion history (10); coach activity (8); signed staging builds (7). | 13 | 67 (11.2) | A client logs sets offline against a coach's assignment. Retrying after reconnect leaves one history entry with the recorded reps and weight. |
+| [7 · Feb 22–Mar 8][backend-s7] | Private chat (12); unread counts, typing and search (11); notification inbox and reminders (10); push delivery (10); private media storage (18); video messages and feedback (11); reporting and blocking (8). | 17 | 80 (13.3) | A client sends a form-check video and reopens the coach's feedback on that clip. The phone alert reveals no private content. |
+| [8 · Mar 8–22][backend-s8] | Check-ins (10); goals and progress review (11); food diary (12); nutrition targets and tips (8); private progress photos (8); consent, data export and account deletion (14). | 14 | 63 (10.5) | Coach and client see the same meals and targets. Only the client can open their progress photos. Deleting one test account leaves the other client's records intact. |
+| [9 · Mar 22–Apr 5][backend-s9] | Pilot monitoring and usage limits (10); migration and recovery (12); device and accessibility testing (14); signed pilot candidate (4); pilot deployment (7); observation and handoff (8). | 11 | 55 (9.2) | Invited users install the signed app and complete a coach/client workout on the live pilot backend. The business takes over alerts, backups and support. |
+| **Scheduled total** | | **70** | **328 (54.7)** | |
+
+### Deployment
+
+**May 14, 2027 remains the project milestone.** The five two-week Jira sprints run from January 25 to April 5. In Sprint 5, the team and sponsor will reconcile that calendar with the May milestone and confirm availability and the pilot distribution channel. Later sprint estimates are forecasts.
+
+Before inviting users, the team will rehearse a backup restore, check access rules and test the signed build on an iPhone and an Android phone. After [pilot deployment](https://csus-team-404.atlassian.net/browse/K2F-561), the business custodian will practice recovery and support. Handoff includes at least 72 elapsed hours of observation; only hands-on checks and response time count toward the estimate.
+
+**Unscheduled follow-ups:** 10 stories add 52 team hours, bringing the full refined backlog to **80 stories and 380 team hours**. These include store enrollment and test tracks, public privacy and moderation workflows, broader load testing, store review and [public rollout](https://csus-team-404.atlassian.net/browse/K2F-563). Public release has no scheduled date.
+
+[backend-s5]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%205
+[backend-s6]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%206
+[backend-s7]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%207
+[backend-s8]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%208
+[backend-s9]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%2038
 
 ## Services and costs
 
