@@ -1,5 +1,6 @@
 import type { AssignedWorkout } from "./workout";
 import type { ClientWorkoutAssignment, WorkoutLibraryData, WorkoutTemplate } from "./workoutLibraryModel";
+import { localDateString } from "../utils/calendarDate";
 
 // Some early demo copies stored the coach's note as the title. Recognize only
 // an exact match on the linked template, never guess from title length or wording.
@@ -10,38 +11,28 @@ export function assignmentForDisplay({ workout, templateId }: ClientWorkoutAssig
   return { ...workout, title: source.title, notes: workout.title };
 }
 
-export function resolveWorkoutById(data: WorkoutLibraryData, id: string, mockLookup: (id: string) => AssignedWorkout | undefined) {
-  return data.assignments.find((assignment) => assignment.id === id)?.workout ?? mockLookup(id);
+export function resolveWorkoutById(data: WorkoutLibraryData, id: string, clientId: string) {
+  const assignment = data.assignments.find((item) => item.id === id && item.clientId === clientId);
+  return assignment && assignmentForDisplay(assignment, data.templates);
 }
 
-export function resolveClientWorkout(data: WorkoutLibraryData, clientId: string, defaultWorkout: AssignedWorkout | null) {
-  return data.assignments.find((assignment) => assignment.clientId === clientId)?.workout
-    ?? (clientId === "1" ? defaultWorkout : null);
+export function resolveClientWorkout(data: WorkoutLibraryData, clientId: string, today = localDateString()) {
+  const copies = data.assignments.filter((assignment) => assignment.clientId === clientId);
+  return (copies.find(({ workout }) => workout.scheduledDate === today) ?? copies.find(({ workout }) => workout.status === "current"))?.workout ?? null;
 }
 
-export function canPreviewWorkout(data: WorkoutLibraryData, id: string, clientId: string,
-  mockLookup: (id: string) => AssignedWorkout | undefined): boolean {
-  const assignment = data.assignments.find((item) => item.id === id);
-  return assignment ? assignment.clientId === clientId : clientId === "1" && Boolean(mockLookup(id));
+export function canPreviewWorkout(data: WorkoutLibraryData, id: string, clientId: string): boolean {
+  return data.assignments.some((item) => item.id === id && item.clientId === clientId);
 }
 
-type HomeWorkoutRow = { workout: AssignedWorkout; assignedAt?: string };
-
-// Pin Continue (or the latest assignment) in the same list. A repeated assignment
-// of the same template is a different workout; identity is its ID, never its title.
-export function clientHomeWorkoutRows(data: WorkoutLibraryData, activeId: string | undefined,
-  defaultWorkout: AssignedWorkout | null, mockLookup: (id: string) => AssignedWorkout | undefined): HomeWorkoutRow[] {
-  const clientId = data.previewClientId;
-  const rows = data.assignments.filter((item) => item.clientId === clientId).map((item) => ({
-    workout: assignmentForDisplay(item, data.templates), assignedAt: item.assignedAt,
-  }));
-  const active = rows.find((row) => row.workout.id === activeId);
-  if (active) return [active, ...rows.filter((row) => row !== active)];
-  if (clientId === "1") {
-    // A demo session can also be active without having a coach-built assignment.
-    const sample = activeId && !data.assignments.some((item) => item.id === activeId) ? mockLookup(activeId) : undefined;
-    if (sample) return [{ workout: sample }, ...rows];
-    if (!rows.length && defaultWorkout) return [{ workout: defaultWorkout }];
-  }
-  return rows;
+// Home features one workout for today. An unfinished workout remains resumable even on a different day.
+export function clientHomeWorkouts(data: WorkoutLibraryData, activeId?: string, today = localDateString()) {
+  const own = data.assignments.filter((item) => item.clientId === data.previewClientId);
+  const active = own.find((item) => item.id === activeId);
+  const scheduled = active?.workout.scheduledDate === today ? active : own.find((item) => item.workout.scheduledDate === today);
+  const first = scheduled ?? active;
+  return {
+    featured: first ? assignmentForDisplay(first, data.templates) : null,
+    otherActive: active && active !== first ? assignmentForDisplay(active, data.templates) : null,
+  };
 }

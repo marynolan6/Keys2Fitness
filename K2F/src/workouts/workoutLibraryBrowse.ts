@@ -9,6 +9,10 @@ export const libraryItemLabels: Record<WorkoutLibraryItemKind, string> = {
 
 type LibraryContents = Pick<WorkoutLibraryData, "templates" | "assignments">;
 
+export function scopeWorkoutLibrary(data: LibraryContents, clientId?: string): LibraryContents {
+  return clientId ? { templates: data.templates, assignments: data.assignments.filter((copy) => copy.clientId === clientId) } : data;
+}
+
 function workoutEntry(assignment: ClientWorkoutAssignment, templates: readonly WorkoutTemplate[]) {
   return { kind: "workout" as const, assignment, workout: assignmentForDisplay(assignment, templates) };
 }

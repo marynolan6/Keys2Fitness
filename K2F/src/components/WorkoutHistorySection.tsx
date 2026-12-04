@@ -1,11 +1,10 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCoachClients } from "@/clients/clientStore";
 import { WorkoutHistoryDetails } from "@/components/WorkoutHistoryDetails";
-import { useWorkoutHistory } from "@/hooks/useWorkoutHistory";
-import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
+import { BackButton } from "@/components/BackButton";
+import type { useClientWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { workoutHistoryTotals, type WorkoutHistoryEntry } from "@/workouts/workoutSessionModel";
-import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 const RECENT_LIMIT = 3;
 const rowDate = new Intl.DateTimeFormat(undefined, {
@@ -29,13 +28,8 @@ function HistoryRow({ entry, onPress }: { entry: WorkoutHistoryEntry; onPress: (
   </Pressable>;
 }
 
-export function WorkoutHistorySection({ title = "Workout history" }: { title?: string }) {
-  const library = useWorkoutLibraryState();
-  const clientId = library.data.previewClientId;
-  const clients = useCoachClients();
-  const clientName = clients.find((client) => client.id === clientId)?.name ?? "Selected client";
-  // Do not query the default/previous client's history before library restoration.
-  const history = useWorkoutHistory(library.status === "ready" ? clientId : null);
+export function WorkoutHistorySection({ history, title = "Workout history" }: { history: ReturnType<typeof useClientWorkoutHistory>; title?: string }) {
+  const { client, status, retry } = history;
   const totals = workoutHistoryTotals(history.entries);
   const minutes = Math.floor(totals.activeMs / 60_000);
   const hasMore = history.visibleEntries.length > RECENT_LIMIT;
@@ -44,25 +38,19 @@ export function WorkoutHistorySection({ title = "Workout history" }: { title?: s
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
-  const loading = library.status === "loading" || history.status === "loading" || history.status === "idle";
-  const failed = library.status === "error" || history.status === "error";
-  const retry = () => {
-    if (library.status === "error") void workoutLibrary.load();
-    else history.retry();
-  };
-  const feedback = failed ? <>
+  const feedback = status === "unavailable" ? <Text style={styles.body}>Choose a demo client on Home to see their workout history.</Text> : status === "error" ? <>
     <Text accessibilityRole="alert" style={styles.body}>Workout history could not be loaded. Your saved records have not been changed.</Text>
     <Pressable accessibilityRole="button" onPress={retry} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
       <Text style={styles.link}>Retry workout history</Text>
     </Pressable>
-  </> : loading ? <Text accessibilityLiveRegion="polite" style={styles.body}>Loading workout history…</Text> : null;
+  </> : status !== "ready" ? <Text accessibilityLiveRegion="polite" style={styles.body}>Loading workout history…</Text> : null;
 
   return <View style={[styles.card, !compact && styles.roomy]}>
     <View style={styles.content} importantForAccessibility={history.detailOpen ? "no-hide-descendants" : "auto"}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.heading}>{title}</Text>
-        {library.status === "ready" && <Text style={styles.context}
-          accessibilityLabel={`Demo client: ${clientName}. Saved on this device.`}>Demo · {clientName}</Text>}
+        {client && <Text style={styles.context}
+          accessibilityLabel={`Demo client: ${client.name}. Saved on this device.`}>Demo · {client.name}</Text>}
       </View>
       {feedback ?? (history.entries.length === 0 ? (
         <Text accessibilityLiveRegion="polite" style={styles.muted}>Finish a workout to see it here.</Text>
@@ -94,10 +82,7 @@ export function WorkoutHistorySection({ title = "Workout history" }: { title?: s
             {feedback ?? (history.detail ? <WorkoutHistoryDetails entry={history.detail} />
               : <Text style={styles.body}>This workout record is unavailable for the selected client. Return to workout history and choose another record.</Text>)}
           </ScrollView>
-          <Pressable accessibilityRole="button" onPress={() => history.dispatch({ type: "back" })}
-            style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-            <Text style={styles.link}>Back to workout history</Text>
-          </Pressable>
+           <BackButton accessibilityLabel="Back to workout history" onPress={() => history.dispatch({ type: "back" })} />
         </View>
       </View>
     </Modal>
@@ -108,12 +93,12 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md },
   content: { gap: spacing.sm },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing.sm, rowGap: spacing.xs },
-  heading: { color: colors.text, fontSize: typography.heading, fontWeight: "500", flexShrink: 1 },
+  heading: { ...textStyles.section, flexShrink: 1 },
   context: { color: colors.textMuted, fontSize: typography.caption, flexShrink: 1 },
   body: { color: colors.text, fontSize: typography.body, lineHeight: typography.bodyLineHeight },
   muted: { color: colors.textMuted, fontSize: typography.label },
   label: { color: colors.text, fontSize: typography.body, fontWeight: "600" },
-  link: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "600", textAlign: "center" },
+  link: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline", textAlign: "center" },
   entry: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: layout.minTouchTarget,
     paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   entryText: { flex: 1, minWidth: 0, gap: spacing.xs },

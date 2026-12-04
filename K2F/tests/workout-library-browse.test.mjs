@@ -3,7 +3,7 @@ import test from "node:test";
 import { libraryData, memoryStorage, registerWorkoutTypes, workoutDraft } from "./helpers/workout-test-support.mjs";
 
 registerWorkoutTypes();
-const { findWorkoutLibraryItem, searchWorkoutLibrary } = await import("../src/workouts/workoutLibraryBrowse.ts");
+const { findWorkoutLibraryItem, scopeWorkoutLibrary, searchWorkoutLibrary } = await import("../src/workouts/workoutLibraryBrowse.ts");
 const { createWorkoutLibraryRepository } = await import("../src/workouts/workoutLibraryRepository.ts");
 const { createWorkoutLibraryService } = await import("../src/workouts/workoutLibraryService.ts");
 
@@ -28,6 +28,10 @@ test("library search finds reusable plans and assigned copies by name or exercis
   const draft = workoutDraft();
   const saved = await library.saveWorkout({ draft, reusable: true, clientIds: ["2", "3"] });
   const data = repository.getState().data;
+  const scoped = scopeWorkoutLibrary(data, "2");
+  assert.deepEqual(scoped.templates, data.templates);
+  assert.deepEqual(searchWorkoutLibrary(scoped, "", clientNames).workouts.map((r) => r.assignment.id), [saved.assignments[0].id]);
+  assert.equal(findWorkoutLibraryItem(scoped, "workout", saved.assignments[1].id), null);
   for (const query of [draft.title, "  bEnCh PrEsS "]) {
     const results = searchWorkoutLibrary(data, query, clientNames);
     assert.deepEqual(results.templates.map((template) => template.id), [saved.templateId]);

@@ -1,51 +1,33 @@
 import { StyleSheet, Text, View } from "react-native";
+import { isUnreadFor, type MessageViewer } from "@/messages/mockMessageCoachClient";
+import { useMessages } from "@/messages/messageStore";
+import { useRestoreClientReadMarkers } from "@/messages/MessageReadState";
+import { useWorkoutLibraryState } from "@/workouts/workoutLibraryStore";
+import { actionColors, colors, navigation, spacing } from "@/theme";
 
-import {
-  isUnreadFor,
-  mockMessages,
-  type MessageViewer,
-} from "@/messages/mockMessageCoachClient";
-import { colors, typography } from "@/theme";
-
-type MessageCountProps = {
-  viewer: MessageViewer;
-};
-
-
-export function MessageCount({ viewer }: MessageCountProps) {
-  const unreadCount = mockMessages.filter((message) =>
-    isUnreadFor(message, viewer),
+export function MessageCount({ viewer }: { viewer: MessageViewer }) {
+  const library = useWorkoutLibraryState();
+  const clientId = viewer === "client" && library.status === "ready" ? library.data.previewClientId : undefined;
+  useRestoreClientReadMarkers(clientId);
+  const unreadCount = useMessages().filter((message) =>
+    (viewer === "coach" || message.clientId === clientId) && isUnreadFor(message, viewer),
   ).length;
 
   if (unreadCount === 0) return null;
 
   return (
     <View style={styles.badge}>
-      <Text style={styles.badgeText}>{unreadCount}</Text>
+      <Text numberOfLines={1} style={styles.badgeText}>{unreadCount}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   badge: {
-  alignItems: "center",
-  backgroundColor: colors.primary,
-  borderColor: colors.surface,
-  borderRadius: 14,
-  borderWidth: 2,
-  height: 28,
-  justifyContent: "center",
-  minWidth: 28,
-  paddingHorizontal: 5,
-  position: "absolute",
-  right: -10,
-  top: -10,
-},
-
-badgeText: {
-  color: colors.surface,
-  fontSize: typography.caption,
-  fontWeight: "700",
-  textAlign: "center",
-},
+    position: "absolute", right: "50%", marginRight: -(spacing.md + spacing.xs), top: -spacing.xs,
+    minHeight: navigation.badgeSize, minWidth: navigation.badgeSize, paddingHorizontal: spacing.xs,
+    alignItems: "center", justifyContent: "center", backgroundColor: actionColors.primary.fill,
+    borderColor: colors.surface, borderRadius: navigation.pillRadius, borderWidth: 1,
+  },
+  badgeText: { color: actionColors.primary.ink, fontSize: navigation.badgeTextSize, fontWeight: "700", textAlign: "center" },
 });

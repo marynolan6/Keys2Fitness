@@ -1,4 +1,5 @@
-import type { ClientWorkoutAssignment, WorkoutLibraryData, WorkoutTemplate } from "./workoutLibraryModel";
+import type { AssignedWorkout } from "./workout";
+import type { AssignmentTarget, ClientWorkoutAssignment, WorkoutLibraryData, WorkoutTemplate } from "./workoutLibraryModel";
 import type { WorkoutHistoryEntry, WorkoutSession } from "./workoutSessionModel";
 
 export type SaveWorkoutPlan = {
@@ -24,6 +25,8 @@ export interface WorkoutLibraryRepository {
   findAssignment(id: string): Promise<ClientWorkoutAssignment | null>;
   getPreviewClientId(): Promise<string>;
   saveWorkoutPlan(plan: SaveWorkoutPlan): Promise<void>;
+  updateAssignment(target: AssignmentTarget, workout: AssignedWorkout): Promise<void>;
+  removeAssignment(target: AssignmentTarget): Promise<void>;
   saveExerciseRecommendation(request: SaveExerciseRecommendation): Promise<void>;
   deleteTemplate(id: string): Promise<void>;
   setPreviewClient(clientId: string): Promise<void>;

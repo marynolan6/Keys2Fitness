@@ -41,9 +41,9 @@ test("coach editor -> assignment -> client notes -> checkpoint -> restart -> das
   editor = workoutEditorReducer(editor, { type: "save-succeeded", result });
   assert.equal(editor.workflow.status, "saved");
 
-  const workout = resolveClientWorkout(app.library.getState().data, "2", null);
+  const workout = resolveClientWorkout(app.library.getState().data, "2");
   assert.equal(workout.id, result.assignments[0].id);
-  assert.equal(resolveClientWorkout(app.library.getState().data, "1", null), null);
+  assert.equal(resolveClientWorkout(app.library.getState().data, "1"), null);
   assert.equal(getWorkoutCoachNote(workout).text, "Keep a controlled tempo.");
   assert.equal(getWorkoutCoachNote(workout).author, "Coach Keys");
   assert.equal(workout.exercises[0].coachNotes, "Pause briefly at the bottom.");
@@ -60,15 +60,15 @@ test("coach editor -> assignment -> client notes -> checkpoint -> restart -> das
   }
   state = workoutSessionReducer(state, { type: "toggle-set", exerciseId, setId });
   await app.training.checkpoint(state.session); // Leave without Pause, as the hook does.
-  const allowed = (id) => canPreviewWorkout(app.library.getState().data, id, "2", () => undefined);
+  const allowed = (id) => canPreviewWorkout(app.library.getState().data, id, "2");
   const active = await app.training.findActiveWorkout(allowed);
   assert.equal(getWorkoutCardLabels(workout, active).action, "Continue workout");
-  assert.equal(await app.training.findActiveWorkout((id) => canPreviewWorkout(app.library.getState().data, id, "1", () => undefined)), null);
+  assert.equal(await app.training.findActiveWorkout((id) => canPreviewWorkout(app.library.getState().data, id, "1")), null);
 
   const restarted = application(storage);
   restarted.setTime(5000);
   await restarted.library.load();
-  const restoredWorkout = resolveWorkoutById(restarted.library.getState().data, active.workoutId, () => undefined);
+  const restoredWorkout = resolveWorkoutById(restarted.library.getState().data, active.workoutId, "2");
   let continued = await restarted.training.openWorkout(restoredWorkout, true);
   assert.equal(continued.timer.runningSince, 1000);
   assert.equal(elapsedWorkoutTime(continued.timer, restarted.time()), 4000);
@@ -143,4 +143,40 @@ test("library use cases accept a domain-only repository with no AsyncStorage or 
   const result = await service.saveWorkout({ draft: workoutDraft(), clientIds: ["2"], reusable: true });
   assert.equal((await repository.findAssignment(result.assignments[0].id)).workout.notesAuthor, "Remote coach");
   assert.equal((await service.assignTemplate({ templateId: result.templateId, clientIds: ["2"] })).length, 1);
+});
+
+test("saved exercise order survives a restart; reordering one assigned copy leaves its template and sibling alone", async () => {
+  const { storage } = memoryStorage();
+  const { plans } = application(storage);
+  const draft = workoutDraft();
+  const bench = draft.exercises[0];
+  const row = { ...bench, id: "row", name: "Seated Cable Row", sets: "2", weightLb: "100", restSeconds: "60" };
+  let editor = { ...createWorkoutEditorState({ availableClientIds: [] }), draft };
+  editor = workoutEditorReducer(editor, { type: "exercise-added", exercise: row });
+  editor = workoutEditorReducer(editor, { type: "exercise-moved", id: row.id, toIndex: 0 });
+  const { templateId, assignments: [alex, sibling] } = await plans.saveWorkout({ draft: editor.draft, clientIds: ["2", "1"], reusable: true });
+
+  const cold = application(storage);
+  const open = (options) => createWorkoutEditorState({ ...options, availableClientIds: [] });
+  const template = await cold.library.findTemplate(templateId);
+  assert.deepEqual(open({ template }).draft.exercises, [row, bench]);
+  const assigned = open({ assignment: await cold.library.findAssignment(alex.id) });
+  const [rowCopy, benchCopy] = assigned.draft.exercises;
+  assert.deepEqual([rowCopy.name, benchCopy.name, rowCopy.restSeconds], [row.name, bench.name, "60"]);
+  const moved = workoutEditorReducer(assigned, { type: "exercise-moved", id: benchCopy.id, toIndex: 0 });
+
+  const write = storage.setItem;
+  storage.setItem = async () => { throw new Error("Disk full"); };
+  await assert.rejects(cold.plans.updateAssignment(moved.assignment, moved.draft), /Disk full/);
+  assert.deepEqual((await cold.library.findAssignment(alex.id)).workout.exercises, alex.workout.exercises);
+  storage.setItem = write;
+  await cold.plans.updateAssignment(moved.assignment, moved.draft);
+
+  const reopened = application(storage);
+  const copy = await reopened.library.findAssignment(alex.id);
+  assert.deepEqual(open({ assignment: copy }).draft.exercises, [benchCopy, rowCopy]);
+  const client = resolveWorkoutById(reopened.library.getState().data, alex.id, "2");
+  assert.deepEqual(client.exercises.map((e) => e.id), [benchCopy.id, rowCopy.id]);
+  assert.deepEqual((await reopened.library.findAssignment(sibling.id)).workout.exercises, sibling.workout.exercises);
+  assert.deepEqual(await reopened.library.findTemplate(templateId), template);
 });

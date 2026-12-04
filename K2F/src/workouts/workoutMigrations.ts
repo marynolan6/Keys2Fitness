@@ -1,11 +1,12 @@
 import { isValidPerformedSets } from "./setPerformance";
+import { isCalendarDate } from "../utils/calendarDate";
 import { draftFromTemplate, validateWorkoutDraft } from "./workoutLibraryModel";
-import type { WorkoutLibraryData, WorkoutTemplate } from "./workoutLibraryModel";
+import type { ClientWorkoutAssignment, WorkoutLibraryData, WorkoutTemplate } from "./workoutLibraryModel";
 import type { WorkoutHistoryEntry, WorkoutSession } from "./workoutSessionModel";
 import { getWorkoutProgress } from "./workoutProgress";
 import type { WorkoutExercise } from "./workout";
 
-export const workoutSchemaVersion = 3;
+export const workoutSchemaVersion = 4;
 export const workoutSessionSchemaVersion = 3;
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -35,11 +36,13 @@ function validateLibrary(value: unknown): WorkoutLibraryData {
       new Set(value.templates.map((template) => template.id)).size !== value.templates.length || !Array.isArray(value.assignments) ||
       !value.assignments.every((assignment) => {
         if (!isRecord(assignment) || !nonempty(assignment.id) || !nonempty(assignment.clientId) || !nonempty(assignment.templateId) ||
+            (assignment.revision !== undefined && !integer(assignment.revision, 0)) ||
             typeof assignment.assignedAt !== "string" || !Number.isFinite(Date.parse(assignment.assignedAt)) || !isRecord(assignment.workout)) return false;
         const workout = assignment.workout;
-        return workout.id === assignment.id && nonempty(workout.title) && workout.status === "current" &&
+        return workout.id === assignment.id && nonempty(workout.title) && (workout.status === "current" || workout.status === "upcoming") &&
+          (workout.scheduledDate === undefined || (typeof workout.scheduledDate === "string" && isCalendarDate(workout.scheduledDate))) &&
           (workout.durationMinutes === undefined || integer(workout.durationMinutes, 1)) &&
-          [workout.notes, workout.notesAuthor, workout.notesUpdatedAt].every(optionalText) &&
+          [workout.notes, workout.notesAuthor, workout.notesUpdatedAt, workout.scheduleLabel].every(optionalText) &&
           Array.isArray(workout.exercises) && workout.exercises.length > 0 && workout.exercises.every((exercise) =>
             isRecord(exercise) && nonempty(exercise.id) && nonempty(exercise.name) && integer(exercise.sets, 1) && integer(exercise.reps, 1) &&
             typeof exercise.weight === "string" && exercise.completed === false && optionalRest(exercise.restSeconds) &&
@@ -56,14 +59,17 @@ export function migrateWorkoutLibraryV1(value: unknown) {
   return { schemaVersion: workoutSchemaVersion, data: validateLibrary(value) };
 }
 
-export function decodeWorkoutLibrary(raw: string): { data: WorkoutLibraryData; migrated: boolean } {
+export function decodeWorkoutLibrary(raw: string, legacySamples: readonly ClientWorkoutAssignment[] = []): { data: WorkoutLibraryData; migrated: boolean } {
   const value: unknown = JSON.parse(raw);
   if (!isRecord(value)) return invalid("workout library");
-  if (value.schemaVersion !== undefined) {
-    if (value.schemaVersion !== workoutSchemaVersion && value.schemaVersion !== 2) throw new Error("This workout library uses an unsupported storage version. Your saved data has not been replaced.");
-    return { data: validateLibrary(value.data), migrated: value.schemaVersion !== workoutSchemaVersion };
-  }
-  return { data: migrateWorkoutLibraryV1(value).data, migrated: true };
+  if (value.schemaVersion === workoutSchemaVersion) return { data: validateLibrary(value.data), migrated: false };
+  if (value.schemaVersion !== undefined && value.schemaVersion !== 2 && value.schemaVersion !== 3) throw new Error("This workout library uses an unsupported storage version. Your saved data has not been replaced.");
+  const data = value.schemaVersion === undefined ? migrateWorkoutLibraryV1(value).data : validateLibrary(value.data);
+  // Old sample links and checkpoints used these IDs. Keep them manageable without replacing a client's current plan.
+  const samples = legacySamples.filter((sample) => !data.assignments.some((a) => a.id === sample.id)).map((sample) =>
+    sample.workout.status === "current" && data.assignments.some((a) => a.clientId === sample.clientId)
+      ? { ...sample, workout: { ...sample.workout, status: "upcoming" as const } } : sample);
+  return { data: { ...data, assignments: [...data.assignments, ...samples] }, migrated: true };
 }
 
 export const encodeWorkoutLibrary = (data: WorkoutLibraryData) => JSON.stringify({ schemaVersion: workoutSchemaVersion, data });
@@ -74,6 +80,7 @@ export function normalizeWorkoutSession(value: unknown, workoutId: string, legac
       isRecord(exercise) && nonempty(exercise.id) && typeof exercise.name === "string" && typeof exercise.completed === "boolean" &&
       integer(exercise.sets, 0) && integer(exercise.reps, 0) && optionalText(exercise.weight) &&
       [exercise.instructions, exercise.coachNotes, exercise.alternative, exercise.recommendation].every(optionalText) && optionalRest(exercise.restSeconds) &&
+      (exercise.usingAlternative === undefined || (exercise.usingAlternative === true && nonempty(exercise.alternative))) &&
       (exercise.actualSets === undefined || isValidPerformedSets(exercise.actualSets)))) return invalid("workout checkpoint");
   if (value.updatedAt !== undefined && (typeof value.updatedAt !== "number" || !Number.isFinite(value.updatedAt) || value.updatedAt < 0)) return invalid("workout checkpoint");
   const timer = value.timer ?? (legacy && value.paused === true ? { status: "paused", elapsedMs: 0, runningSince: null } : null);

@@ -1,5 +1,5 @@
 import type { NutritionTargets } from "../utils/nutrition";
-import { nutrients } from "../utils/nutrition";
+import { isNutritionAmount, nutrients } from "../utils/nutrition";
 
 export type NutritionPlan = {
   targets: NutritionTargets;
@@ -21,7 +21,7 @@ export function validateNutritionPlan(draft: NutritionPlanDraft) {
   const errors: Partial<Record<keyof NutritionTargets, string>> = {};
   for (const key of nutrients) {
     const text = draft.targets[key].trim();
-    if (text !== "" && (!/^\d+(?:\.\d+)?$/.test(text) || !Number.isFinite(Number(text)) || Number(text) > Number.MAX_SAFE_INTEGER)) {
+    if (text !== "" && !isNutritionAmount(text)) {
       errors[key] = "Enter zero or a positive number, or leave blank for Not assigned.";
     }
   }

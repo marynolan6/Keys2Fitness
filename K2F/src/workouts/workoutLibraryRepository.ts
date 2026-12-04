@@ -1,4 +1,4 @@
-import type { WorkoutLibraryData } from "./workoutLibraryModel";
+import type { AssignmentTarget, WorkoutLibraryData } from "./workoutLibraryModel";
 import { decodeWorkoutLibrary, encodeWorkoutLibrary } from "./workoutMigrations";
 import type { ObservableWorkoutLibraryRepository, SaveExerciseRecommendation, SaveWorkoutPlan, WorkoutLibraryState } from "./workoutRepositories";
 import { createStorageQueue, type KeyValueStorage } from "../lib/queuedStorage";
@@ -20,8 +20,9 @@ export function createWorkoutLibraryRepository(storage: KeyValueStorage, initial
       publish({ status: "loading", data: state.data, error: "" });
       try {
         const raw = await storage.getItem(workoutLibraryKey);
-        const decoded = raw === null ? { data: initialData, migrated: false } : decodeWorkoutLibrary(raw);
-        if (decoded.migrated) await storage.setItem(workoutLibraryKey, encodeWorkoutLibrary(decoded.data));
+        const decoded = raw === null ? { data: initialData, migrated: false } : decodeWorkoutLibrary(raw, initialData.assignments);
+        // Seed dated samples once; a cold start tomorrow must not move the calendar.
+        if (raw === null || decoded.migrated) await storage.setItem(workoutLibraryKey, encodeWorkoutLibrary(decoded.data));
         publish({ status: "ready", data: decoded.data, error: "" });
       } catch (error) {
         publish({ status: "error", data: state.data, error: error instanceof Error ? error.message : "Your library could not be loaded." });
@@ -76,11 +77,18 @@ export function createWorkoutLibraryRepository(storage: KeyValueStorage, initial
       if (exercise.recommendation !== command.expectedRecommendation && exercise.recommendation !== command.recommendation) {
         throw new Error("This recommendation changed. Reopen the editor before saving.");
       }
-      return { ...data, assignments: data.assignments.map((item) => item !== assignment ? item : { ...item,
+      return { ...data, assignments: data.assignments.map((item) => item !== assignment ? item : { ...item, revision: (item.revision ?? 0) + 1,
         workout: { ...item.workout, exercises: item.workout.exercises.map((row) => row !== exercise ? row : {
           ...row, recommendation: command.recommendation,
         }) } }) };
     });
+  }
+
+  function reviewedAssignment(data: WorkoutLibraryData, target: AssignmentTarget) {
+    const copy = data.assignments.find((item) => item.id === target.assignmentId && item.clientId === target.clientId);
+    if (!copy) throw new Error("This workout is no longer assigned to this client.");
+    if ((copy.revision ?? 0) !== target.revision) throw new Error("This assignment changed. Reopen it to review the latest version.");
+    return copy;
   }
 
   return {
@@ -92,6 +100,15 @@ export function createWorkoutLibraryRepository(storage: KeyValueStorage, initial
     findAssignment: (id) => read((data) => data.assignments.find((assignment) => assignment.id === id) ?? null),
     getPreviewClientId: () => read((data) => data.previewClientId),
     saveWorkoutPlan, saveExerciseRecommendation,
+    updateAssignment: (target, workout) => persist((data) => {
+      const copy = reviewedAssignment(data, target);
+      if (workout.id !== copy.id) throw new Error("This workout does not match the assignment.");
+      return { ...data, assignments: data.assignments.map((item) => item === copy ? { ...copy, revision: target.revision + 1, workout } : item) };
+    }),
+    removeAssignment: (target) => persist((data) => {
+      const copy = reviewedAssignment(data, target);
+      return { ...data, assignments: data.assignments.filter((item) => item !== copy) };
+    }),
     deleteTemplate: (id) => persist((data) => ({ ...data, templates: data.templates.filter((template) => template.id !== id) })),
     setPreviewClient: (clientId) => persist((data) => ({ ...data, previewClientId: clientId })),
   };

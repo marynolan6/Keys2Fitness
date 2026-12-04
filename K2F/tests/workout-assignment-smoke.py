@@ -1,36 +1,8 @@
 """K2F-39 Android smoke; removes all fixture data on success or failure."""
 import argparse
-import re
 
-from helpers.android_ui import adb, bounds, fill, open_route, scroll_to, snapshot, tap, wait_for
+from helpers.android_ui import adb, fill, open_route, scroll_to, snapshot, tap, wait_for
 from helpers.workout_sandbox import smoke_title, workout_sandbox
-
-
-def assignment_actions(title, open_label=None):
-    scroll_to("Your assigned workouts")
-    width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
-    labels = []
-    for _ in range(24):
-        nodes = snapshot()
-        for node in nodes:
-            label = node.get("content-desc", "")
-            if not label.startswith("Open assigned workout " + title + " from "):
-                continue
-            if label not in labels:
-                labels.append(label)
-            if label == open_label:
-                # The whole card is now the action. A tall card doesn't need to
-                # fit completely in the viewport to tap its visible middle.
-                left, top, right, bottom = bounds(node)
-                top, bottom = max(top, height // 8), min(bottom, height * 4 // 5)
-                if bottom > top:
-                    adb("shell", "input", "tap", str((left+right)//2), str((top+bottom)//2))
-                    return labels
-        if any(node.get("text") == "Your current goal" for node in nodes):
-            assert not open_label, "Could not open dated assignment: " + str(open_label)
-            return labels
-        adb("shell", "input", "swipe", str(width // 2), str(height * 2 // 3), str(width // 2), str(height * 2 // 5), "500")
-    raise AssertionError("Could not reach the end of the assigned workouts section")
 
 
 def main(base_url):
@@ -39,11 +11,6 @@ def main(base_url):
 
     title = smoke_title("Assignment")
     print("Fixture: " + title, flush=True)
-    for client_id, name in [("2", "Alex Morgan"), ("1", "Spencer"), ("2", "Alex Morgan")]:
-        route("coach/workouts?clientId=" + client_id)
-        scroll_to("Selected clients: " + name)
-        assert scroll_to("Assign to " + name).get("checked") == "true"
-    print("PASS: changing client context refreshes the retained library selection", flush=True)
     route("coach/workouts/editor?clientId=2")
     fill("Workout name", title)
     tap("Add exercise")
@@ -59,9 +26,20 @@ def main(base_url):
     adb("shell", "input", "keyevent", "4")
     scroll_to("Assign workout · 1 selected")
     tap("Assign workout · 1 selected")
+    tap("Use today")
     tap("Confirm assignment")
     wait_for("Workout Library")
+    fill("Search workouts and templates", title)
+    tap("Assign or manage " + title)
     scroll_to("Assigned to Alex Morgan")
+    tap("Hide actions for " + title)
+    for client_id, name in [("2", "Alex Morgan"), ("1", "Spencer"), ("2", "Alex Morgan")]:
+        route("coach/workouts?clientId=" + client_id)
+        fill("Search workouts and templates", title)
+        tap("Assign or manage " + title)
+        assert scroll_to("Assign to " + name).get("checked") == "true"
+        tap("Hide actions for " + title)
+    print("PASS: changing client context refreshes the retained library selection", flush=True)
     route("coach-client/2/workouts")
     scroll_to(title)
     tap("Preview " + title + " as Alex Morgan")
@@ -72,12 +50,14 @@ def main(base_url):
     route("client/home")
     tap("Change demo workout client")
     tap("Preview workouts for Spencer")
-    wait_for("Demo workout client: Spencer")
-    assert not assignment_actions(title), "Alex's workout appeared on Spencer's dashboard"
+    scroll_to("Demo workout client: Spencer")
+    route("client/home/calendar")
+    tap("Upcoming")
+    assert not any(n.get("text") == title for n in snapshot()), "Alex's workout appeared for Spencer"
     route("client/home")
     tap("Change demo workout client")
     tap("Preview workouts for Alex Morgan")
-    assert len(assignment_actions(title)) == 1
+    scroll_to(title)
     print("PASS: assignment appears for Alex and not Spencer", flush=True)
 
     route("coach/workouts?clientId=2")
@@ -86,18 +66,19 @@ def main(base_url):
     wait_for("Edit template")
     adb("shell", "input", "keyevent", "4")
     assert scroll_to("Search workouts and templates", editable=True).get("text") == title
-    tap("Select " + title + " for assignment")
+    tap("Assign or manage " + title)
     tap("Assign workout · 1 selected")
     wait_for("Workout: " + title)
     tap("Cancel assignment")
     tap("Assign workout · 1 selected")
     tap("Confirm assignment")
     scroll_to("Assigned " + title + " to Alex Morgan.")
-    route("client/home")
-    # Both latest and earlier assigned copies must remain reachable.
-    labels = assignment_actions(title)
-    assert len(labels) == 2, labels
-    assignment_actions(title, open_label=labels[-1])
+    route("client/home/calendar")
+    # Same title, two independent copies: the first is scheduled for today, the second is undated.
+    tap("Upcoming")
+    scroll_to(title)
+    tap("Unscheduled")
+    tap("View workout details for " + title + ", No date set · Unscheduled")
     wait_for("Start Workout")
     wait_for(title)
     adb("shell", "am", "force-stop", "host.exp.exponent")

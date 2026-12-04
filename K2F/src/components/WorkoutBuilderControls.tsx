@@ -5,20 +5,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CoachClient } from "@/clients/mockClients";
 import { reloadCoachClients, type ClientsLoadStatus } from "@/clients/clientStore";
 import { ClientAvatar } from "@/components/ClientAvatar";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 import { exerciseCatalog } from "@/workouts/exerciseCatalog";
+import { ActionButton as BuilderButton } from "./ActionButton";
 
-export function BuilderButton({ label, onPress, secondary = false, danger = false, disabled = false, accessibilityLabel, selected }: {
-  label: string; onPress: () => void; secondary?: boolean; danger?: boolean; disabled?: boolean;
-  accessibilityLabel?: string; selected?: boolean;
-}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} disabled={disabled}
-    accessibilityState={{ disabled, selected }} onPress={onPress}
-    style={({ pressed }) => [builderStyles.button, secondary && builderStyles.secondary,
-      danger && builderStyles.danger, pressed && builderStyles.pressed, disabled && builderStyles.disabled]}>
-    <Text style={[builderStyles.buttonText, secondary && builderStyles.secondaryText]}>{label}</Text>
-  </Pressable>;
-}
+export { BuilderButton };
 
 export function BuilderField({ label, value, onChange, multiline = false, error, keyboardType = "default", disabled = false, accessibilityLabel }: {
   label: string; value: string; onChange: (value: string) => void; multiline?: boolean;
@@ -26,7 +17,7 @@ export function BuilderField({ label, value, onChange, multiline = false, error,
 }) {
   return <View style={builderStyles.field}>
     <Text style={builderStyles.label}>{label}</Text>
-    <TextInput accessibilityLabel={accessibilityLabel ?? label} value={value} onChangeText={onChange} multiline={multiline}
+    <TextInput accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={error} aria-invalid={!!error} value={value} onChangeText={onChange} multiline={multiline}
       editable={!disabled} keyboardType={keyboardType} textAlignVertical={multiline ? "top" : "center"}
       style={[builderStyles.input, multiline && builderStyles.multiline, error && builderStyles.invalid]} />
     {error && <Text accessibilityRole="alert" style={builderStyles.error}>{error}</Text>}
@@ -88,18 +79,19 @@ export function ClientAssignmentPicker({ clients, loadStatus, selected, onChange
   })}</View>;
 }
 
-export function ExercisePicker({ title, onSelect, onClose }: {
+export function ExercisePicker({ title, onSelect, onClose, catalog = exerciseCatalog, allowCustom = true }: {
   title: string; onSelect: (exercise: { name: string; instructions: string }) => void; onClose: () => void;
+  catalog?: readonly { name: string; instructions: string }[]; allowCustom?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const insets = useSafeAreaInsets();
   const query = search.trim().toLowerCase();
-  const results = exerciseCatalog.filter((exercise) => exercise.name.toLowerCase().includes(query));
+  const results = catalog.filter((exercise) => exercise.name.toLowerCase().includes(query));
   return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
     <View style={[builderStyles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
       <View accessibilityViewIsModal style={builderStyles.modal}>
         <Text accessibilityRole="header" style={builderStyles.heading}>{title}</Text>
-        <BuilderField label="Search exercises or enter a custom name" value={search} onChange={setSearch} />
+        <BuilderField label={allowCustom ? "Search exercises or enter a custom name" : "Search lifts"} value={search} onChange={setSearch} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={builderStyles.field}>
           {results.map((exercise) => <Pressable key={exercise.name} accessibilityRole="button"
             accessibilityLabel={`Choose ${exercise.name}`} onPress={() => onSelect(exercise)}
@@ -107,10 +99,10 @@ export function ExercisePicker({ title, onSelect, onClose }: {
             <Text style={builderStyles.label}>{exercise.name}</Text>
             <Text style={builderStyles.muted}>{exercise.instructions}</Text>
           </Pressable>)}
-          {query && !exerciseCatalog.some((exercise) => exercise.name.toLowerCase() === query) &&
+          {allowCustom && query.length > 0 && !catalog.some((exercise) => exercise.name.toLowerCase() === query) &&
             <BuilderButton label={`Use custom exercise: ${search.trim()}`} secondary
               onPress={() => onSelect({ name: search.trim(), instructions: "" })} />}
-          {!results.length && <Text style={builderStyles.muted}>No catalog matches. Use your custom name above.</Text>}
+          {!results.length && <Text style={builderStyles.muted}>{allowCustom ? "No catalog matches. Use your custom name above." : "No lifts match. Try another name."}</Text>}
         </ScrollView>
         <BuilderButton label="Close exercise picker" secondary onPress={onClose} />
       </View>
@@ -122,28 +114,22 @@ export const builderStyles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg,
     paddingBottom: spacing.xl, gap: spacing.md },
-  title: { color: colors.text, fontSize: typography.title, fontWeight: "300", flexShrink: 1 },
-  heading: { color: colors.text, fontSize: typography.heading, fontWeight: "500", flexShrink: 1 },
-  label: { color: colors.text, fontSize: typography.label, fontWeight: "600", flexShrink: 1 },
-  muted: { color: colors.textMuted, fontSize: typography.caption, lineHeight: typography.bodyLineHeight },
+  title: { ...textStyles.page, flexShrink: 1 },
+  heading: { ...textStyles.section, flexShrink: 1 },
+  label: { ...textStyles.label, flexShrink: 1 },
+  muted: textStyles.meta,
   feedback: { color: colors.primaryDark, fontSize: typography.body },
   error: { color: colors.danger, fontSize: typography.label },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md, gap: spacing.md },
+  card: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
   field: { gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
   actions: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
   stacked: { flexDirection: "column", alignItems: "stretch" },
   flex: { flex: 1 },
-  input: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radii.control,
+  input: { backgroundColor: colors.surface, borderColor: colors.controlBorder, borderWidth: 1, borderRadius: radii.control,
     color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, padding: spacing.sm },
   multiline: { minHeight: layout.minTouchTarget * 2 },
   invalid: { borderColor: colors.danger },
-  button: { minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget * 2, padding: spacing.sm,
-    borderRadius: radii.button, backgroundColor: colors.primaryDark, alignItems: "center", justifyContent: "center", flexGrow: 1 },
-  buttonText: { fontSize: typography.label, fontWeight: "600", color: colors.surface, textAlign: "center" },
-  secondary: { backgroundColor: colors.surfaceMuted },
-  secondaryText: { color: colors.primaryDark },
-  danger: { backgroundColor: colors.danger },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.5 },
   selected: { backgroundColor: colors.surfaceMuted },

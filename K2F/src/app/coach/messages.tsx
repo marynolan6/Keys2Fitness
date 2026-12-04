@@ -1,50 +1,47 @@
 // K2F-97: Coach-facing message list
+import { useState } from "react";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
-import { PageTitle } from "@/components/K2FBrand";
+import { MessagingHeader } from "@/messages/MessageFeatures";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
+import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 
 // K2F-97: Import all clients so the coach can see everyone,
 // including clients who haven't sent messages yet.
-import { demoClients } from "@/clients/mockClients";
+import { demoClients, searchClientsByName } from "@/clients/mockClients";
 
-// Existing mock messages used to display conversation previews.
-import { coachMessages } from "@/messages/mockMessagesCoach";
+import { getThreadMessages, useMessages } from "@/messages/messageStore";
+import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, layout, radii, spacing, typography } from "@/theme";
 
 export default function CoachMessages() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const coachMessages = useMessages();
+  const [query, setQuery] = useState("");
 
-  // K2F-97: Build the conversation list from all clients,
+  // Build the conversation list from all clients,
   // instead of only clients who already have messages.
-  const conversations = demoClients.map((client) => {
+  const filteredClients = searchClientsByName(demoClients, query);
 
+  const conversations = filteredClients.map((client) => {
     // Find messages belonging to the current client.
-    const messages = coachMessages
-      .filter((message) => message.clientId === client.id)
-      .sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() -
-          new Date(b.createdAt).getTime()
-      );
+    const messages = getThreadMessages(coachMessages, client.id);
 
     // Get the most recent message for this client.
     const latestMessage = messages[messages.length - 1];
 
     // Count unread messages for this specific client.
     const unreadCount = messages.filter(
-      (message) => message.unread && !message.fromCoach
+      (message) => isUnreadFor(message, "coach")
     ).length;
 
     return {
@@ -56,23 +53,30 @@ export default function CoachMessages() {
 
   return (
     <ThemedBackground>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.md }]}>
-
-        {/* Returns the coach to the dashboard. */}
-        <Pressable onPress={() => router.replace("/coach")}>
-          <Text style={styles.backButton}>← Back</Text>
-        </Pressable>
-
-        <PageTitle style={styles.title}>Messages</PageTitle>
-
+      <MessagingHeader title="Messages" backLabel="Back from coach inbox" onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")}>
+        <ConversationSearchBar
+          query={query}
+          onChangeQuery={setQuery}
+          placeholder="Search clients by name"
+          accessibilityLabel="Search clients by name"
+          autoFocus={false}
+        />
+      </MessagingHeader>
+      <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.container}>
         {/* K2F-98: Display every client in the list. */}
-        {conversations.map(
+        {query.trim().length > 0 && conversations.length === 0 ? (
+          <View style={styles.emptySearch}>
+            <Text style={styles.emptySearchText}>
+              No clients found for “{query.trim()}”.
+            </Text>
+          </View>
+        ) : conversations.map(
           ({ client, latestMessage, unreadCount }) => (
             <Pressable
               key={client.id}
               accessibilityRole="button"
               accessibilityLabel={`Open conversation with ${client.name}`}
-              style={styles.messageCard}
+              style={({ pressed }) => [styles.messageCard, pressed && styles.pressed]}
 
               // K2F-282: Open the selected client's conversation.
               // Pass the client ID so the correct messages appear.
@@ -105,7 +109,7 @@ export default function CoachMessages() {
                 {/* Only show a time if this client has messages. */}
                 {latestMessage ? (
                   <Text style={styles.time}>
-                    {latestMessage.time}
+                    {new Date(latestMessage.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
                   </Text>
                 ) : null}
               </View>
@@ -114,7 +118,7 @@ export default function CoachMessages() {
               <Text style={styles.message}>
                 {latestMessage
                   ? latestMessage.message
-                  : "No messages yet — tap to start a conversation"}
+                  : "No messages yet"}
               </Text>
 
               {/* Only show unread count when there are unread messages. */}
@@ -127,7 +131,7 @@ export default function CoachMessages() {
             </Pressable>
           )
         )}
-      </ScrollView>
+      </TabScrollView>
     </ThemedBackground>
   );
 }
@@ -136,25 +140,25 @@ export default function CoachMessages() {
 const styles = StyleSheet.create({
   container: {
     padding: spacing.lg,
+    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
   },
-  backButton: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
-    fontWeight: "700",
-    marginBottom: spacing.lg,
-  },
-  title: {
-    marginTop: spacing.sm,
-    color: colors.text,
-    fontSize: typography.title,
-    fontWeight: "700",
-    marginBottom: spacing.lg,
-  },
+  pressed: { backgroundColor: colors.surfaceMuted },
   messageCard: {
     backgroundColor: colors.surface,
     borderRadius: radii.card,
     marginBottom: spacing.md,
     padding: spacing.md,
+  },
+  emptySearch: {
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderRadius: radii.card,
+    padding: spacing.lg,
+  },
+  emptySearchText: {
+    color: colors.textMuted,
+    fontSize: typography.body,
+    textAlign: "center",
   },
   header: {
     alignItems: "center",

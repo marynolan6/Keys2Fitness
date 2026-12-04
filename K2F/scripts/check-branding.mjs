@@ -33,6 +33,14 @@ for (const page of pages) {
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
   const marks = [...body.matchAll(/<[^>]*\bdata-testid="k2f-(section|welcome)-brand"[^>]*>/g)];
   const fail = (message) => errors.push(`${route}: ${message}`);
+  if (/[‹←]\s*Back\b/i.test(body)) fail("Use BackButton instead of a typed back arrow.");
+  for (const [tag] of body.matchAll(/<[^>]+\baria-label="Back(?:\s[^"]*)?"[^>]*>/g)) {
+    if (tag.includes('aria-label="Back to Today"')) continue; // A date action, not navigation.
+    if (!tag.includes('data-testid="k2f-back-button"') || !tag.includes('role="button"')) fail("Use BackButton for custom Back navigation.");
+  }
+  if (["/coach-videos", "/coach-videos/[videoId]", "/client/home/nutrition"].includes(route) && !body.includes('data-testid="k2f-back-button"')) {
+    fail("Expected the shared BackButton in the section masthead.");
+  }
   const titles = [...body.matchAll(/<[^>]*\bdata-testid="k2f-page-title"[^>]*>([\s\S]*?)<\//g)];
   if (titles.length !== 1 || !titles[0][0].includes('role="heading"') || !titles[0][1].replace(/<[^>]+>/g, "").trim()) {
     fail("Expected one visible, accessible PageTitle.");
@@ -40,6 +48,8 @@ for (const page of pages) {
   }
   if (messaging.has(route)) {
     if (marks.length) fail("Messaging must use its conversation header without a brand row.");
+    const back = [...body.matchAll(/data-testid="k2f-back-button"/g)];
+    if (back.length !== 1 || back[0].index > titles[0].index) fail("Expected one Back button before the messaging title.");
     continue;
   }
   const welcome = route.startsWith("/auth/");
@@ -61,4 +71,4 @@ for (const page of pages) {
   }
 }
 if (!checked || errors.length) throw new Error(errors.join("\n") || "No content screens checked.");
-console.log(`Brand and heading checks passed on ${checked} exported screens.`);
+console.log(`Brand, heading and Back button checks passed on ${checked} exported screens.`);

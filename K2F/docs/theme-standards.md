@@ -2,6 +2,33 @@
 
 Use the shared blue/white palette, screen gradient, typography, spacing, radii, and touch-target tokens from `src/theme.ts`. App screens use `ThemedBackground`; reusable visual rules belong in the theme rather than role-specific copies.
 
+## Tappable controls
+
+- **Make the action visible before the first tap.** Use a filled or outlined button, an underlined text link, or a labeled action row with a familiar icon. A pressed state alone does not tell someone where to tap. Use a visible text label when the icon's meaning is ambiguous. See the [U.S. Web Design System button guidance](https://designsystem.digital.gov/components/button/#usability-guidance).
+- **Size the icon and its target separately.** Use at least `layout.minTouchTarget` (48 × 48 dp) for the whole control, with `spacing.sm` (8 dp) between adjacent controls where possible. Use a recognizable symbol instead of punctuation for icon-only buttons. The nutrition day selector uses 32 dp arrows. See [Android's touch-target guidance](https://support.google.com/accessibility/android/answer/7101858?hl=en).
+- **Check contrast in context.** Normal-size text needs at least [4.5:1 contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Icons and visual cues needed to identify an enabled control or its state need at least [3:1 against adjacent colors](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Use a solid background when a gradient makes contrast unreliable.
+- **Make states match behavior.** Show press feedback, preserve visible keyboard focus, and give each control an accessible role and action label. If an action is unavailable, distinguish it visually, disable activation, and expose the disabled state to assistive technology. Check the default, pressed, and disabled states at narrow width with large text.
+
+![Nutrition date selector with an outlined Previous day button and a muted Next day button on Today](images/nutrition-date-controls.png)
+
+On Android, both date buttons measured 50 × 50 dp at 320 dp with 1.5× text, 390 dp, and 800 dp. The enabled arrow has 8.15:1 contrast against white. Previous day, Next day, and Back to Today changed the selected date; tapping Next day on Today did nothing.
+
+## Back buttons
+
+Use the same compact [`BackButton`](../src/components/BackButton.tsx) on client and coach screens and detail sheets. Its outline fits the platform chevron and visible **Back** label with 8 dp of padding on each side. The label scales, the touch target stays at least 48 × 48 dp, and `ActionButton` supplies press feedback and keyboard focus. On branded detail pages, `SectionMasthead` places Back on the leading edge below the brand and above the title. In Messaging, keep Back at the leading edge of the fixed header so scrolling, search and typing never move it offscreen.
+
+```tsx
+<SectionMasthead coach backLabel="Back from video review" onBack={goBack} />
+// Without a masthead, such as a conversation or a history detail sheet:
+<BackButton accessibilityLabel="Back to workout history" onPress={closeDetail} />
+```
+
+The caller owns navigation. Return to the entry screen with the same client or list filter. With no history, the Messages tabs return to their role’s Home; a coach thread returns to its named source or the inbox. A sheet's Back action dismisses the detail. Keep native stack Back in minimal display mode where available. Close, Cancel, date steppers and **Back to Today** are distinct actions. Verify a normal entry and a direct entry, plus the full button and wordmark at 320 dp with 1.5× text.
+
+[Client chat](images/client-messages.png) · [Coach inbox and conversation](images/coach-messages.png) · [Coach video review masthead](images/video-review-back.png)
+
+On Android, the Back button in each Messaging header measured 80 × 48 dp at 390 and 800 dp wide. At 320 dp with 1.5× text it grew to 98 × 48 dp. Its bounds stayed fixed while scrolling and while the keyboard was open.
+
 ## Required screen branding
 
 Every new or modified client and coach tab, section, and detail screen must show one [`K2FBrand`](../src/components/K2FBrand.tsx) at the top of its content, before the page title or greeting. This applies to loading, empty, error, and unavailable-item views as well as populated screens. Use [`BrandedPage`](../src/components/BrandedPage.tsx) for a simple page; it supplies the brand, heading, scroll area, and safe spacing. A screen with a custom scroll container places `K2FBrand` itself.
@@ -10,8 +37,9 @@ Every new or modified client and coach tab, section, and detail screen must show
 - **Section header:** use the bundled `assets/images/K2F-Logo.png` beside `KEYS2FITNESS`. Pass `coach` for coach routes, including client detail views opened by a coach. The shared header uses a 40 dp mark and an 18 sp base wordmark. Allow system font scaling and wrapping. Do not shrink, crop, or create a separate logo for a tab.
 - **Placement and accessibility:** keep the logo clear of the status bar and notches. A native navigation bar may sit above it. The logo and name form one accessible image called `Keys2Fitness` or `Keys2Fitness, coach`. Use the shared `PageTitle` for the main heading or greeting. It supplies heading semantics and wraps long titles. Section headings inside cards remain ordinary headings.
 - **Messaging exception:** the Messages tabs and individual conversations show the list title or participant name instead of a brand row. Redirects have no screen content, and task dialogs do not repeat their parent screen's header. Keep the brand out of the bottom tab bar.
-- **Dashboards:** use `DashboardGreeting` with the device's local clock: morning before noon, afternoon until 6 pm, evening until midnight. Use the signed-in coach's first name or `Coach`. The client keeps its selected demo/profile name. Coach overview tiles share the tallest tile's natural height and the same column width. Stack them on compact or large-text layouts without truncating counts or actions.
-- **Coach tile icons:** use ▶ for Videos to Review, 💬 for Recent Messages, 👥 for Active Clients, and 📊 for Client Activity. Center each icon in a 48 dp circle. Show the count once in the summary below the title. Labels and counts follow the device's text size.
+- **Dashboards:** use `DashboardGreeting` with the device's local clock: morning before noon, afternoon until 6 pm, evening until midnight. Use the signed-in coach's first name or `Coach`. The client keeps its selected demo/profile name. Both roles use `DashboardGrid` for four equal-height shortcuts. Stack them on compact or large-text layouts without truncating counts or actions.
+- **Client Home layout preview:** put today's scheduled workout first and the current goal second. Keep Recent messages, Nutrition, Workout calendar and Workout history in the shortcut grid below the goal. Preserve Continue for an unfinished workout and keep the demo client picker below the shortcuts. [Preview the layout](images/client-home-layout-preview.png).
+- **Coach Home, local review candidate:** lead with the form-check inbox, its pending count, and the oldest submission. The four equal tiles remain shortcuts. Use native video, message, group, and activity symbols; the whole tile is tappable. The wider layout places the latest check-in beside the inbox and shortcuts.
 - Change sizing in [`src/theme.ts`](../src/theme.ts), not in individual screens.
 
 ### Check on every code change
@@ -20,29 +48,54 @@ Run `npm run check:branding` from `K2F/` before handoff. The **Screen branding**
 
 For UI changes, also inspect the affected screens on Android at 320 dp with 1.5× text, about 390 dp, and tablet width. Check safe areas, title wrapping, empty/loading/error states, and navigation back. On coach Home, compare all four cards, open each action, and check the check-in preview. Record what you ran. The export checks initial markup; it cannot detect a clipped native label or a missing brand in a later state.
 
+Review the [current screenshots and refresh rule](images/README.md#when-to-update-screenshots) before handing off a UI change.
+
 Android previews: [Coach dashboard](images/coach-dashboard.png) · [Client dashboard](images/client-home.png) · [Welcome](images/branded-login.png).
 
 **Sprint 4 verification:** the export check passed on 26 content screens. Android measured all four coach tiles at 164 × 153 dp on a 390 dp phone, 272 × 183 dp on a 320 dp phone with 1.5× text, and 265 × 135 dp at 800 dp tablet width. The four tile actions, check-in link, workout library link, unavailable workout/client views, back navigation, and messaging exceptions were checked in Expo Go. The greeting test covers local midnight, noon, and 6 pm.
 
 ## Bottom navigation
 
-Client and coach navigation must have the same visual treatment. Both layouts render `AppTabBar` with a `role` prop and share `AppQuickAccessMenu`. Role-specific destinations and identity do not change the bar's styling.
+Client and coach use one bottom navigation design. Both tab layouts render [`AppTabBar`](../src/components/AppTabBar.tsx) and open [`AppQuickAccessMenu`](../src/components/AppQuickAccessMenu.tsx). Screens inherit the bar from their layout. Only destinations, labels, icons, and unread counts vary by role.
 
-- White surface, rounded top corners, subtle border, and muted active-icon pill.
+**Approved: option A, plus inside the floating oval.** [Implemented client and coach bars on Android](images/floating-nav-android.png) · [Original design comparison](images/floating-nav-both-roles.png).
+
+- The bar is a white oval with a subtle border and shadow. At 390 dp it is 358 dp wide and 72 dp high. Its dark-blue, 56 dp plus sits between tabs two and three with 8 dp above and below. Keep the whole button inside the oval.
+- The active icon and label are blue; other tabs use `navigation.inactiveTint`. A press uses dark-blue ink on a muted background. The highlight clears on release.
 - Four visible tabs, retaining the existing role-specific icon symbols and order.
-- Raised circular dark-blue plus button centered between tabs two and three, with a white plus and shared shadow/pressed treatment.
-- Use the `navigation` theme tokens for corner radius, overlap, center spacing, button size/radius, color, elevation, and shadow opacity. Continue using the common color, typography, spacing, and touch-target tokens for other details.
-- The area above the white surface is transparent and overlaps the scrolling screen. Do not recreate an opaque strip to disguise the button's protrusion. The button is a sibling of the bar so its whole raised circle is tappable.
-- Respect bottom and horizontal safe-area insets, maintain at least 48 dp touch targets, and keep the center button usable at all supported widths/font scales.
-- At narrow widths with large text, hide the visual tab labels while preserving full accessibility labels. The scrollable quick-access menu always provides full-size text labels.
+- Overlay the oval on the full-height tab screen. Content stays visible and scrollable above, beside, and below it. Only the oval has a background and shadow. Leave 16 dp on each side plus the safe-area insets, and at least 24 dp below the bar and 4 dp clear of the bottom safe area. Center it on tablets at a maximum width of 600 dp.
+- Use [`TabScrollView`](../src/components/TabScrollView.tsx) for a tab screen's main scroll view. The bar reports its measured height, including the bottom inset, to Expo Router. Apply that clearance at the end of the scrollable content so the last action can move above the oval. Use the same height to position pinned controls such as the message composer. Nested lists, modal sheets, and screens outside tabs do not need the bar inset.
+- Use `navigation` in `src/theme.ts` for the oval, button, badge and shadows. All five controls have targets of at least 48 × 48 dp. Keep keyboard focus in visual order, including the center button.
+- Anchor icon counters at the top right, with the badge extending 8 dp past the icon's right edge. Wider counts grow to the left.
+- When the oval is too narrow for one-line captions at the user's text size, show icons and keep the full accessible tab names. The scrollable quick-access menu also provides full-size labels.
 - Show extra destinations only in the menu, not as additional bottom tabs. Preferences and Account settings remain associated with the coach Profile tab.
-- Menus share the rounded white panel, identity/avatar row, current-route highlight, blue icons, and chevrons. X, backdrop, and Android Back dismiss the menu. Do not include logout.
+- Show only the destinations and a red **Close** button. Center each icon and label together. Keep **Close** below the scrolling list so it stays visible. Tapping outside the panel and Android Back also dismiss the menu. Keep the current-route highlight and accessible labels.
 
 ### Role destinations
 
 | Role | Visible tabs | Quick-access items |
 | --- | --- | --- |
-| Client | Home, Progress, Messages, Profile | Home, Workout, Workout history, Nutrition, Messages, Progress, Profile |
-| Coach | Home, Client List, Messages, Profile | Home, Workout Library, Check-ins, Messages, Profile, Preferences, Account settings |
+| Client | Home, Progress, Messages, Profile | Home, Workout, Workout calendar, Workout history, Nutrition, Messages, Progress, Profile |
+| Coach | Home, Client List, Messages, Profile | Home, Workout Library, Workout calendar, Check-ins, Video reviews, Messages, Profile, Preferences, Account settings |
 
-Nutrition opens the daily nutrition screen. Client Workout opens the active or assigned workout for the preview client. Check-ins is an existing root-stack destination; Android Back returns to the coach screen. Coach identity uses Firebase's display name when available, otherwise “Coach”; it must not reuse the locally saved client profile.
+Nutrition opens the daily nutrition screen. Client Workout opens the active or assigned workout for the preview client. Check-ins and Video reviews are root-stack destinations; Android Back returns to the coach screen.
+
+**Option A verification:** At 320 dp with 1.5× text, 390 dp, and 800 dp, both roles had 8 dp of space above and below the plus. Tapping either edge of the button opened the correct menu. Checked all four tabs, Close, hardware Back, navigation to Nutrition and Video reviews, and the client message composer with the keyboard open. Mobile web checks covered four widths and keyboard navigation through the five controls in visual order.
+
+On the 390 dp Android emulator, the spacing adjustment moved both the one-digit client badge and two-digit coach badge 4 dp left and the bar 4 dp down. Both badges fit on one line at 320 dp with 1.5× text and at 800 dp. Opening Messages cleared the client's unread badge.
+
+[Before and after: scrolling Nutrition past the oval](images/floating-nav-scroll-through.png). On a 390 × 844 mobile web viewport, the old footer clipped the page at 732 px. The scroll view now extends to 844 px. On Android, a swipe starting in the curved corner scrolled the diary, while tapping the white surface over a hidden **Add food** button did not activate it. Checked the last client and coach actions at 320 dp with 1.5× text, 390 dp, and 800 dp. At 390 dp the composer stayed above the bar with the keyboard open. The workout note shortcut and the final exercise actions also cleared the oval. To repeat the diary check with Expo Go, run `python3 -B tests/tab-overlay-smoke.py --base-url exp://YOUR-METRO-HOST:PORT` from `K2F/`.
+
+## Local design candidate: 1.0.5
+
+[Screenshots and local review walkthrough](local-design-preview.md)
+
+- Choose `ThemedBackground` for a quiet reading or editing screen, `variant="home"` for either dashboard, and `variant="welcome"` for auth. These are light surfaces. Use dark system icons in both OS appearances. Login is available immediately; the welcome animation is optional and is omitted when reduced motion is requested.
+- Use `textStyles.page` for page titles, `section` for section or exercise headings, `metric` for comparable numbers, and `meta` for secondary information. Reserve `eyebrow` for a short category. A greeting should not outweigh the task.
+- The [shared action button](../src/components/ActionButton.tsx) uses `actionColors` for normal and pressed pairs. Use it for the next action, `secondary` for supporting actions, and `selected` for a filter. A selected filter has a checkmark and an outline, rather than another primary fill. Use `danger` when confirming destruction and for the approved red quick-access Close.
+- Keep Nutrition named on client Home. In a running workout, Log sets leads; Pause and exercise details remain available. In the food log, tap a named entry to edit it. Save stays in the dialog footer. Deletion needs a separate confirmation. Workout Library shows template details and one **Assign or manage** disclosure per template; the choice of clients and template tools sit inside that row.
+- Review the color pairs with `node --test tests/theme-contrast.test.mjs`. It checks declared colors, not native rendering, keyboard navigation, or spoken output.
+
+**Android verification (Nov 25, 2026):** opened both roles’ menus at 320 dp / 1.5× text, 390 dp, and 800 dp. Checked the close button, Android Back, tapping outside the panel, and navigation to Nutrition and Video reviews. At 390 dp the selected Home tab had no background at rest, showed the rounded highlight while held, and cleared it on release. The active blue and inactive gray matched the theme colors in the screenshots.
+
+In demo 1.0.2, both menus kept **Close** in the same position while scrolling to the last destination at 320 × 490 dp with 1.5× text. At 390 dp and 800 dp the icon-label pairs were centered and the current destination stayed highlighted. The signed APK updated 1.0.1 in place. The first automated launch closed when Android started the activity twice; subsequent cold launches reached login.

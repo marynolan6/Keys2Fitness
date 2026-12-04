@@ -9,9 +9,12 @@ import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { ExerciseRecommendationEditor } from "@/components/ExerciseRecommendationEditor";
+import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
+import { BackButton } from "@/components/BackButton";
 import { getCoachTip } from "@/workouts/coachTips";
 import { getWorkoutCoachNote } from "@/workouts/coachNote";
 import { assignmentForDisplay } from "@/workouts/workoutAssignmentLookup";
+import { scheduleSummary } from "@/workouts/workoutCalendar";
 import { countLabel } from "@/workouts/workoutLabels";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { spacing } from "@/theme";
@@ -36,13 +39,14 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
   return <ThemedBackground><ScrollView style={styles.screen} contentContainerStyle={[styles.content,
     { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]}>
     <K2FBrand coach />
-    <BuilderButton label="Back to client profile" secondary onPress={() => router.replace({ pathname: "/coach-client/[clientId]", params: { clientId } })} />
+    <BackButton accessibilityLabel="Back to client profile" onPress={() => router.dismissTo({ pathname: "/coach-client/[clientId]", params: { clientId } })} />
     <PageTitle style={styles.title}>{client ? `Workouts for ${client.name}` : "Client unavailable"}</PageTitle>
     <Text style={styles.muted}>Local prototype · assigned workout copies and coach notes on this device.</Text>
     {client && <>
       <View style={styles.actions}>
         <BuilderButton label="Build workout for client" onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { clientId } })} />
         <BuilderButton label="Choose from workout library" secondary onPress={() => router.push({ pathname: "/coach/workouts", params: { clientId } })} />
+        <BuilderButton label="Workout calendar" secondary onPress={() => router.push({ pathname: "/coach/workouts/calendar", params: { clientId, from: "client-workouts" } })} />
       </View>
       {state.status === "loading" ? <Text style={styles.muted}>Loading assigned workouts…</Text> : state.status === "error" ? <>
         <Text accessibilityRole="alert" style={styles.error}>{state.error}</Text>
@@ -57,7 +61,10 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
           <Text style={styles.muted}>{index === 0 ? "Latest assignment" : "Earlier assignment"}</Text>
           <Text style={styles.feedback}>Assigned to {client.name} · {new Date(assignment.assignedAt).toLocaleString()}</Text>
           <Text style={styles.heading}>{display.title}</Text>
+          <Text style={styles.muted}>Schedule: {scheduleSummary(display)}</Text>
           <Text style={styles.muted}>{countLabel(display.exercises.length, "exercise")}{display.durationMinutes ? ` · ${display.durationMinutes} min` : ""}</Text>
+          <AssignedWorkoutActions assignment={assignment} title={display.title} clientName={client.name} disabled={previewing} fromClientList
+            onRemoved={() => setFeedback(`Removed ${display.title} from ${client.name}.`)} />
           {assignment.workout.exercises.map((exercise) => <View key={exercise.id} style={styles.field}>
             <Text style={styles.label}>{exercise.name}: {exercise.sets} × {exercise.reps} · {exercise.weight || "No weight prescribed"}</Text>
             {exercise.restSeconds !== undefined && <Text style={styles.muted}>Rest: {countLabel(exercise.restSeconds, "second")}</Text>}
@@ -75,8 +82,8 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
             }} />
         </View>;
       })}
-      {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      {feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
+      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+      {!!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
     </>}
   </ScrollView>
     {client && editing?.clientId === clientId && <ExerciseRecommendationEditor

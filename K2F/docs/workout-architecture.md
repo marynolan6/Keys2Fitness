@@ -98,6 +98,8 @@ K2F-38 subsequently advances the **library to schema 3** for optional rest/weigh
 
 K2F-292 adds request/client-scoped history loading and key-based read-only record selection in `useWorkoutHistory` / `workoutHistoryReducer`, plus explicit demo-client selection in `useWorkoutPreview` / `workoutPreviewReducer`. The history use case enforces client scoping and chronological order independently of the adapter. Existing session envelopes and immutable records are reused without a schema change. See [history verification](workout-history-testing.md) for the acceptance criteria, lifecycle transitions and current checks.
 
+K2F-42 advances the library to schema 4. Assignment edits and removals check the client, assignment ID and reviewed revision inside the queued write. The migration preserves old sample workout IDs as assignment records, so the coach can remove those copies too. Client lookup reads the loaded library instead of falling back to sample data. See [assignment management verification](workout-assignment-testing.md#sprint-5-edit-or-remove-a-clients-assigned-workout-k2f-42).
+
 ## Verification
 
 ```bash

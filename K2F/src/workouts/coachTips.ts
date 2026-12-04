@@ -30,6 +30,11 @@ export function getDemoCoachTip(clientId: string, exerciseName: string): string 
   return demoCoachTips[clientId]?.[exerciseKey(exerciseName)] ?? null;
 }
 
+export function assignedCoachTip(clientId: string, exercise: Pick<WorkoutExercise, "name" | "recommendation" | "coachNotes">): string | null {
+  if (exercise.recommendation !== undefined) return exercise.recommendation.trim() || null;
+  return exercise.coachNotes?.trim() || getDemoCoachTip(clientId, exercise.name);
+}
+
 // A note the coach typed in the workout editor wins, but only if the exercise is in
 // one of this client's own assignments. Otherwise use the demo tip. No other fallback.
 export function getCoachTip(
@@ -41,8 +46,5 @@ export function getCoachTip(
     .filter((assignment) => assignment.clientId === clientId)
     .flatMap((assignment) => assignment.workout.exercises)
     .find((item) => item.id === exercise.id);
-  if (assigned?.recommendation !== undefined) return assigned.recommendation.trim() || null;
-  const coachNote = assigned?.coachNotes?.trim();
-  if (coachNote) return coachNote;
-  return getDemoCoachTip(clientId, exercise.name);
+  return assigned ? assignedCoachTip(clientId, assigned) : getDemoCoachTip(clientId, exercise.name);
 }

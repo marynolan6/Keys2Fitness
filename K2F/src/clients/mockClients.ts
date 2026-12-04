@@ -46,6 +46,11 @@ export function getActiveClients(clients: readonly CoachClient[]): CoachClient[]
   return clients.filter((client) => (client.status ?? "active") === "active");
 }
 
+export function searchClientsByName(clients: readonly CoachClient[], query: string): readonly CoachClient[] {
+  const name = query.trim().toLowerCase();
+  return name ? clients.filter((client) => client.name.toLowerCase().includes(name)) : clients;
+}
+
 export function getClientById(clientId: string | undefined): CoachClient | undefined {
   if (!clientId) return undefined;
   return demoClients.find((client) => client.id === clientId);

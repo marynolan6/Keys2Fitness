@@ -1,7 +1,8 @@
-import { assignmentFromTemplate, draftFromTemplate, templateFromDraft } from "./workoutLibraryModel";
-import type { ClientWorkoutAssignment, WorkoutDraft } from "./workoutLibraryModel";
+import { assignmentFromTemplate, draftFromTemplate, editAssignedWorkout, templateFromDraft } from "./workoutLibraryModel";
+import type { AssignmentTarget, ClientWorkoutAssignment, WorkoutDraft } from "./workoutLibraryModel";
 import type { WorkoutClientDirectory, WorkoutLibraryRepository } from "./workoutRepositories";
 import { getCoachTip } from "./coachTips";
+import { validateScheduledDate } from "./workoutCalendar";
 
 export type ExerciseRecommendationDetails = {
   clientId: string; assignmentId: string; workoutTitle: string;
@@ -13,6 +14,7 @@ export type SaveWorkoutRequest = {
   clientIds: readonly string[];
   reusable: boolean;
   existingTemplateId?: string;
+  scheduledDate?: string;
 };
 export type SaveWorkoutResult = { templateId: string | null; assignments: ClientWorkoutAssignment[] };
 
@@ -35,19 +37,21 @@ export function createWorkoutLibraryService(repository: WorkoutLibraryRepository
   }
 
   async function saveWorkout(request: SaveWorkoutRequest): Promise<SaveWorkoutResult> {
-    const { draft, reusable, existingTemplateId } = request;
+    const { draft, reusable, existingTemplateId, scheduledDate } = request;
+    validateScheduledDate(scheduledDate);
     const template = templateFromDraft(draft, reusable && existingTemplateId ? existingTemplateId : makeId("template"), now());
     const selectedIds = [...request.clientIds];
     const author = getAuthorName();
     if (!reusable && !selectedIds.length) throw new Error("Select clients or save this workout as a reusable template.");
     const selected = selectedIds.length ? await validateClients(selectedIds) : [];
-    const assignments = selected.map((id) => assignmentFromTemplate(template, id, makeId("assigned"), now(), author));
+    const assignments = selected.map((id) => assignmentFromTemplate(template, id, makeId("assigned"), now(), author, scheduledDate));
     await repository.saveWorkoutPlan({ template: reusable ? template : undefined, assignments,
       existingTemplateId: reusable ? existingTemplateId : undefined });
     return { templateId: reusable ? template.id : null, assignments };
   }
 
-  async function assignTemplate(request: { templateId: string; clientIds: readonly string[]; expectedTemplateUpdatedAt?: string }): Promise<ClientWorkoutAssignment[]> {
+  async function assignTemplate(request: { templateId: string; clientIds: readonly string[]; expectedTemplateUpdatedAt?: string; scheduledDate?: string }): Promise<ClientWorkoutAssignment[]> {
+    validateScheduledDate(request.scheduledDate);
     const author = getAuthorName();
     const selected = await validateClients(request.clientIds);
     const template = await repository.findTemplate(request.templateId);
@@ -57,7 +61,7 @@ export function createWorkoutLibraryService(repository: WorkoutLibraryRepository
     }
     // Assignment accepts finished, valid plans, never incomplete drafts.
     templateFromDraft(draftFromTemplate(template), template.id, template.updatedAt);
-    const assignments = selected.map((id) => assignmentFromTemplate(template, id, makeId("assigned"), now(), author));
+    const assignments = selected.map((id) => assignmentFromTemplate(template, id, makeId("assigned"), now(), author, request.scheduledDate));
     await repository.saveWorkoutPlan({ assignments, existingTemplateId: template.id, expectedTemplateUpdatedAt: template.updatedAt });
     return assignments;
   }
@@ -93,6 +97,29 @@ export function createWorkoutLibraryService(repository: WorkoutLibraryRepository
     await repository.saveExerciseRecommendation({ ...command, recommendation: command.recommendation.trim() });
   }
 
-  return { saveWorkout, assignTemplate, duplicateTemplate, setPreviewClient, openExerciseRecommendation, saveExerciseRecommendation,
+  async function getTargetCopy(target: AssignmentTarget) {
+    await validateClients([target.clientId]);
+    const copy = await repository.findAssignment(target.assignmentId);
+    if (!copy || copy.clientId !== target.clientId) throw new Error("This workout is no longer assigned to this client.");
+    return copy;
+  }
+
+  async function setAssignmentDate(target: AssignmentTarget, scheduledDate?: string): Promise<void> {
+    validateScheduledDate(scheduledDate);
+    const copy = await getTargetCopy(target);
+    await repository.updateAssignment(target, { ...copy.workout, scheduledDate });
+  }
+
+  async function updateAssignment(target: AssignmentTarget, draft: WorkoutDraft): Promise<void> {
+    const copy = await getTargetCopy(target);
+    await repository.updateAssignment(target, editAssignedWorkout(copy, draft, now(), getAuthorName()));
+  }
+
+  async function removeAssignment(target: AssignmentTarget): Promise<void> {
+    await validateClients([target.clientId]);
+    await repository.removeAssignment(target);
+  }
+
+  return { saveWorkout, assignTemplate, duplicateTemplate, setPreviewClient, openExerciseRecommendation, saveExerciseRecommendation, updateAssignment, setAssignmentDate, removeAssignment,
     deleteTemplate: (id: string) => repository.deleteTemplate(id) };
 }

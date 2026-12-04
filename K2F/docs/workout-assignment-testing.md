@@ -62,3 +62,15 @@ iOS, web, screen-reader operation, injected device-storage failures, and empty/e
 ## Second acceptance review result
 
 K2F-208, K2F-209 and K2F-210 meet their listed acceptance criteria within the local demo-client scope described above. The review traced both assignment entry points through confirmation and persistence, checked cancellation and failure/retry behavior, verified the client route's ownership guard and all-assignment access, and confirmed coach-visible recipient status. The retained-client-selection issue was corrected and verified. All 63 tests, TypeScript and changed-file ESLint passed again after the correction; the library still contains four saved templates, with no new test templates created by this review.
+
+## Sprint 5: edit or remove a client's assigned workout (K2F-42)
+
+Open a client profile and choose **View Workouts**. Each assigned copy now has **Edit assignment** and **Remove assignment** beside its title. The same actions are available on assigned workout cards and their details in the Workout Library.
+
+- **K2F-223:** Edit changes the selected client's copy. The assignment keeps its ID and date. The template, other clients' copies and repeated assignments of the same plan are independent. An attempt already in progress keeps its exercise prescription.
+- **K2F-224:** The removal dialog shows the workout, client and assignment date. **Keep assignment** or Android Back dismisses it without writing. **Confirm removal** removes that one copy. A failed write leaves it available for retry.
+- **K2F-225:** After removal, the copy disappears from the coach list, client Home, Continue and the Workout shortcut. An old link shows **Workout unavailable**, including after a restart. Completed history and the source template remain available.
+
+The workout library still uses local AsyncStorage. Library schema 4 gives the existing starter workouts real assignment records so deleting one cannot bring it back as a sample. Session archive keys and formats are unchanged.
+
+**Verification:** `npm run test:workouts` passed 122 tests; `npm test` passed 225. TypeScript, lint and the branding check on 28 exported screens passed. In Expo Go on Android, removing Spencer's edited workout left Alex's copy and the template intact after restart. Removing Alex's paused assignment also cleared Continue and the Workout shortcut. Edit, cancellation, confirmation and navigation were checked at 390 dp, 320 dp with 1.5× text, and 800 dp. iOS and cross-device delivery were not tested.

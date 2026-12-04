@@ -1,6 +1,8 @@
+import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
+import { BackButton } from "@/components/BackButton";
 import { colors, layout, radii, spacing, typography } from "@/theme";
 import type { WorkoutCoachNote } from "@/workouts/coachNote";
 
@@ -31,13 +33,7 @@ export function CoachNoteSheet({ note, sessionLabel, visible, statusText, onClos
               {statusText}
             </Text>
           </ScrollView>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onClose}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.backButtonText}>Back to workout</Text>
-          </Pressable>
+          <View style={styles.footer}><BackButton accessibilityLabel="Back to workout" onPress={onClose} /></View>
         </View>
       </View>
     </Modal>
@@ -50,13 +46,14 @@ type ButtonProps = {
 
 // Floating shortcut to the note while the inline note card is scrolled out of view.
 export function CoachNoteButton({ onPress }: ButtonProps) {
+  const barHeight = useBottomTabBarHeight();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Open coach's note"
       accessibilityHint="Shows the note without leaving or pausing your workout"
       onPress={onPress}
-      style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.fab, { bottom: barHeight + spacing.lg }, pressed && styles.pressed]}
     >
       <Text style={styles.fabText}>Coach&apos;s note</Text>
     </Pressable>
@@ -92,23 +89,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     textAlign: "center",
   },
-  backButton: {
-    alignItems: "center",
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    justifyContent: "center",
-    marginHorizontal: spacing.lg,
-    minHeight: layout.minTouchTarget + spacing.sm,
-  },
-  backButtonText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
+  footer: { paddingHorizontal: spacing.lg },
   fab: {
     backgroundColor: colors.primaryDark,
     borderRadius: radii.button,
-    bottom: spacing.lg,
     elevation: 4,
     justifyContent: "center",
     minHeight: layout.minTouchTarget,

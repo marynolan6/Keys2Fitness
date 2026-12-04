@@ -17,7 +17,8 @@ Keys2Fitness is a React Native app for a personal fitness coaching business. Coa
 - [Entity relationship diagram](#entity-relationship-diagram)
 - [Getting started](#getting-started)
 - [Testing and quality](#testing-and-quality)
-- [Next-semester roadmap](#next-semester-roadmap)
+- [CSC 191 backend roadmap](#csc-191-backend-roadmap)
+  - [Deployment](#deployment)
 - [Services and costs](#services-and-costs)
 - [Project documentation](#project-documentation)
 
@@ -25,7 +26,7 @@ Keys2Fitness is a React Native app for a personal fitness coaching business. Coa
 
 A coach can save a reusable plan, select clients, and confirm an assignment. Each client receives a copy that survives edits to the template. Clients can pause a workout, resume it, and review the reps and weight they recorded.
 
-To try both roles on one device, assign a workout from the coach's library and open the demo client preview. Cross-device assignment is on the [roadmap](#next-semester-roadmap).
+To try both roles on one device, assign a workout from the coach's library and open the demo client preview. Cross-device assignment is on the [CSC 191 roadmap](#csc-191-backend-roadmap).
 
 ## Team
 
@@ -51,22 +52,25 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Accounts and login | Firebase email/password signup and login; a Firestore user role determines the destination dashboard. Persistent native login sessions and centralized authorization still need integration work. |
 | Coach dashboard and client list | Client summaries, activity, profiles, and navigation using clearly labeled demo data. |
 | Workout library | Search reusable templates and assigned workouts by name or exercise. Open an item for its prescription and notes, edit a template, or change a recommendation on a client's copy. |
-| Exercise prescriptions | Sets, repetitions, optional weight in pounds, optional rest duration, instructions, alternatives, and validation. |
-| Workout assignment | Review the workout and named recipients, confirm or cancel, and see saved assignment status. Independent copies are available to the selected demo clients on the same device. |
+| Exercise prescriptions | Add catalog or custom exercises. Hold and drag a row to set its place in the workout. Saving keeps its sets, reps, weight, rest, instructions and alternative together. [Exercise order walkthrough](K2F/docs/workout-builder-testing.md#exercise-order) |
+| Workout assignment | Confirm named recipients and an optional date, then edit or remove a client's assigned copy. The source template, other assignments and completed history stay intact. |
+| Workout calendar | Both roles start on the current month with today highlighted and scheduled days marked. Tap a date for the daily list, step between days with the arrows, or use Back to return to that month. Coaches can schedule, move or clear assignment dates. [Calendar walkthrough](K2F/docs/workout-calendar.md) |
 | Client-specific recommendations | Edit an existing assigned exercise's recommendation independently of reusable instructions and prescriptions, scoped to the client, workout, and exercise. |
 | Workout tracking | Log reps and pounds per set, review the entries before finishing, and see those same values in history. A pinned indicator shows completed/remaining exercises and restored progress; 100% is reserved for all exercises complete. |
 | Workout history | Open Progress or choose Workout history from the + menu to review completed workouts, recorded sets, and active time saved on this device. |
 | Profiles and preferences | Client profile/preferences persist locally. Coach profile editing is currently a local UI prototype. |
-| Goals and weight measurements | Authenticated Firestore reads/writes for the current weight goal and weight entries, including entry editing/deletion. Dashboard goal summaries also include mock data. |
-| Weight progress chart | Client Progress plots sample check-in weights in pounds over 30 days, 90 days, or all time. [Chart preview](K2F/docs/images/weight-progress-chart.png) |
-| Messaging | Conversation UI, search, local message composition, and on-device read markers. End-to-end coach/client message delivery is not yet connected. |
+| Goals and weight measurements | Set a body-weight, lift PR or measurement goal for the selected demo client. Home shows their first goal. Signed-in users can also manage their Firestore weight target and check-ins. [Goal walkthrough](K2F/docs/weight-progress-chart.md#your-goals) |
+| Weight progress chart | Client Progress plots sample check-in weights in pounds over 30 days, 90 days, or all time. [All-time chart preview](K2F/docs/images/weight-progress-chart.png) |
+| Messaging | Clients can send MP4 form checks and read feedback on each video. Coaches can send playable MP4 demonstrations to a client in the same conversation. Messages and reviews are shared within the demo session and reset on reload. [Video messaging walkthrough](K2F/docs/video-review-testing.md#send-and-review-a-workout-video-k2f-66) |
+| Progress photos | Clients can preview and date JPG/PNG images, browse their newest-first session gallery, and compare two photos side by side. [Progress photo walkthrough](K2F/docs/progress-photos.md) |
 | Check-ins | Demo check-in/history views and coach navigation. |
-| Nutrition | Client-scoped demo calorie/macro targets, coach tips, dated food logging and intake comparison. Coach edits update the shared in-memory client plan without rewriting logged food. |
+| Nutrition | Log a manual or sample food, or repeat a recent or favorite food in a dated meal. The client's in-memory diary shows calorie subtotals for each meal and daily calories, protein, carbs and fat. [Food diary walkthrough](K2F/docs/nutrition-and-workout-progress.md#sprint-5-meal-subtotals-recent-foods-and-favorites-k2f-310) |
+| Coach client review | Search the client list by name, edit the client's daily calorie and macro goals, compare a day's intake with those targets, or review recent check-ins. The [nutrition overview](K2F/docs/coach-client-review.md) links to the [detailed food diary and plan tip](K2F/docs/nutrition-and-workout-progress.md#sprint-5-coach-diary-review-k2f-311). |
 | Media and notifications | Sample exercise-video and form-check views; production media workflows and notifications remain integration work. |
 
 ## App screenshots
 
-The team captured these screens in Expo Go on Android with demo data. Select an image to enlarge it.
+These screenshots show the Sprint 5 app on Android. The [client and coach tab bars](K2F/docs/images/floating-nav-android.png) float over the content, with the quick-access plus centered inside each oval. Select an image to enlarge it.
 
 <table>
   <tr>
@@ -75,9 +79,9 @@ The team captured these screens in Expo Go on Android with demo data. Select an 
     <th>Exercise prescription editor</th>
   </tr>
   <tr>
-    <td><a href="K2F/docs/images/coach-dashboard.png"><img src="K2F/docs/images/coach-dashboard.png" alt="Coach dashboard with active clients and recent demo activity" width="240" /></a></td>
-    <td><a href="K2F/docs/images/workout-library.png"><img src="K2F/docs/images/workout-library.png" alt="Workout template library filtered to strength plans, with create, duplicate, edit, and delete controls" width="240" /></a></td>
-    <td><a href="K2F/docs/images/prescription-editor.png"><img src="K2F/docs/images/prescription-editor.png" alt="Bench Press prescription editor showing sets, reps, pounds, rest seconds, and instructions" width="240" /></a></td>
+    <td><a href="K2F/docs/images/coach-dashboard.png"><img src="K2F/docs/images/coach-dashboard.png" alt="Coach inbox with three pending videos and a Review oldest video button for Spencer's Bench Press" width="240" /></a></td>
+    <td><a href="K2F/docs/images/workout-library.png"><img src="K2F/docs/images/workout-library.png" alt="Workout Library filtered to strength templates, with Assign or manage below Upper Body Strength" width="240" /></a></td>
+    <td><a href="K2F/docs/images/prescription-editor.png"><img src="K2F/docs/images/prescription-editor.png" alt="Bench Press prescription set to three sets of eight reps at 135 lb, with optional rest and lifting instructions" width="240" /></a></td>
   </tr>
   <tr>
     <th>Client workout</th>
@@ -85,13 +89,13 @@ The team captured these screens in Expo Go on Android with demo data. Select an 
     <th>Client messaging prototype</th>
   </tr>
   <tr>
-    <td><a href="K2F/docs/images/client-workout.png"><img src="K2F/docs/images/client-workout.png" alt="Client workout with progress, a recorded ended session, and exercise completion controls" width="240" /></a></td>
-    <td><a href="K2F/docs/images/exercise-details.png"><img src="K2F/docs/images/exercise-details.png" alt="Bench Press details with prescription, reusable instructions, and a client-specific coach recommendation" width="240" /></a></td>
-    <td><a href="K2F/docs/images/client-messages.png"><img src="K2F/docs/images/client-messages.png" alt="Client conversation prototype with sample coach messages and a message composer" width="240" /></a></td>
+    <td><a href="K2F/docs/images/client-workout.png"><img src="K2F/docs/images/client-workout.png" alt="Upper Body Strength ended early at 50%, with each confirmed Bench Press set listed as 8 reps, 135 lb" width="240" /></a></td>
+    <td><a href="K2F/docs/images/exercise-details.png"><img src="K2F/docs/images/exercise-details.png" alt="Bench Press details with prescribed sets, reps and weight, lifting instructions, and a labeled sample video" width="240" /></a></td>
+    <td><a href="K2F/docs/images/client-messages.png"><img src="K2F/docs/images/client-messages.png" alt="Client chat with Back beside Coach Keys, video messages below, and the message field above the floating tabs" width="240" /></a></td>
   </tr>
 </table>
 
-See the [screenshot notes](K2F/docs/images/README.md) for capture context. Original UI mockups are available in [design references](K2F/design-references).
+The [nine-screen overview](K2F/docs/images/current-ui-overview.png) includes client search, Nutrition, and Progress. The [Client Home preview](K2F/docs/images/client-home-layout-preview.png) shows the same dashboard before and after scrolling to its shortcuts. See the [screenshot index](K2F/docs/images/README.md) for individual screens and capture details.
 
 ## Technology and architecture
 
@@ -285,17 +289,40 @@ npm run check:branding
 
 `npm test` runs every Node test in `K2F/tests`. For a workout-only run, use `npm run test:workouts`. The Python command checks fixture cleanup without a device. The [Android smoke drivers](K2F/docs/smoke-test-cleanup.md) exercise the UI and restore workout data after each run. See the [repository audit](K2F/docs/codebase-audit.md) for the checks run on this branch.
 
-## Next-semester roadmap
+The [Sprint 5 UI handoff](K2F/docs/sprint-5-ui-journeys.md) records client and coach walkthroughs, Firebase Emulator setup, responsive checks and release limitations. The [Back button standard](K2F/docs/theme-standards.md#back-buttons) includes the Android video-review preview.
 
-These are proposed CSC 191 milestones. The team and client still need to confirm scope and sprint numbers against the Jira backlog.
+For UI changes, [review and refresh the affected screenshots](K2F/docs/images/README.md#when-to-update-screenshots) in the same PR.
 
-| Sprint | Proposed focus | Expected outcome |
-| --- | --- | --- |
-| **5** | Authenticated coach/client linking, role enforcement, native session persistence, and Firestore access rules | Real account identities replace preview-only client selection in the integrated workflow; access checks are tested. |
-| **6** | Remote workout templates, assignments, performed-set checkpoints, and completion history | A coach assigns a plan and the intended client accesses it on another device, preserving snapshot and completion semantics. |
-| **7** | Private messaging, read state, and push notifications | Coach/client conversations use shared backend data; notification permissions and delivery are tested. |
-| **8** | Nutrition workflow and agreed media/check-in integrations | Replace prioritized placeholders with working client/coach flows and finalize the related storage model. |
-| **9** | iOS stability, cross-platform regression, performance, release preparation, and handoff | A verified release candidate, updated documentation, deployment instructions, and a client demonstration. |
+<a name="next-semester-roadmap"></a>
+
+## CSC 191 backend roadmap
+
+The CSC 190 prototype uses Firebase for sign-in and account weight records. A coach can already [edit a demo client's nutrition targets (K2F-132)](K2F/docs/coach-client-review.md). In CSC 191, the assigned coach will [save those targets to Firebase (K2F-534, 5 points)](https://csus-team-404.atlassian.net/browse/K2F-534). Coach and client will then [compare the same day's meals with those targets (K2F-420, 3 points)](https://csus-team-404.atlassian.net/browse/K2F-420) on separate phones.
+
+The December 2, 2026 [Jira backlog](https://csus-team-404.atlassian.net/browse/K2F-323) schedules **70 stories totaling 328 team hours** for the backend, an invited demonstration or pilot, and business handoff. One point is one hands-on person-hour. The table groups story points by feature; each estimate already includes its subtasks. The plan averages 65.6 team hours per sprint, or about 10.9 hours per person across six team members. These are estimates, not individual assignments.
+
+| Jira sprint (2027) | Scheduled work (points by feature) | Stories | Team hours (avg. per person) | End-of-sprint demonstration |
+| --- | --- | ---: | ---: | --- |
+| [5 · Jan 25–Feb 8][backend-s5] | Pilot scope and account ownership (6); Firebase environments and automated checks (12); sign-in and recovery (12); coach/client linking (14); profiles and preferences (9); native Firebase setup and demo data isolation (10). | 15 | 63 (10.5) | A client accepts an invitation and stays signed in after a restart. Their coach can open their profile; an unrelated coach cannot. |
+| [6 · Feb 8–22][backend-s6] | Workout templates (10); assignment copies (12); calendars (8); offline set logging and resume (12); completion history (10); coach activity (8); signed staging builds (7). | 13 | 67 (11.2) | A client logs sets offline against a coach's assignment. Retrying after reconnect leaves one history entry with the recorded reps and weight. |
+| [7 · Feb 22–Mar 8][backend-s7] | Private chat (12); unread counts, typing and search (11); notification inbox and reminders (10); push delivery (10); private media storage (18); video messages and feedback (11); reporting and blocking (8). | 17 | 80 (13.3) | A client sends a form-check video and reopens the coach's feedback on that clip. The phone alert reveals no private content. |
+| [8 · Mar 8–22][backend-s8] | Check-ins (10); goals and progress review (11); food diary (12); nutrition targets and tips (8); private progress photos (8); consent, data export and account deletion (14). | 14 | 63 (10.5) | Coach and client see the same meals and targets. Only the client can open their progress photos. Deleting one test account leaves the other client's records intact. |
+| [9 · Mar 22–Apr 5][backend-s9] | Pilot monitoring and usage limits (10); migration and recovery (12); device and accessibility testing (14); signed pilot candidate (4); pilot deployment (7); observation and handoff (8). | 11 | 55 (9.2) | Invited users install the signed app and complete a coach/client workout on the live pilot backend. The business takes over alerts, backups and support. |
+| **Scheduled total** | | **70** | **328 (54.7)** | |
+
+### Deployment
+
+**May 14, 2027 remains the project milestone.** The five two-week Jira sprints run from January 25 to April 5. In Sprint 5, the team and sponsor will reconcile that calendar with the May milestone and confirm availability and the pilot distribution channel. Later sprint estimates are forecasts.
+
+Before inviting users, the team will rehearse a backup restore, check access rules and test the signed build on an iPhone and an Android phone. After [pilot deployment](https://csus-team-404.atlassian.net/browse/K2F-561), the business custodian will practice recovery and support. Handoff includes at least 72 elapsed hours of observation; only hands-on checks and response time count toward the estimate.
+
+**Unscheduled follow-ups:** 10 stories add 52 team hours, bringing the full refined backlog to **80 stories and 380 team hours**. These include store enrollment and test tracks, public privacy and moderation workflows, broader load testing, store review and [public rollout](https://csus-team-404.atlassian.net/browse/K2F-563). Public release has no scheduled date.
+
+[backend-s5]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%205
+[backend-s6]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%206
+[backend-s7]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%207
+[backend-s8]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%208
+[backend-s9]: https://csus-team-404.atlassian.net/issues/?jql=project%20%3D%20K2F%20AND%20parent%20%3D%20K2F-323%20AND%20sprint%20%3D%2038
 
 ## Services and costs
 

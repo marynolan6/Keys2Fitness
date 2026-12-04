@@ -10,16 +10,18 @@ import {
   formatShortGoalDate,
   getGoalProgress,
 } from "@/goals/goal";
-import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 type CurrentGoalCardProps = {
   goal: FitnessGoal | null;
+  recordsUnavailable: boolean;
   onViewProgress: () => void;
   onMessageCoach: () => void;
 };
 
 export function CurrentGoalCard({
   goal,
+  recordsUnavailable,
   onViewProgress,
   onMessageCoach,
 }: CurrentGoalCardProps) {
@@ -31,7 +33,7 @@ export function CurrentGoalCard({
         <Text style={styles.cardTitle}>Your current goal</Text>
         <Text style={styles.emptyTitle}>No active goal yet</Text>
         <Text style={styles.emptyBody}>
-          Your coach will set a goal with you. Send them a message to get started.
+          Add one from the Progress tab, or message your coach to plan it together.
         </Text>
         <SecondaryButton label="Message your coach" onPress={onMessageCoach} />
       </View>
@@ -56,11 +58,13 @@ export function CurrentGoalCard({
 
       <Text style={styles.goalTitle}>{goal.title}</Text>
 
-      {progress.status === "no-data" ? (
+      {recordsUnavailable ? <Text style={styles.summary}>Workout history is unavailable. Open Progress to check your saved sets.</Text> : progress.status === "no-data" ? (
         <>
           <View style={[styles.statsRow, compact && styles.compactRow]}>
             <View style={[styles.stat, compact && styles.compactStat]}>
-              <Text style={styles.statValue}>{formatMeasurement(goal.startValue, goal.unit)}</Text>
+              <Text style={styles.statValue}>
+                {progress.startValue === null ? "—" : formatMeasurement(progress.startValue, goal.unit)}
+              </Text>
               <Text style={styles.statLabel}>Starting point</Text>
             </View>
             <View style={[styles.stat, compact && styles.compactStat]}>
@@ -71,10 +75,10 @@ export function CurrentGoalCard({
             </View>
           </View>
           <GoalNoDataNotice
-            title="No measurements yet"
-            body="Your progress will show here after your first check-in."
+            title={goal.type === "lift-pr" ? "No recorded PR yet" : "No measurements yet"}
+            body={goal.type === "lift-pr" ? `Finish a workout with a confirmed ${goal.lift} set to track your PR.` : "Your progress will show here after your first check-in."}
           />
-          <SecondaryButton label="Ask your coach to log one" onPress={onMessageCoach} />
+          <SecondaryButton label={goal.type === "lift-pr" ? "View your goals" : "Ask your coach to log one"} onPress={goal.type === "lift-pr" ? onViewProgress : onMessageCoach} />
         </>
       ) : (
         <>
@@ -104,7 +108,7 @@ export function CurrentGoalCard({
           <GoalProgressBar
             fraction={progress.fraction}
             percent={progress.percent}
-            startValue={goal.startValue}
+            startValue={progress.startValue ?? progress.currentValue}
             currentValue={progress.currentValue}
             targetValue={goal.targetValue}
             unit={goal.unit}
@@ -147,11 +151,7 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     gap: spacing.sm,
   },
-  cardTitle: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "300",
-  },
+  cardTitle: textStyles.section,
   link: {
     color: colors.primaryDark,
     fontSize: typography.label,
@@ -170,6 +170,7 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: "row",
+    columnGap: spacing.md,
     marginTop: spacing.md,
   },
   stat: {
@@ -177,11 +178,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   compactStat: { flex: 0, width: "100%" },
-  statValue: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: "300",
-  },
+  statValue: textStyles.metric,
   targetValue: {
     color: colors.primaryDark,
     fontWeight: "500",

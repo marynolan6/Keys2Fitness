@@ -3,62 +3,76 @@
 // K2F-152: selectable client cards
 // K2F-153: open the selected client's profile
 import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 
-import { demoClients } from "@/clients/mockClients";
-import { getPendingVideos } from "@/videos/mockVideos";
+import { searchClientsByName } from "@/clients/mockClients";
+import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
+import { ActionButton } from "@/components/ActionButton";
+import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
+import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 export default function Client_List() {
   const insets = useSafeAreaInsets();
-  const clientCount = demoClients.length;
-  const pendingVideos = getPendingVideos();
+  const { clients, loadStatus } = useCoachClientsState();
+  const [query, setQuery] = useState("");
+  const matches = searchClientsByName(clients, query);
+  const { pending: pendingVideos } = useVideoReviewQueue();
 
   return (
     <ThemedBackground>
-      <ScrollView
+      <TabScrollView keyboardShouldPersistTaps="handled"
         style={styles.screen}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
       >
         <K2FBrand coach />
         <PageTitle>My Clients</PageTitle>
 
-        {/* Number of clients */}
+        {loadStatus !== "ready" ? <View style={styles.emptyCard}>
+          {loadStatus === "loading" ? <Text style={textStyles.meta}>Loading clients…</Text> : <>
+            <Text accessibilityRole="alert" style={textStyles.body}>The client list could not be loaded.</Text>
+            <ActionButton label="Retry client list" secondary onPress={reloadCoachClients} />
+          </>}
+        </View> : <>
+        {!!clients.length && <ConversationSearchBar query={query} onChangeQuery={setQuery} autoFocus={false}
+          placeholder="Search clients by name" accessibilityLabel="Search clients by name" />}
         <View style={styles.metaRow}>
-          <Text style={styles.count}>
-            {clientCount} {clientCount === 1 ? "client" : "clients"}
+          <Text style={styles.count} accessibilityLiveRegion="polite">
+            {matches.length} {matches.length === 1 ? "client" : "clients"}
           </Text>
           <Text style={styles.demoLabel}>Demo data</Text>
         </View>
 
-        {clientCount === 0 ? (
-          // Shown when there are no clients
+        {matches.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>No clients yet</Text>
+            <Text style={styles.emptyTitle}>{clients.length ? "No matching clients" : "No clients yet"}</Text>
             <Text style={styles.emptyText}>
-              Clients assigned to you will appear here.
+              {clients.length ? "Try another name or clear the search." : "Clients assigned to you will appear here."}
             </Text>
           </View>
         ) : (
-          demoClients.map((client) => {
-            const hasPendingVideo = pendingVideos.some(
+          <View style={styles.roster}>{matches.map((client) => {
+            const waiting = pendingVideos.filter(
               (video) => video.clientId === client.id,
-            );
+            ).length;
+            const status = waiting ? `${waiting} ${waiting === 1 ? "video" : "videos"} awaiting review` : "No videos waiting";
             return (
               <Pressable
                 key={client.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${client.name}, ${client.goal}. Open client profile`}
+                accessibilityLabel={`${client.name}, ${client.goal}. ${status}. Open client profile`}
                 onPress={() =>
                   router.push({
                     pathname: "/coach-client/[clientId]",
@@ -75,21 +89,14 @@ export default function Client_List() {
                 <View style={styles.clientInfo}>
                   <Text style={styles.clientName}>{client.name}</Text>
                   <Text style={styles.clientGoal}>{client.goal}</Text>
+                  <Text style={waiting ? styles.statusText : styles.clientGoal}>{status}</Text>
                 </View>
-
-                <View style={styles.clientActions}>
-                  <View style={styles.statusBadge}>
-                    <Text style={styles.statusText}>
-                      {hasPendingVideo ? "Review video" : "On track"}
-                    </Text>
-                  </View>
-                  <Text style={styles.chevron}>›</Text>
-                </View>
+                <SymbolView name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }} size={spacing.lg} tintColor={colors.primaryDark} />
               </Pressable>
             );
-          })
-        )}
-      </ScrollView>
+          })}</View>
+        )}</>}
+      </TabScrollView>
     </ThemedBackground>
   );
 }
@@ -104,7 +111,6 @@ const styles = StyleSheet.create({
     maxWidth: layout.maxContentWidth,
     alignSelf: "center",
     padding: spacing.lg,
-    paddingBottom: spacing.xl,
     gap: spacing.md,
   },
 
@@ -133,14 +139,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
+  roster: { borderRadius: radii.card, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   clientCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     minHeight: layout.minTouchTarget,
     backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    borderWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
   },
@@ -157,21 +163,13 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
 
-  clientName: {
-    color: colors.text,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
+  clientName: textStyles.label,
 
   clientGoal: {
     color: colors.textMuted,
     fontSize: typography.label,
   },
 
-  chevron: {
-    color: colors.primaryDark,
-    fontSize: typography.heading,
-  },
 
   emptyCard: {
     backgroundColor: colors.surface,
@@ -192,18 +190,6 @@ const styles = StyleSheet.create({
     fontSize: typography.label,
     textAlign: "center",
   },
-  clientActions: {
-    alignItems: "flex-end",
-    gap: spacing.sm,
-  },
-
-  statusBadge: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.control,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-
   statusText: {
     color: colors.primaryDark,
     fontSize: typography.label,

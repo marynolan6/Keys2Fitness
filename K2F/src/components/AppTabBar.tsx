@@ -1,11 +1,14 @@
 import { Tabs } from "expo-router";
+import { BottomTabBarHeightCallbackContext } from "expo-router/js-tabs";
 import { SymbolView } from "expo-symbols";
-import { ComponentProps, Fragment, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ComponentProps, Fragment, useContext, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Rect } from "react-native-svg";
 import { MessageCount } from "@/components/MessageCount";
 import { AppQuickAccessMenu, type NavigationRole } from "@/components/AppQuickAccessMenu";
-import { colors, isCompactLayout, layout, navigation, radii, spacing, typography } from "@/theme";
+import { useGuardedNavigation } from "@/forms/UnsavedChanges";
+import { colors, layout, navigation, radii, spacing, typography } from "@/theme";
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
@@ -25,10 +28,12 @@ const coachTabIcons = {
 
 export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: TabBarProps & { role: NavigationRole }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const leave = useGuardedNavigation();
+  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
-  const compact = isCompactLayout(width, fontScale);
-  const showLabels = !(width < layout.compactWidth && fontScale >= layout.largeFontScale);
+  const barWidth = Math.min(layout.maxContentWidth, width - insets.left - insets.right - 2 * spacing.md);
+  const showLabels = barWidth >= navigation.minLabeledWidth * fontScale;
   const tabIcons: Record<string, ComponentProps<typeof SymbolView>["name"]> =
     role === "client" ? clientTabIcons : coachTabIcons;
   const routes = state.routes.filter((route) => Object.hasOwn(tabIcons, route.name));
@@ -36,71 +41,71 @@ export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: 
   const activeTab = role === "coach" && currentRoute.startsWith("subscreens/") ? "profile" : currentRoute;
 
   return (
-    <View pointerEvents="box-none" style={styles.base}>
-      <View pointerEvents="none" style={styles.cornerBackdrop} />
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm),
-        paddingLeft: Math.max(insets.left, spacing.xs), paddingRight: Math.max(insets.right, spacing.xs) }]}>
+    <View pointerEvents="box-none" onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}
+      style={[styles.base, Platform.OS === "web" ? styles.webInsets : {
+        paddingBottom: Math.max(navigation.bottomGap, insets.bottom + spacing.xs),
+        paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md,
+      }]}>
+      <View pointerEvents={Platform.OS === "web" ? "auto" : "box-none"} testID="k2f-tab-bar" style={styles.bar}>
+        {/* Native View hit boxes are rectangular. Only the painted oval should intercept touches between tabs. */}
+        {Platform.OS !== "web" && <Svg style={StyleSheet.absoluteFill} pointerEvents="box-none" accessible={false} aria-hidden>
+          <Rect width="100%" height="100%" ry="50%" fill={colors.surface} onStartShouldSetResponder={() => true} />
+        </Svg>}
         {routes.map((route, index) => {
-          const selected = route.name === activeTab;
-          const label = descriptors[route.key].options.title ?? route.name;
-          const tint = selected ? colors.primaryDark : colors.textMuted;
+            const selected = route.name === activeTab;
+            const label = descriptors[route.key].options.title ?? route.name;
+            const open = () => {
+              const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!event.defaultPrevented) navigateToTab(route.key);
+            };
           return (
             <Fragment key={route.key}>
-              {index === 2 && <View style={styles.centerSlot} />}
-              <Pressable accessibilityRole="tab" accessibilityLabel={label}
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-                  if (!event.defaultPrevented) navigateToTab(route.key);
-                }}
+              {index === 2 && <Pressable accessibilityRole="button" accessibilityLabel="Open quick access menu"
+                aria-expanded={menuOpen} onPress={() => setMenuOpen(true)}
+                style={({ pressed }) => [styles.add, pressed && styles.addPressed]}>
+                <SymbolView name={{ ios: "plus", android: "add", web: "add" }} size={typography.title} tintColor={colors.surface} accessible={false} aria-hidden />
+              </Pressable>}
+              <Pressable accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected}
+                onPress={() => selected ? open() : leave(open)}
                 onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
                 style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
-                
-                <View style={[styles.iconPill, selected && styles.selected]}>
-                  <SymbolView name={tabIcons[route.name]}size={spacing.lg} tintColor={tint} />
-                  {route.name === "messages" && ( <MessageCount  viewer={role === "coach" ? "coach" : "client"}/>)}
-                </View>
-                {showLabels && <Text style={[styles.label, compact && styles.compactLabel, { color: tint }]}>{label}</Text>}
+                {({ pressed }) => {
+                  const tint = pressed ? colors.primaryDeep : selected ? colors.primaryDark : navigation.inactiveTint;
+                  return <>
+                    <View style={styles.iconSlot}>
+                      <SymbolView name={tabIcons[route.name]} size={spacing.lg} tintColor={tint} accessible={false} aria-hidden />
+                      {route.name === "messages" && <MessageCount viewer={role} />}
+                    </View>
+                    {showLabels && <Text style={[styles.label, selected && styles.activeLabel, { color: tint }]}>{label}</Text>}
+                  </>;
+                }}
               </Pressable>
             </Fragment>
           );
         })}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open quick access menu"
-        accessibilityState={{ expanded: menuOpen }} onPress={() => setMenuOpen(true)}
-        style={({ pressed }) => [styles.add, pressed && styles.addPressed]}>
-        <SymbolView name={{ ios: "plus", android: "add", web: "add" }}
-          size={typography.title} tintColor={colors.surface} />
-      </Pressable>
       <AppQuickAccessMenu role={role} visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Overlap the scene instead of reserving a solid strip above the white bar.
-  base: { paddingTop: navigation.overlap, marginTop: -navigation.overlap },
-  // Only fill behind the rounded white corners, never above the bar.
-  cornerBackdrop: { position: "absolute", top: navigation.overlap, bottom: 0, left: 0, right: 0,
-    backgroundColor: colors.backgroundEnd },
-  bar: { flexDirection: "row", alignItems: "flex-start", backgroundColor: colors.surface,
-    borderTopLeftRadius: navigation.cornerRadius, borderTopRightRadius: navigation.cornerRadius,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: spacing.sm },
+  base: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" },
+  webInsets: { paddingLeft: `calc(${spacing.md}px + env(safe-area-inset-left, 0px))`,
+    paddingRight: `calc(${spacing.md}px + env(safe-area-inset-right, 0px))`,
+    paddingBottom: `max(${navigation.bottomGap}px, calc(${spacing.xs}px + env(safe-area-inset-bottom, 0px)))` },
+  bar: { flexDirection: "row", alignItems: "center", width: "100%", maxWidth: layout.maxContentWidth,
+    minHeight: navigation.barMinHeight, borderRadius: navigation.pillRadius, backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs,
+    ...navigation.barShadow },
   tab: { flex: 1, minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget,
-    alignItems: "center", paddingVertical: spacing.xs, gap: spacing.xs, borderRadius: radii.button },
-  iconPill: { position: "relative",paddingHorizontal: spacing.md,paddingVertical: spacing.xs,borderRadius: radii.card,
-},
-  selected: { backgroundColor: colors.surfaceMuted },
-  label: { fontSize: typography.label, textAlign: "center", flexShrink: 1 },
-  compactLabel: { fontSize: typography.caption },
+    alignItems: "center", justifyContent: "center", gap: spacing.xs, borderRadius: radii.button },
+  iconSlot: { alignSelf: "stretch", alignItems: "center", height: spacing.lg },
+  activeLabel: { fontWeight: "600" },
+  label: { fontSize: typography.caption, textAlign: "center" },
   pressed: { backgroundColor: colors.surfaceMuted },
-  centerSlot: { width: navigation.centerSlotWidth, alignItems: "center" },
-  add: { width: navigation.actionSize, height: navigation.actionSize,
+  add: { width: navigation.actionSize, height: navigation.actionSize, marginHorizontal: spacing.xs,
     borderRadius: navigation.actionRadius, backgroundColor: navigation.actionColor,
-    position: "absolute", top: 0, alignSelf: "center",
-    alignItems: "center", justifyContent: "center",
-    elevation: navigation.actionElevation, shadowColor: colors.text,
-    shadowOpacity: navigation.actionShadowOpacity, shadowRadius: spacing.xs,
-    shadowOffset: { width: 0, height: spacing.xs } },
+    alignItems: "center", justifyContent: "center", ...navigation.actionShadow },
   addPressed: { backgroundColor: navigation.actionPressedColor },
 });

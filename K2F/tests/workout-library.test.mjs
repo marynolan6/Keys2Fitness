@@ -7,7 +7,7 @@ const { createWorkoutLibraryRepository, workoutLibraryKey } = await import("../s
 const { createWorkoutLibraryService } = await import("../src/workouts/workoutLibraryService.ts");
 const { draftFromTemplate, validateWorkoutDraft } = await import("../src/workouts/workoutLibraryModel.ts");
 const { parseWorkoutLibrary } = await import("../src/workouts/workoutMigrations.ts");
-const { resolveClientWorkout, resolveWorkoutById, canPreviewWorkout, assignmentForDisplay, clientHomeWorkoutRows } = await import("../src/workouts/workoutAssignmentLookup.ts");
+const { resolveClientWorkout, resolveWorkoutById, canPreviewWorkout, assignmentForDisplay, clientHomeWorkouts } = await import("../src/workouts/workoutAssignmentLookup.ts");
 hooks.deregister();
 
 const draft = () => ({ title: "Upper Body Strength", durationMinutes: "45", notes: "Keep a controlled tempo.", exercises: [{
@@ -89,7 +89,7 @@ test("editing and deleting templates preserve already assigned notes, prescripti
   assert.deepEqual(repo.getState().data.assignments[0], assigned);
   await repo.deleteTemplate(result.templateId);
   assert.equal(repo.getState().data.templates.length, 0);
-  assert.deepEqual(resolveWorkoutById(repo.getState().data, assigned.id, () => undefined), assigned.workout);
+  assert.deepEqual(resolveWorkoutById(repo.getState().data, assigned.id, assigned.clientId), assigned.workout);
   assert.equal(parseWorkoutLibrary(entries.get(workoutLibraryKey)).assignments.length, 1);
 });
 
@@ -129,36 +129,40 @@ test("client preview isolation and latest assignment work while preserving earli
   const replacement = await repo.assignTemplate({ templateId: first.templateId, clientIds: ["1"] });
   await repo.setPreviewClient("2");
   const data = repo.getState().data;
-  assert.equal(resolveClientWorkout(data, "1", null).id, replacement[0].id);
-  assert.equal(resolveClientWorkout(data, "2", null).id, second[0].id);
-  assert.equal(resolveClientWorkout(data, "3", null), null);
-  assert.equal(canPreviewWorkout(data, second[0].id, "1", () => undefined), false);
-  assert.equal(canPreviewWorkout(data, second[0].id, "2", () => undefined), true);
-  assert.equal(resolveWorkoutById(data, first.assignments[0].id, () => undefined).id, first.assignments[0].id);
+  assert.equal(resolveClientWorkout(data, "1").id, replacement[0].id);
+  assert.equal(resolveClientWorkout(data, "2").id, second[0].id);
+  assert.equal(resolveClientWorkout(data, "3"), null);
+  assert.equal(canPreviewWorkout(data, second[0].id, "1"), false);
+  assert.equal(canPreviewWorkout(data, second[0].id, "2"), true);
+  assert.equal(resolveWorkoutById(data, first.assignments[0].id, "1").id, first.assignments[0].id);
   const restarted = create(); await restarted.load();
   assert.equal(restarted.getState().data.previewClientId, "2");
 });
 
-test("Home pins the active assignment once, keeps dated, same-title copies reachable and never mixes clients", async () => {
+test("Home shows a single scheduled workout and a different unfinished session only for the selected client", async () => {
   const { repo } = fixture();
-  const { assignments: [first], templateId } = await repo.saveWorkout(request(draft(), ["2"]));
-  const [newer, foreign] = await repo.assignTemplate({ templateId, clientIds: ["2", "1"] });
+  const today = "2026-11-08";
+  const { assignments: [undated], templateId } = await repo.saveWorkout(request(draft(), ["2"]));
+  const [first, foreign] = await repo.assignTemplate({ templateId, clientIds: ["2", "1"], scheduledDate: today });
+  const [newer] = await repo.assignTemplate({ templateId, clientIds: ["2"], scheduledDate: today });
+  const [future] = await repo.assignTemplate({ templateId, clientIds: ["2"], scheduledDate: "2026-11-09" });
   await repo.setPreviewClient("2");
   const data = repo.getState().data;
-  const rows = (activeId) => clientHomeWorkoutRows(data, activeId, null, () => undefined);
-  assert.deepEqual(rows(first.id).map((r) => [r.workout.id, r.assignedAt]), [[first.id, first.assignedAt], [newer.id, newer.assignedAt]]);
-  for (const activeId of [undefined, newer.id, foreign.id, "missing"]) {
-    assert.deepEqual(rows(activeId).map((r) => r.workout.id), [newer.id, first.id]);
-  }
+  const home = (activeId, date = today) => clientHomeWorkouts(data, activeId, date);
+  for (const activeId of [undefined, newer.id, foreign.id, "removed"]) assert.deepEqual(home(activeId), { featured: newer.workout, otherActive: null });
+  assert.deepEqual(home(first.id), { featured: first.workout, otherActive: null });
+  assert.deepEqual(home(undated.id), { featured: newer.workout, otherActive: undated.workout });
+  assert.deepEqual(home(undefined, "2026-11-09"), { featured: future.workout, otherActive: null });
+  assert.deepEqual(home(undated.id, "2026-12-01"), { featured: undated.workout, otherActive: null });
+  assert.deepEqual(home(undefined, "2026-12-01"), { featured: null, otherActive: null });
 });
 
-test("Home shows only the first demo client's current or fallback sample when no assignments exist", () => {
-  const sample = { id: "today", title: "Today's sample" };
-  const active = { id: "lower-body-next", title: "Lower body" };
-  const lookup = (id) => id === active.id ? active : undefined;
-  assert.deepEqual(clientHomeWorkoutRows(initial(), active.id, sample, lookup), [{ workout: active }]);
-  assert.deepEqual(clientHomeWorkoutRows(initial(), undefined, sample, lookup), [{ workout: sample }]);
-  assert.deepEqual(clientHomeWorkoutRows({ ...initial(), previewClientId: "2" }, active.id, sample, lookup), []);
+test("a current but undated demo copy is not mislabelled as today's workout", () => {
+  const sample = { id: "today", status: "current", title: "Undated sample" };
+  const data = { ...initial(), assignments: [{ id: sample.id, workout: sample, clientId: "1" }] };
+  assert.equal(clientHomeWorkouts(data).featured, null);
+  assert.equal(clientHomeWorkouts({ ...data, previewClientId: "2" }, sample.id).featured, null);
+  assert.equal(clientHomeWorkouts(initial(), sample.id).featured, null);
 });
 
 test("invalid assignment selections, missing templates and malformed stored data do not overwrite saved work", async () => {

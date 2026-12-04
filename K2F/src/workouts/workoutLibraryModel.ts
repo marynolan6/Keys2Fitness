@@ -1,4 +1,7 @@
-import type { AssignedWorkout } from "./workout";
+import type { AssignedWorkout, WorkoutExercise } from "./workout";
+import { prescribedSetDefaults } from "./setPerformance";
+import { assignedCoachTip } from "./coachTips";
+import { isCalendarDate } from "../utils/calendarDate";
 
 export type TemplateExercise = {
   id: string;
@@ -27,6 +30,9 @@ export type DraftExercise = Omit<TemplateExercise, "sets" | "reps" | "weightLb" 
 
 export type WorkoutDraft = {
   title: string;
+  // Only assigned copies carry a schedule; templates stay reusable.
+  scheduleLabel?: string;
+  scheduledDate?: string;
   durationMinutes: string;
   notes: string;
   exercises: DraftExercise[];
@@ -37,8 +43,15 @@ export type ClientWorkoutAssignment = {
   clientId: string;
   templateId: string;
   assignedAt: string;
+  revision?: number;
   workout: AssignedWorkout;
 };
+
+export type AssignmentTarget = { clientId: string; assignmentId: string; revision: number };
+
+export function assignmentTarget(copy: ClientWorkoutAssignment): AssignmentTarget {
+  return { clientId: copy.clientId, assignmentId: copy.id, revision: copy.revision ?? 0 };
+}
 
 export type WorkoutLibraryData = {
   templates: WorkoutTemplate[];
@@ -61,6 +74,7 @@ export function validateWorkoutDraft(draft: WorkoutDraft): Record<string, string
   const errors: Record<string, string> = {};
   if (!draft.title.trim()) errors.title = "Enter a workout name.";
   if (draft.title.length > 100) errors.title = "Use 100 characters or fewer.";
+  if (draft.scheduledDate && !isCalendarDate(draft.scheduledDate)) errors.scheduledDate = "Choose a real calendar date.";
   if (draft.durationMinutes !== "" && (!/^\d+$/.test(draft.durationMinutes) || Number(draft.durationMinutes) < 1 || Number(draft.durationMinutes) > 480)) {
     errors.durationMinutes = "Use a whole number from 1 to 480 minutes, or leave blank.";
   }
@@ -101,22 +115,46 @@ export function templateFromDraft(draft: WorkoutDraft, id: string, updatedAt: st
   };
 }
 
-export function assignmentFromTemplate(template: WorkoutTemplate, clientId: string, id: string, assignedAt: string, author: string): ClientWorkoutAssignment {
+function prescribedExercise(exercise: TemplateExercise, id: string): WorkoutExercise {
+  return { id, name: exercise.name, sets: exercise.sets, reps: exercise.reps,
+    weight: exercise.weightLb === undefined ? "" : exercise.weightLb ? `${exercise.weightLb} lb` : "Bodyweight", completed: false,
+    ...(exercise.restSeconds === undefined ? {} : { restSeconds: exercise.restSeconds }),
+    instructions: exercise.instructions || undefined, coachNotes: exercise.coachNotes || undefined, alternative: exercise.alternative };
+}
+
+export function assignmentFromTemplate(template: WorkoutTemplate, clientId: string, id: string, assignedAt: string, author: string, scheduledDate?: string): ClientWorkoutAssignment {
   return {
     id, clientId, templateId: template.id, assignedAt,
     workout: {
-      id, title: template.title, status: "current", durationMinutes: template.durationMinutes,
+      id, title: template.title, status: "current", durationMinutes: template.durationMinutes, ...(scheduledDate && { scheduledDate }),
       notes: template.notes || undefined, notesAuthor: template.notes ? author.trim() || "Coach" : undefined,
       notesUpdatedAt: template.notes ? assignedAt.slice(0, 10) : undefined,
-      exercises: template.exercises.map((exercise) => ({
-        id: `${id}-${exercise.id}`, name: exercise.name, sets: exercise.sets, reps: exercise.reps,
-        weight: exercise.weightLb === undefined ? "" : exercise.weightLb ? `${exercise.weightLb} lb` : "Bodyweight", completed: false,
-        ...(exercise.restSeconds === undefined ? {} : { restSeconds: exercise.restSeconds }),
-        instructions: exercise.instructions || undefined, coachNotes: exercise.coachNotes || undefined,
-        alternative: exercise.alternative,
-      })),
+      exercises: template.exercises.map((exercise) => prescribedExercise(exercise, `${id}-${exercise.id}`)),
     },
   };
+}
+
+export function draftFromAssignment({ workout, clientId }: ClientWorkoutAssignment): WorkoutDraft {
+  return { title: workout.title, durationMinutes: workout.durationMinutes?.toString() ?? "", notes: workout.notes ?? "",
+    ...(workout.scheduleLabel && { scheduleLabel: workout.scheduleLabel }),
+    ...(workout.scheduledDate && { scheduledDate: workout.scheduledDate }),
+    exercises: workout.exercises.map((e) => ({ id: e.id, name: e.name, sets: String(e.sets), reps: String(e.reps),
+      weightLb: prescribedSetDefaults(e).actualWeightLb || e.weight, restSeconds: e.restSeconds?.toString() ?? "",
+      instructions: e.instructions ?? "", coachNotes: assignedCoachTip(clientId, e) ?? "", alternative: e.alternative })) };
+}
+
+export function editAssignedWorkout({ workout: original, clientId }: ClientWorkoutAssignment, draft: WorkoutDraft, now: string, author: string): AssignedWorkout {
+  const plan = templateFromDraft(draft, original.id, now);
+  return { ...original, title: plan.title, durationMinutes: plan.durationMinutes, scheduledDate: draft.scheduledDate || undefined, scheduleLabel: draft.scheduleLabel?.trim() || undefined,
+    ...(plan.notes === (original.notes ?? "") ? {} : { notes: plan.notes || undefined,
+      notesAuthor: plan.notes ? author.trim() || "Coach" : undefined, notesUpdatedAt: plan.notes ? now.slice(0, 10) : undefined }),
+    exercises: plan.exercises.map((row) => {
+      const prior = original.exercises.find((e) => e.id === row.id);
+      const updated = prescribedExercise(row, prior?.id ?? `${original.id}-${row.id}`);
+      if (!prior) return updated;
+      return { ...prior, ...updated, restSeconds: row.restSeconds, coachNotes: prior.coachNotes,
+        recommendation: row.coachNotes === (assignedCoachTip(clientId, prior) ?? "") ? prior.recommendation : row.coachNotes };
+    }) };
 }
 
 export function workoutTemplateSummary(template: WorkoutTemplate): string {

@@ -18,6 +18,9 @@ export function createNewWorkoutSession(workout: AssignedWorkout): WorkoutSessio
   return { workoutId: workout.id, exercises: workout.exercises.map(resetSetPerformance), timer: { ...initialWorkoutTimer } };
 }
 
+// Started checkpoints written before attempt IDs use the same identity on restore and completion.
+const attemptId = (session: WorkoutSession) => session.sessionId ?? `legacy-${session.workoutId}-${session.timer.runningSince ?? session.updatedAt ?? 0}`;
+
 export function createWorkoutSessionService(repository: WorkoutSessionRepository, now = Date.now, context: {
   makeId?: () => string; getClientId?: (workoutId: string) => string;
 } = {}) {
@@ -26,15 +29,13 @@ export function createWorkoutSessionService(repository: WorkoutSessionRepository
   const getClientId = context.getClientId ?? (() => "1");
   async function openWorkout(workout: AssignedWorkout, resume = false): Promise<WorkoutSession> {
     const saved = await repository.loadWorkoutSession(workout.id);
-    if (!saved) return createNewWorkoutSession(workout);
+    if (!saved || saved.timer.status === "ready") return createNewWorkoutSession(workout);
     // Ended checkpoints are results, not editable plans. Do not manufacture set
     // rows from the prescription when an older result has no recorded sets.
     const session = { ...saved, exercises: saved.timer.status === "ended" ? saved.exercises : saved.exercises.map(initializeSetPerformance) };
     // Stable identity for a previously started legacy checkpoint; do not invent
     // successful completion records for old ended sessions.
-    if (!session.sessionId && session.timer.status !== "ready") {
-      session.sessionId = `legacy-${workout.id}-${session.timer.runningSince ?? session.updatedAt ?? 0}`;
-    }
+    session.sessionId = attemptId(session);
     const timer = resume ? transitionWorkoutTimer(session.timer, "resume", now()) : session.timer;
     if (timer !== session.timer) await repository.saveWorkoutSession({ ...session, timer });
     return { ...session, timer };
@@ -45,12 +46,17 @@ export function createWorkoutSessionService(repository: WorkoutSessionRepository
       if (session.timer.status === "ended") return session;
       if (session.timer.status !== "running" && session.timer.status !== "paused") throw new Error("Start the workout before finishing it.");
       const exercises = session.exercises.map(initializeSetPerformance);
-      if (action === "finish" && (!getWorkoutProgress(exercises).isComplete || !workout.exercises.length ||
-          !workout.exercises.every((required) => exercises.some((exercise) => exercise.id === required.id && exercise.completed)))) {
-        throw new Error("Complete every exercise and performed set before confirming completion.");
+      if (action === "finish") {
+        // The coach may edit the next prescription while this attempt is in progress.
+        const checkpoint = await repository.loadWorkoutSession(workout.id);
+        const required = checkpoint && attemptId(checkpoint) === attemptId(session) ? checkpoint.exercises : workout.exercises;
+        if (!getWorkoutProgress(exercises).isComplete || !required.length ||
+            !required.every((row) => exercises.some((exercise) => exercise.id === row.id && exercise.completed))) {
+          throw new Error("Complete every exercise and performed set before confirming completion.");
+        }
       }
       const finishedAt = now();
-      const sessionId = session.sessionId ?? `legacy-${workout.id}-${session.timer.runningSince ?? session.updatedAt ?? 0}`;
+      const sessionId = attemptId(session);
       const next = { ...session, exercises, sessionId, finishedAt,
         outcome: action === "finish" ? "completed" as const : "ended-early" as const,
         timer: transitionWorkoutTimer(session.timer, "end", finishedAt) };

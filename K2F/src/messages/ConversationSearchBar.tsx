@@ -6,11 +6,21 @@ import { colors, layout, radii, spacing, typography } from "@/theme";
 type ConversationSearchBarProps = {
   query: string;
   onChangeQuery: (query: string) => void;
-  // Closes search and clears the query.
-  onCancel: () => void;
+  // Clears or closes search, depending on the parent screen's behavior.
+  onCancel?: () => void;
+  placeholder?: string;
+  accessibilityLabel?: string;
+  autoFocus?: boolean;
 };
 
-export function ConversationSearchBar({ query, onChangeQuery, onCancel }: ConversationSearchBarProps) {
+export function ConversationSearchBar({
+  query,
+  onChangeQuery,
+  onCancel,
+  placeholder = "Search this conversation",
+  accessibilityLabel = "Search messages",
+  autoFocus = true,
+}: ConversationSearchBarProps) {
   const inputRef = useRef<TextInputInstance>(null);
 
   return (
@@ -21,39 +31,38 @@ export function ConversationSearchBar({ query, onChangeQuery, onCancel }: Conver
           ref={inputRef}
           value={query}
           onChangeText={onChangeQuery}
-          placeholder="Search this conversation"
+          placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
           style={styles.input}
-          autoFocus
+          autoFocus={autoFocus}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
           clearButtonMode="never"
-          accessibilityLabel="Search messages with your coach"
+          accessibilityLabel={accessibilityLabel}
         />
         {query.length > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
-            hitSlop={spacing.sm}
+            accessibilityLabel={onCancel ? "Clear conversation search" : "Clear client search"}
             onPress={() => {
               onChangeQuery("");
               inputRef.current?.focus();
             }}
             style={styles.clearButton}
           >
-            <Text style={styles.clearText}>×</Text>
+            <Text style={styles.clearText}>Clear</Text>
           </Pressable>
         )}
       </View>
-      <Pressable
+      {onCancel && <Pressable
         accessibilityRole="button"
         accessibilityLabel="Close search"
         onPress={onCancel}
         style={styles.cancelButton}
       >
         <Text style={styles.cancelText}>Cancel</Text>
-      </Pressable>
+      </Pressable>}
     </View>
   );
 }
@@ -112,24 +121,26 @@ const styles = StyleSheet.create({
     color: colors.text,
     flex: 1,
     fontSize: typography.body,
+    minHeight: layout.minTouchTarget,
     paddingVertical: spacing.sm,
   },
   clearButton: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    height: 24,
+    borderRadius: radii.control,
+    minHeight: layout.minTouchTarget,
     justifyContent: "center",
-    width: 24,
+    minWidth: layout.minTouchTarget,
+    paddingHorizontal: spacing.xs,
   },
   clearText: {
     color: colors.textMuted,
-    fontSize: 18,
+    fontSize: typography.label,
     fontWeight: "700",
-    lineHeight: 20,
   },
   cancelButton: {
     justifyContent: "center",
+    minWidth: layout.minTouchTarget,
     minHeight: layout.minTouchTarget,
     paddingHorizontal: spacing.xs,
   },

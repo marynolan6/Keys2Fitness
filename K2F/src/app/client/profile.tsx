@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   Alert,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -21,13 +20,15 @@ import { CheckInHistory } from "@/components/CheckInHistory";
 import { ProgressEmptyState } from "@/components/ProgressEmptyState";
 import { ProgressStatsSection } from "@/components/ProgressStatsSection";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
-import { mockCheckIns } from "@/checkins/mockCheckIns";
+import { addCheckIn, deleteCheckIn, updateCheckIn, useCheckIns } from "@/checkins/checkInStore";
+import { sortCheckInsNewestFirst } from "@/checkins/checkIn";
 import { mockClientStats } from "@/profile/mockStats";
 import { ClientStats, hasRecordedProgress } from "@/profile/stats";
 import { centimetersToInches, defaultProfile, EditableProfile, formatHeightImperial, normalizeProfile, validateProfile } from "@/profile/profile";
 import { loadProfile, saveProfile } from "@/profile/profileStorage";
-import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 function describeProfileDetails(stats: ClientStats): string | undefined {
   const parts = [
@@ -121,9 +122,11 @@ export default function Profile() {
     }
   };
 
-  const hasProgress = hasRecordedProgress(mockClientStats) || mockCheckIns.length > 0;
-  const stats = {
+  const checkIns = useCheckIns();
+  const [latest] = sortCheckInsNewestFirst(checkIns);
+  const stats: ClientStats = {
     ...mockClientStats,
+    latestWeight: latest ? { date: latest.date, value: latest.weightKg, unit: "kg" } : null,
     heightCm: mockClientStats.heightCm === null ? null : Number(profile.heightInches) * 2.54,
     age: mockClientStats.age === null ? null : Number(profile.age),
   };
@@ -159,8 +162,7 @@ export default function Profile() {
   };
   return (
     <ThemedBackground>
-      <ScrollView style={styles.screen} contentContainerStyle={[styles.screenContent,
-        { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
+      <TabScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.content}>
           <K2FBrand />
           <View style={styles.titleRow}>
@@ -230,18 +232,14 @@ export default function Profile() {
             )}
           </View>
 
-          {hasProgress ? (
-            <>
-              <View style={styles.section}>
-                <ProgressStatsSection stats={stats} />
-              </View>
-              <View style={styles.section}><CheckInHistory checkIns={mockCheckIns} /></View>
-            </>
+          {hasRecordedProgress(stats) ? (
+            <View style={styles.section}><ProgressStatsSection stats={stats} /></View>
           ) : (
             <View style={styles.section}>
               <ProgressEmptyState profileDetails={describeProfileDetails(stats)} onMessageCoach={() => router.push("/client/messages")} />
             </View>
           )}
+          <View style={styles.section}><CheckInHistory checkIns={checkIns} onAdd={addCheckIn} onUpdate={updateCheckIn} onDelete={deleteCheckIn} /></View>
 
           <Pressable
             accessibilityRole="button"
@@ -267,7 +265,7 @@ export default function Profile() {
             </Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </TabScrollView>
     </ThemedBackground>
   );
 }
@@ -315,10 +313,10 @@ const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  screenContent: { padding: spacing.lg, paddingBottom: spacing.xl },
+  screenContent: { padding: spacing.lg },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
-  title: { flex: 1, color: colors.text, fontSize: typography.title, fontWeight: "300" },
+  title: { flex: 1, ...textStyles.page },
   avatar: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderColor: colors.border, borderRadius: avatarSize / 2, borderWidth: 1, height: avatarSize, justifyContent: "center", width: avatarSize },
   avatarImage: { borderRadius: avatarSize / 2, height: "100%", width: "100%" },
   subtitle: { color: colors.textMuted, fontSize: typography.body, fontWeight: "700", marginBottom: spacing.lg, marginTop: spacing.xs },
@@ -326,7 +324,7 @@ const styles = StyleSheet.create({
   cardHeader: { alignItems: "center", flexDirection: "row", gap: spacing.md, justifyContent: "space-between" },
   compactColumn: { alignItems: "stretch", flexDirection: "column" },
   headerCopy: { flex: 1 },
-  cardTitle: { color: colors.text, fontSize: typography.heading, fontWeight: "300" },
+  cardTitle: textStyles.section,
   cardSummary: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
   editButton: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderRadius: radii.button, justifyContent: "center", minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget * 1.5, paddingHorizontal: spacing.md },
   editButtonText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: "700" },

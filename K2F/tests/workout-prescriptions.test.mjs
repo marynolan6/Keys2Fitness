@@ -104,7 +104,9 @@ test("recommendations are scoped to client, assigned workout and exercise, indep
   assert.equal((await restarted.service.openExerciseRecommendation(scope(a, 1))).recommendation, "Other exercise note");
   assert.deepEqual(await restarted.repo.findTemplate(templateId), before.templates[0]);
   const expected = structuredClone(before.assignments);
-  expected.find((item) => item.id === a.id).workout.exercises[0].recommendation = updated.recommendation;
+  const changed = expected.find((item) => item.id === a.id);
+  changed.revision = 1;
+  changed.workout.exercises[0].recommendation = updated.recommendation;
   assert.deepEqual(await restarted.repo.listAssignments(), expected);
   assert.deepEqual((await sessions.loadWorkoutSession(a.id)).exercises, running.exercises);
   assert.equal(getCoachTip(restarted.repo.getState().data, "1", running.exercises[0]), updated.recommendation);

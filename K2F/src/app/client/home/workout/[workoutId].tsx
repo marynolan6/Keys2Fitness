@@ -1,7 +1,11 @@
-import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { ActionButton } from "@/components/ActionButton";
+import { BackButton } from "@/components/BackButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { BrandedPage } from "@/components/BrandedPage";
+import { AlternativeExerciseModal } from "@/components/AlternativeExerciseModal";
 import { ExerciseDetailsModal } from "@/components/ExerciseDetailsModal";
 import { ExerciseSetsModal } from "@/components/ExerciseSetsModal";
 import { RecordedSets } from "@/components/RecordedSets";
@@ -18,21 +22,19 @@ import { useWorkoutSession } from "@/hooks/useWorkoutSession";
 import type { WorkoutTimerAction } from "@/workouts/workoutSessionService";
 
 import { getWorkoutCoachNote } from "@/workouts/coachNote";
-import { assignmentForDisplay } from "@/workouts/workoutAssignmentLookup";
-import { getWorkoutById, workoutBelongsToClient } from "@/workouts/workoutSource";
+import { resolveWorkoutById } from "@/workouts/workoutAssignmentLookup";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { getWorkoutProgress } from "@/workouts/workoutProgress";
 import { countLabel, prescriptionLabel } from "@/workouts/workoutLabels";
 import type { AssignedWorkout } from "@/workouts/workout";
+import { getAlternativeName, isUsingAlternative, performedExerciseName } from "@/workouts/exerciseAlternative";
+import { calendarDateLabel } from "@/utils/calendarDate";
 
 export default function WorkoutDetails() {
     const { workoutId, resume } = useLocalSearchParams<{ workoutId: string; resume?: string }>();
     const router = useRouter();
     const library = useWorkoutLibraryState();
-    const savedWorkout = workoutBelongsToClient(workoutId, library.data.previewClientId) ? getWorkoutById(workoutId) : undefined;
-    const assignment = library.data.assignments.find((item) => item.id === savedWorkout?.id);
-    const workout = useMemo(() => assignment ? assignmentForDisplay(assignment, library.data.templates) : savedWorkout,
-      [assignment, library.data.templates, savedWorkout]);
+    const workout = useMemo(() => resolveWorkoutById(library.data, workoutId, library.data.previewClientId), [library.data, workoutId]);
 
     if (library.status !== "ready") return <BrandedPage underNativeHeader title={library.status === "loading" ? "Loading workout…" : "Workout unavailable"}>
       {library.status === "error" && <><Text accessibilityRole="alert" style={styles.subtitle}>{library.error}</Text>
@@ -45,13 +47,7 @@ export default function WorkoutDetails() {
       return (
         <BrandedPage underNativeHeader title="Workout unavailable">
           <Text style={styles.subtitle}>This workout could not be found.</Text>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.finishButton}
-            onPress={() => router.replace("/client/home")}
-          >
-            <Text style={styles.finishButtonText}>Back to dashboard</Text>
-          </Pressable>
+          <BackButton accessibilityLabel="Back to dashboard" onPress={() => router.dismissTo("/client/home")} />
         </BrandedPage>
       );
     }
@@ -59,7 +55,7 @@ export default function WorkoutDetails() {
     return <WorkoutContent key={workout.id} workout={workout} resumeRequest={resume} />;
 }
 
-type WorkoutOverlay = { kind: "details" | "sets"; exerciseId: string } | { kind: "note" | "finish" | "end" };
+type WorkoutOverlay = { kind: "details" | "sets" | "alternatives"; exerciseId: string } | { kind: "note" | "finish" | "end" };
 
 function WorkoutContent({ workout, resumeRequest }: { workout: AssignedWorkout; resumeRequest?: string }) {
     const { width, fontScale } = useWindowDimensions();
@@ -113,8 +109,9 @@ return (
     <ThemedBackground>
       <View style={styles.pinnedProgress}><K2FBrand /><WorkoutProgressIndicator progress={summary} /></View>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView
-        contentContainerStyle={[styles.content, coachNote && styles.contentWithNoteButton]}
+      <TabScrollView
+        contentContainerStyle={styles.content}
+        bottomSpacing={coachNote ? layout.minTouchTarget + spacing.lg + spacing.md : spacing.md}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         scrollEventThrottle={32}
@@ -125,10 +122,10 @@ return (
           if (scrolledAway !== noteScrolledAway) setNoteScrolledAway(scrolledAway);
         }}
       >
-        <PageTitle style={styles.title}>{workout.title}</PageTitle>
+        <PageTitle>{workout.title}</PageTitle>
         <View style={[styles.subtitleRow, compact && styles.subtitleRowCompact]}>
           <Text style={[styles.subtitle, styles.subtitleText]}>
-            {[workoutStatus, workout.scheduleLabel].filter(Boolean).join(" · ")}
+             {[workoutStatus, workout.scheduledDate && calendarDateLabel(workout.scheduledDate), workout.scheduleLabel].filter(Boolean).join(" · ")}
           </Text>
         </View>
 
@@ -157,14 +154,10 @@ return (
                   <Text style={styles.sessionButtonText}>Start New Workout</Text>
                 </Pressable>
               ) : <>
-                <Pressable accessibilityRole="button" disabled={isSavingSession}
-                  accessibilityState={{ disabled: isSavingSession }}
+                <ActionButton disabled={isSavingSession} secondary={timer.status === "running" || summary.isComplete}
+                  label={isSavingSession ? "Saving..." : timer.status === "ready" ? "Start Workout" : isPaused ? "Resume" : "Ⅱ Pause Workout"}
                   onPress={() => changeSession(timer.status === "ready" ? "start" : isPaused ? "resume" : "pause")}
-                  style={({ pressed }) => [styles.sessionButton, styles.sessionAction, pressed && styles.buttonPressed]}>
-                  <Text style={styles.sessionButtonText}>
-                    {isSavingSession ? "Saving..." : timer.status === "ready" ? "Start Workout" : isPaused ? "Resume" : "Ⅱ Pause Workout"}
-                  </Text>
-                </Pressable>
+                  style={styles.sessionAction} />
                 {summary.isComplete && timer.status !== "ready" ? <Pressable accessibilityRole="button" disabled={isSavingSession}
                   onPress={() => setOverlay({ kind: "finish" })}
                   style={({ pressed }) => [styles.sessionButton, styles.sessionAction, pressed && styles.buttonPressed]}>
@@ -195,29 +188,31 @@ return (
           )}
         </View>
 
-        {exercises.map((exercise) => (
+        {exercises.map((exercise) => {
+          const name = performedExerciseName(exercise);
+          const alternative = getAlternativeName(exercise);
+          return (
           <View key={exercise.id} style={[styles.exerciseCard, exercise.completed && styles.completedCard]}>
             <View style={styles.rowBetween}>
               <View style={styles.exerciseText}>
-                <Text style={styles.exerciseName}>{exercise.name}</Text>
-                <Text style={[styles.exerciseStatus, exercise.completed && styles.exerciseStatusComplete]}>
-                  {exercise.completed ? "Completed" : "Not complete"}
-                </Text>
+                <Text accessibilityRole="header" style={styles.exerciseName}>{name}</Text>
+                {isUsingAlternative(exercise) ? <Text style={styles.prescription}>Alternative in place of {exercise.name}</Text>
+                  : alternative && <Text style={styles.prescription}>Alternative available: {alternative}</Text>}
                 <Text style={styles.prescription}>
                   Target: {prescriptionLabel(exercise)}
                 </Text>
                 {exercise.restSeconds !== undefined && <Text style={styles.exerciseStatus}>Rest: {countLabel(exercise.restSeconds, "second")}</Text>}
-                <Text style={styles.exerciseStatus}>
-                  {exercise.actualSets?.filter((set) => set.completed ?? exercise.completed).length ?? 0}/{countLabel(exercise.actualSets?.length ?? 0, "set")} complete
-                </Text>
+                {timer.status !== "ready" && <Text accessibilityLiveRegion="polite" style={exercise.completed ? styles.exerciseStatusComplete : styles.exerciseStatus}>
+                  {exercise.actualSets?.filter((set) => set.completed ?? exercise.completed).length ?? 0} of {countLabel(exercise.actualSets?.length ?? 0, "set")} confirmed
+                </Text>}
               </View>
               <Pressable
                 accessibilityRole="checkbox"
-                accessibilityLabel={`${exercise.name} completed`}
+                accessibilityLabel={`${name} completed`}
                 disabled={sessionDisabled || exercise.actualSets?.length === 0}
                 accessibilityState={{ checked: exercise.completed, disabled: sessionDisabled || exercise.actualSets?.length === 0 }}
                 onPress={() => toggleExercise(exercise.id)}
-                accessibilityHint="Marks all sets complete or incomplete without changing the reps or weights you logged."
+                accessibilityHint="Checks or unchecks every set. Checking accepts suggested values for any empty fields on unconfirmed sets."
                 style={({ pressed }) => [
                   styles.checkbox,
                   exercise.completed && styles.checkboxCompleted,
@@ -230,23 +225,18 @@ return (
             {timer.status !== "ready" && <RecordedSets exercise={exercise} preview={timer.status !== "ended"} />}
 
             <View style={[styles.buttonRow, compact && styles.buttonRowCompact]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`View ${exercise.name} details`}
-              style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}
-              onPress={() => setOverlay({ kind: "details", exerciseId: exercise.id })}
-            >
-              <Text style={styles.secondaryButtonText}>Exercise details</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`View ${exercise.name} sets`}
-              onPress={() => setOverlay({ kind: "sets", exerciseId: exercise.id })}
-              style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}>
-              <Text style={styles.secondaryButtonText}>{timer.status === "running" ? "Log sets" : "View sets"}</Text>
-            </Pressable>
+              <ActionButton label={timer.status === "running" ? "Log sets" : "View sets"} accessibilityLabel={`View ${name} sets`}
+                secondary={timer.status !== "running"} style={!compact && styles.sessionAction}
+                onPress={() => setOverlay({ kind: "sets", exerciseId: exercise.id })} />
+              <ActionButton label="Exercise details" accessibilityLabel={`View ${name} details`} secondary
+                style={!compact && styles.sessionAction} onPress={() => setOverlay({ kind: "details", exerciseId: exercise.id })} />
+              {alternative && <ActionButton label="Alternatives" accessibilityLabel={`View alternative exercises for ${exercise.name}`} secondary
+                style={!compact && styles.sessionAction} onPress={() => setOverlay({ kind: "alternatives", exerciseId: exercise.id })} />}
             </View>
           </View>
-        ))}
-      </ScrollView>
+          );
+        })}
+      </TabScrollView>
       </KeyboardAvoidingView>
       {coachNote && noteScrolledAway && !overlay && (
         <CoachNoteButton onPress={() => setOverlay({ kind: "note" })} />
@@ -264,6 +254,12 @@ return (
         exercise={overlay?.kind === "details" ? selectedExercise : null}
         onClose={() => setOverlay(null)}
       />
+      <AlternativeExerciseModal
+        exercise={overlay?.kind === "alternatives" ? selectedExercise : null}
+        disabled={sessionDisabled}
+        onChoose={(useAlternative) => { if (selectedExercise) session.chooseAlternative(selectedExercise.id, useAlternative); }}
+        onClose={() => setOverlay(null)}
+      />
       <ExerciseSetsModal
         exercise={overlay?.kind === "sets" ? selectedExercise : null}
         status={timer.status}
@@ -276,7 +272,6 @@ return (
         onToggle={(setId) => {
           if (selectedExercise) session.toggleSet(selectedExercise.id, setId);
         }}
-        onFillTargets={(setId) => { if (selectedExercise) session.fillSetTargets(selectedExercise.id, setId); }}
         onAdd={() => { if (selectedExercise) session.addSet(selectedExercise.id); }}
         onRemove={() => { if (selectedExercise) session.removeSet(selectedExercise.id); }}
       />
@@ -293,7 +288,7 @@ return (
               </Text>
               <Text accessibilityRole="header" style={styles.reviewHeading}>Review your log</Text>
               {confirmation && exercises.map((exercise) => <View key={exercise.id} style={styles.reviewExercise}>
-                <Text accessibilityRole="header" style={styles.reviewHeading}>{exercise.name}</Text>
+                <Text accessibilityRole="header" style={styles.reviewHeading}>{performedExerciseName(exercise)}</Text>
                 <RecordedSets exercise={exercise} />
               </View>)}
             </ScrollView>
@@ -325,7 +320,7 @@ const styles = StyleSheet.create({
   timerSummary: { flex: 1, gap: spacing.xs },
   timerSummaryCompact: { flex: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   timerLabel: { color: colors.textMuted, fontSize: typography.caption, flexShrink: 1 },
-  timerValue: { color: colors.text, fontSize: typography.heading, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  timerValue: { ...textStyles.metric, flexShrink: 1 },
   sessionActions: { flexDirection: "row", flex: 2, gap: spacing.sm },
   sessionActionsCompact: { flex: 0 },
   sessionActionsLargeText: { flexDirection: "column", flex: 0 },
@@ -365,23 +360,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     fontWeight: "700",
   },
-  exerciseStatusComplete: {
-    color: colors.text,
-  },
+  exerciseStatusComplete: { ...textStyles.label, color: colors.achieved, marginTop: spacing.sm },
   content: {
     padding: spacing.lg,
-    paddingBottom: spacing.xl + spacing.md,
     width: "100%",
     maxWidth: layout.maxContentWidth,
     alignSelf: "center",
-  },
-  // Room for the floating "Coach's note" button so it never covers the last actions.
-  contentWithNoteButton: { paddingBottom: spacing.xl + spacing.md + layout.minTouchTarget + spacing.lg },
-  title: {
-    color: colors.text,
-    fontSize: typography.title,
-    fontWeight: "300",
-    marginTop: spacing.sm,
   },
   subtitle: {
     color: colors.textMuted,
@@ -422,11 +406,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: spacing.md,
   },
-  exerciseName: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "300",
-  },
+  exerciseName: textStyles.section,
   prescription: {
     color: colors.textMuted,
     fontSize: typography.body,
@@ -435,7 +415,7 @@ const styles = StyleSheet.create({
   },
   checkbox: {
     alignItems: "center",
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
     borderRadius: radii.control,
     borderWidth: 3,
     height: layout.minTouchTarget,
@@ -444,12 +424,12 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   checkboxCompleted: {
-    backgroundColor: colors.success,
-    borderColor: colors.success,
+    backgroundColor: colors.achieved,
+    borderColor: colors.achieved,
   },
   checkmark: {
     color: colors.surface,
-    fontSize: 28,
+    fontSize: typography.heading,
     fontWeight: "700",
   },
   buttonRow: {
@@ -458,34 +438,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   buttonRowCompact: { flexDirection: "column" },
-  secondaryButton: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.button,
-    flexGrow: 1,
-    flexBasis: 0,
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget + spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
   buttonPressed: { opacity: 0.75 },
-  secondaryButtonText: {
-    color: colors.primaryDark,
-    fontSize: typography.label,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  finishButton: {
-    alignItems: "center",
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    justifyContent: "center",
-    marginTop: spacing.md,
-    minHeight: layout.minTouchTarget + spacing.md,
-  },
-  finishButtonText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
 });

@@ -5,14 +5,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCoachClientsState } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutAssignmentConfirmation } from "@/components/WorkoutAssignmentConfirmation";
+import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
 import { useWorkoutAssignment } from "@/hooks/useWorkoutAssignment";
 import { BuilderButton, BuilderField, ClientAssignmentPicker, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { WorkoutLibraryItemLink, WorkoutLibraryLoadStatus } from "@/components/WorkoutLibraryControls";
 import { isCompactLayout, spacing } from "@/theme";
 import { countLabel } from "@/workouts/workoutLabels";
-import { searchWorkoutLibrary, type WorkoutLibraryItemKind } from "@/workouts/workoutLibraryBrowse";
+import { scopeWorkoutLibrary, searchWorkoutLibrary, type WorkoutLibraryItemKind } from "@/workouts/workoutLibraryBrowse";
 import { workoutTemplateSummary, type WorkoutTemplate } from "@/workouts/workoutLibraryModel";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
 
@@ -42,10 +44,11 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
   const assignment = useWorkoutAssignment();
   const review = assignment.state.status === "review" || assignment.state.status === "saving" ? assignment.state : null;
   const busy = working || review !== null;
-  const assigned = assignment.state.status === "saved" ? assignment.state : null;
-  const { templates, assignments } = state.data;
+  const contents = scopeWorkoutLibrary(state.data, clientId);
+  const { templates, assignments } = contents;
+  const assigned = assignment.state.status === "saved" && assignment.state.assignments.every((savedCopy) => state.data.assignments.some((a) => a.id === savedCopy.id)) ? assignment.state : null;
   const clientNames = new Map(clients.map((client) => [client.id, client.name]));
-  const matching = searchWorkoutLibrary(state.data, search, clientNames);
+  const matching = searchWorkoutLibrary(contents, search, clientNames);
   const showTemplates = filter !== "workout";
   const visibleTemplates = showTemplates ? matching.templates : [];
   const visibleWorkouts = filter !== "template" ? matching.workouts : [];
@@ -56,8 +59,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
     { value: "workout", label: "Assigned workouts", count: assignments.length },
   ];
   const filterCount = filters.find(({ value }) => value === filter)?.count ?? 0;
-  const selected = templates.find((template) => template.id === selectedId) ?? templates[0];
-  const previewTarget = assigned?.assignments[0]?.clientId ?? (assignments.some((item) => item.clientId === clientId) ? clientId : null);
+  const previewTarget = clientId ? (assignments.length ? clientId : null) : assigned?.assignments[0]?.clientId;
   const assignmentFeedback = assigned ? `Assigned ${assigned.review.template.title} to ${assigned.review.clients.map((client) => client.name).join(", ")}.` : "";
 
   function openDetails(kind: WorkoutLibraryItemKind, itemId: string) {
@@ -70,23 +72,24 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
     finally { setBusy(false); }
   }
 
-  return <ThemedBackground><ScrollView style={styles.screen} keyboardShouldPersistTaps="handled"
+  return <ThemedBackground><TabScrollView style={styles.screen} keyboardShouldPersistTaps="handled"
     contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
     <K2FBrand coach />
-    <View style={styles.card}>
-      <PageTitle style={styles.title}>Workout Library</PageTitle>
-      <Text style={styles.muted}>Browse reusable templates and demo client workouts saved on this device.</Text>
+    <PageTitle>Workout Library</PageTitle>
+    <View style={styles.field}>
+      <Text style={styles.muted}>{clientId ? `Reusable templates and workouts assigned to ${clientNames.get(clientId) ?? "the selected client"}.` : "Templates and assigned workouts on this device."}</Text>
+      <BuilderButton label="Workout calendar" secondary onPress={() => router.push({ pathname: "/coach/workouts/calendar", params: clientId ? { clientId } : {} })} />
       {state.status === "ready" && <>
         <BuilderButton label="Create workout" onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { clientId: clientId ?? "" } })} disabled={busy} />
         {total > 0 && <>
           <BuilderField label="Search workouts and templates" value={search} onChange={setSearch} disabled={busy} />
           <View style={[styles.actions, compact && styles.stacked]}>
             {filters.map(({ value, label, count }) => <BuilderButton key={value} label={`${label} (${count})`}
-              selected={filter === value} secondary={filter !== value} disabled={busy} onPress={() => setFilter(value)} />)}
+              selected={filter === value} disabled={busy} onPress={() => setFilter(value)} />)}
           </View>
         </>}
-        {(feedback || assignmentFeedback || saved) && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback || assignmentFeedback || "Workout saved on this device."}</Text>}
-        {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+        {!!(feedback || assignmentFeedback || saved) && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback || assignmentFeedback || "Workout saved on this device."}</Text>}
+        {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         {previewTarget && <BuilderButton label="Preview assigned client workout" secondary disabled={busy}
           onPress={() => { void act(async () => { await workoutLibrary.setPreviewClient(previewTarget); router.push("/client/home"); }); }} />}
       </>}
@@ -106,15 +109,21 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
       {visibleTemplates.map((template) => <View key={template.id} style={styles.card}>
         <WorkoutLibraryItemLink kind="template" title={template.title} summary={workoutTemplateSummary(template)} disabled={busy}
           onPress={() => openDetails("template", template.id)} />
+        <BuilderButton label={selectedId === template.id ? "Hide actions" : "Assign or manage"}
+          accessibilityLabel={selectedId === template.id ? `Hide actions for ${template.title}` : `Assign or manage ${template.title}`}
+          expanded={selectedId === template.id} secondary disabled={busy} onPress={() => setSelectedId(selectedId === template.id ? null : template.id)} />
+        {selectedId === template.id && <>
+        <Text accessibilityRole="header" style={styles.heading}>Assign to clients</Text>
+        <ClientAssignmentPicker clients={clients} loadStatus={loadStatus} selected={selectedClients} onChange={setSelectedClients} disabled={busy} />
+        <BuilderButton label={`Assign workout · ${selectedClients.length} selected`} disabled={busy || !selectedClients.length || loadStatus !== "ready"}
+          onPress={() => { setFeedback(""); setError(""); assignment.review({ template,
+            clients: selectedClients.map((id) => ({ id, name: clientNames.get(id) ?? "Unavailable client" })) }); }} />
         {[...new Set(assignments.filter((item) => item.templateId === template.id).map((item) => item.clientId))].map((id) =>
           <View key={id} style={styles.field}>
             <Text style={styles.feedback}>Assigned to {clientNames.get(id) ?? "Unavailable client"}</Text>
             {clientNames.has(id) && <BuilderButton label={`View assignments for ${clientNames.get(id)}`} secondary disabled={busy}
               onPress={() => router.push({ pathname: "/coach-client/[clientId]/workouts", params: { clientId: id } })} />}
           </View>)}
-        <BuilderButton label={selected?.id === template.id ? "Selected for assignment" : "Select for assignment"}
-          accessibilityLabel={`Select ${template.title} for assignment`} selected={selected?.id === template.id} secondary disabled={busy}
-          onPress={() => setSelectedId(template.id)} />
         <View style={[styles.actions, compact && styles.stacked]}>
           <BuilderButton label="Duplicate" accessibilityLabel={`Duplicate ${template.title}`} secondary disabled={busy} onPress={() => {
             void act(async () => { setSelectedId(await workoutLibrary.duplicateTemplate(template.id)); setFeedback("Template duplicated."); });
@@ -123,28 +132,20 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
             onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { templateId: template.id, clientId: clientId ?? "" } })} />
           <BuilderButton label="Delete" accessibilityLabel={`Delete ${template.title}`} secondary disabled={busy} onPress={() => setDeleteTarget(template)} />
         </View>
+        </>}
       </View>)}
-      {showTemplates && selected && (filter === "template" || visibleTemplates.length > 0) && <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.heading}>Assign to clients</Text>
-        <Text style={styles.muted}>Selected: {selected.title}</Text>
-        <Text style={styles.muted}>{selectedClients.length ? `Selected clients: ${selectedClients.map((id) => clientNames.get(id) ?? "Unavailable client").join(", ")}` : "Choose the clients who should receive this workout."}</Text>
-        <ClientAssignmentPicker clients={clients} loadStatus={loadStatus} selected={selectedClients} onChange={setSelectedClients} disabled={busy} />
-        <BuilderButton label={`Assign workout · ${selectedClients.length} selected`} disabled={busy || !selectedClients.length || loadStatus !== "ready"}
-          onPress={() => { setFeedback(""); setError(""); assignment.review({ template: selected,
-            clients: selectedClients.map((id) => ({ id, name: clientNames.get(id) ?? "Unavailable client" })) }); }} />
-        {(feedback || assignmentFeedback) && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback || assignmentFeedback}</Text>}
-        {previewTarget && <BuilderButton label="Open assigned workout in demo client view" secondary disabled={busy}
-          onPress={() => { void act(async () => { await workoutLibrary.setPreviewClient(previewTarget); router.push("/client/home"); }); }} />}
-      </View>}
-      {visibleWorkouts.map(({ assignment: item, workout }) => <WorkoutLibraryItemLink key={item.id}
+      {visibleWorkouts.map(({ assignment: item, workout }) => <View key={item.id} style={styles.card}><WorkoutLibraryItemLink
         kind="workout" title={workout.title} summary={countLabel(workout.exercises.length, "exercise")} disabled={busy}
         metadata={`Assigned to ${clientNames.get(item.clientId) ?? "Unavailable client"} · ${new Date(item.assignedAt).toLocaleString()}`}
-        onPress={() => openDetails("workout", item.id)} />)}
+        onPress={() => openDetails("workout", item.id)} />
+        {loadStatus === "ready" && clientNames.has(item.clientId) && <AssignedWorkoutActions assignment={item} title={workout.title} clientName={clientNames.get(item.clientId)!} disabled={busy}
+          onRemoved={() => setFeedback(`Removed ${workout.title} from ${clientNames.get(item.clientId)}.`)} />}
+      </View>)}
     </>}
-  </ScrollView>
+  </TabScrollView>
   {review && <WorkoutAssignmentConfirmation title={review.review.template.title} summary={workoutTemplateSummary(review.review.template)}
     clients={review.review.clients} saving={review.status === "saving"} error={review.error}
-    onConfirm={() => { void assignment.confirm(); }} onCancel={assignment.cancel} />}
+    onConfirm={assignment.confirm} onCancel={assignment.cancel} />}
   <Modal transparent visible={deleteTarget !== null} animationType="fade" onRequestClose={() => { if (!busy) setDeleteTarget(null); }}>
     <View style={[styles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
       <View accessibilityViewIsModal style={styles.modal}>
@@ -152,7 +153,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
         <ScrollView contentContainerStyle={styles.field}>
         <Text style={styles.label}>{deleteTarget?.title}</Text>
         <Text style={styles.muted}>This removes the reusable template from your library. Workouts already assigned to clients stay available.</Text>
-        {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+        {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         </ScrollView>
         <BuilderButton label={busy ? "Deleting…" : "Delete template"} danger disabled={busy} onPress={() => {
           if (deleteTarget) void act(async () => { await workoutLibrary.deleteTemplate(deleteTarget.id); setDeleteTarget(null); setFeedback("Template deleted."); });

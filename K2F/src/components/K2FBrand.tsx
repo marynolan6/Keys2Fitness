@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from "react";
 import { Image, Platform, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type TextStyle } from "react-native";
-import { branding, colors, isCompactLayout, layout, spacing, typography } from "@/theme";
+import { BackButton } from "@/components/BackButton";
+import { branding, colors, isCompactLayout, layout, spacing, textStyles, typography } from "@/theme";
 
 const logo = require("@/assets/images/K2F-Logo.png");
 
@@ -9,6 +10,13 @@ export function PageTitle({ children, style }: PropsWithChildren<{ style?: Style
 }
 
 type Props = { variant?: "header" | "welcome"; coach?: boolean };
+
+export function SectionMasthead({ coach, onBack, backLabel }: { coach?: boolean; onBack: () => void; backLabel: string }) {
+  return <View style={styles.masthead}>
+    <K2FBrand coach={coach} />
+    <BackButton accessibilityLabel={backLabel} onPress={onBack} />
+  </View>;
+}
 
 export function K2FBrand({ variant = "header", coach = false }: Props) {
   const { width, fontScale } = useWindowDimensions();
@@ -31,7 +39,8 @@ export function K2FBrand({ variant = "header", coach = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  pageTitle: { color: colors.text, fontSize: typography.title, fontWeight: "300", flexShrink: 1 },
+  masthead: { gap: spacing.sm },
+  pageTitle: { ...textStyles.page, flexShrink: 1 },
   brand: { alignItems: "center", maxWidth: "100%", gap: spacing.sm },
   header: { flexDirection: "row", alignSelf: "flex-start" },
   welcome: { alignSelf: "center" },

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { actionColors, colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 import type { AssignedWorkout } from "@/workouts/workout";
 import { countLabel } from "@/workouts/workoutLabels";
 import { getWorkoutCardLabels, type WorkoutSession } from "@/workouts/workoutSessionModel";
@@ -9,24 +9,19 @@ type Props = {
   workout: AssignedWorkout | null;
   onOpen: (workoutId: string, resume: boolean) => void;
   session?: WorkoutSession | null;
-  assignedAt?: string;
-  featured?: boolean;
 };
 
-export function AssignedWorkoutCard({ workout, onOpen, session = null, assignedAt, featured = false }: Props) {
+export function AssignedWorkoutCard({ workout, onOpen, session = null }: Props) {
   if (!workout) {
     return (
       <View style={styles.card}>
-        <Text style={styles.title}>No workout assigned yet</Text>
-        <Text style={styles.summary}>Your next assigned workout will appear here.</Text>
+        <Text style={styles.title}>No workout scheduled today</Text>
+        <Text style={styles.summary}>Find upcoming and unscheduled workouts in your calendar.</Text>
       </View>
     );
   }
 
   const labels = getWorkoutCardLabels(workout, session);
-  const date = assignedAt ? new Date(assignedAt).toLocaleString() : null;
-  const status = featured || session ? labels.status : null;
-  const action = featured || labels.continuing ? labels.action : "Open workout";
   const summary = [
     workout.scheduleLabel?.trim(),
     countLabel(workout.exercises.length, "exercise"),
@@ -38,19 +33,16 @@ export function AssignedWorkoutCard({ workout, onOpen, session = null, assignedA
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={date
-        ? `${labels.continuing ? "Continue" : "Open"} assigned workout ${workout.title} from ${date}. ${[status, summary].filter(Boolean).join(". ")}`
-        : `${action}: ${workout.title}. ${[status, summary].filter(Boolean).join(". ")}`}
+      accessibilityLabel={`${labels.action}: ${workout.title}. ${labels.status}. ${summary}`}
       accessibilityHint={labels.continuing ? "Continues your saved workout progress" : "Opens the assigned workout details"}
       onPress={() => onOpen(workout.id, labels.continuing)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, styles.featured, pressed && styles.pressed]}
     >
-      {status && <Text style={styles.status}>{status}</Text>}
-      <Text style={styles.title}>{workout.title}</Text>
+      <Text style={styles.status}>{labels.status}</Text>
+      <Text style={textStyles.page}>{workout.title}</Text>
       <Text style={styles.summary}>{summary}</Text>
-      {date && <Text style={styles.date}>Assigned {date}</Text>}
-      <View style={[styles.action, !featured && styles.secondaryAction]}>
-        <Text style={[styles.actionText, !featured && styles.secondaryText]}>{action} →</Text>
+      <View style={styles.action}>
+        <Text style={styles.actionText}>{labels.action} →</Text>
       </View>
     </Pressable>
   );
@@ -62,24 +54,22 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
+    padding: spacing.md,
     gap: spacing.sm,
   },
   pressed: { backgroundColor: colors.surfaceMuted },
   status: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "700" },
-  title: { color: colors.text, fontSize: typography.heading, fontWeight: "300" },
+  featured: { borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark },
+  title: textStyles.section,
   summary: { color: colors.textMuted, fontSize: typography.body },
-  date: { color: colors.textMuted, fontSize: typography.label },
   action: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: actionColors.primary.fill,
     borderRadius: radii.button,
-    padding: spacing.md,
+    padding: spacing.sm,
     minHeight: layout.minTouchTarget,
     justifyContent: "center",
     marginTop: spacing.sm,
     alignItems: "center",
   },
   actionText: { color: colors.surface, fontSize: typography.body, fontWeight: "700" },
-  secondaryAction: { backgroundColor: colors.surfaceMuted },
-  secondaryText: { color: colors.primaryDark },
 });
