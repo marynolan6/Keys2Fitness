@@ -26,7 +26,7 @@ Keys2Fitness is a React Native app for a personal fitness coaching business. Coa
 
 A coach can save a reusable plan, select clients, and confirm an assignment. Each client receives a copy that survives edits to the template. Clients can pause a workout, resume it, and review the reps and weight they recorded.
 
-To try both roles on one device, assign a workout from the coach's library and open the demo client preview. Cross-device assignment is on the [CSC 191 roadmap](#csc-191-backend-roadmap).
+To try both roles on one device, choose **Coach login** or **Client login**. Use **Profile → Switch demo role** to return to the chooser. Cross-device assignment is on the [CSC 191 roadmap](#csc-191-backend-roadmap).
 
 ## Team
 
@@ -49,7 +49,7 @@ The project is a working UI prototype with selected Firebase-backed features. **
 
 | Area | Current implementation |
 | --- | --- |
-| Accounts and login | Firebase email/password signup and login; a Firestore user role determines the destination dashboard. Persistent native login sessions and centralized authorization still need integration work. |
+| Accounts and login | Demo login opens the selected dashboard without credentials or a Firebase session. In [account mode](#firebase-and-demo-data), email/password sign-in uses the account's Firestore role. |
 | Coach dashboard and client list | Client summaries, activity, profiles, and navigation using clearly labeled demo data. |
 | Workout library | Search reusable templates and assigned workouts by name or exercise. Open an item for its prescription and notes, edit a template, or change a recommendation on a client's copy. |
 | Exercise prescriptions | Add catalog or custom exercises. Hold and drag a row to set its place in the workout. Saving keeps its sets, reps, weight, rest, instructions and alternative together. [Exercise order walkthrough](K2F/docs/workout-builder-testing.md#exercise-order) |
@@ -64,7 +64,7 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Messaging | Clients can send MP4 form checks and read feedback on each video. Coaches can send playable MP4 demonstrations to a client in the same conversation. Messages and reviews are shared within the demo session and reset on reload. [Video messaging walkthrough](K2F/docs/video-review-testing.md#send-and-review-a-workout-video-k2f-66) |
 | Progress photos | Clients can preview and date JPG/PNG images, browse their newest-first session gallery, and compare two photos side by side. [Progress photo walkthrough](K2F/docs/progress-photos.md) |
 | Check-ins | Demo check-in/history views and coach navigation. |
-| Nutrition | Log a manual or sample food, or repeat a recent or favorite food in a dated meal. The client's in-memory diary shows calorie subtotals for each meal and daily calories, protein, carbs and fat. [Food diary walkthrough](K2F/docs/nutrition-and-workout-progress.md#sprint-5-meal-subtotals-recent-foods-and-favorites-k2f-310) |
+| Nutrition | See daily intake and meal totals, then add a food from Recent, Saved foods, Favorites or the sample catalog. Each demo client has a separate library for the session. [Saved food walkthrough](K2F/docs/nutrition-and-workout-progress.md#saved-foods-and-favorites) |
 | Coach client review | Search the client list by name, edit the client's daily calorie and macro goals, compare a day's intake with those targets, or review recent check-ins. The [nutrition overview](K2F/docs/coach-client-review.md) links to the [detailed food diary and plan tip](K2F/docs/nutrition-and-workout-progress.md#sprint-5-coach-diary-review-k2f-311). |
 | Media and notifications | Sample exercise-video and form-check views; production media workflows and notifications remain integration work. |
 
@@ -267,7 +267,7 @@ For emulator and WSL networking instructions, see [Android development setup](K2
 
 ### Firebase and demo data
 
-Firebase initialization currently lives in [`K2F/src/lib/firebase.ts`](K2F/src/lib/firebase.ts). To use your own authorized project, configure its web-app connection values there, enable Email/Password authentication, and enable Cloud Firestore. The current code does not read Firebase settings from an `.env` file.
+The default demo opens without Firebase. For email/password testing, follow the [local emulator walkthrough](K2F/docs/sprint-5-ui-journeys.md#repeat-with-local-accounts). To use an authorized cloud project, configure its web-app connection values in [`K2F/src/lib/firebase.ts`](K2F/src/lib/firebase.ts), enable Email/Password and Firestore, and start Expo with `EXPO_PUBLIC_ACCOUNT_LOGIN=1 npm start`. Restart Expo without either account or emulator flag to return to the demo. The demo APK build always uses the role chooser.
 
 - New signups create a `users/{uid}` document with the `client` role.
 - A coach test account needs a corresponding user document with `role: "coach"`, provisioned by the team/project administrator. There is no in-app role-changing feature.

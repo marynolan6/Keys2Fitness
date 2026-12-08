@@ -1,6 +1,6 @@
 # App screenshots
 
-The [nine-screen overview](current-ui-overview.png) and the six images in the [project gallery](../../../README.md#app-screenshots) show the Sprint 5 UI. Compare the [client and coach tab bars](floating-nav-android.png): the white oval sits above the bottom edge, and the plus sits between the four tabs. Login and coach detail routes do not have a tab bar. Sheets can cover it.
+The [nine-screen overview](current-ui-overview.png) includes the current demo login and nutrition diary alongside the Sprint 5 screens. Compare the [client and coach tab bars](floating-nav-android.png): the white oval sits above the bottom edge, and the plus sits between the four tabs. Login and coach detail routes do not have a tab bar. Sheets can cover it.
 
 The Android captures use Expo Go SDK 58 with demo data, normal text and a 390 × 844 dp phone (780 × 1688 px), except for the 800 dp tablet diary. The table identifies the mobile web captures. All current previews come from the running app; the multi-screen sheets combine captures and add labels or spacing.
 
@@ -27,12 +27,13 @@ Capture the changed screen in the running app with demo data. Keep the existing 
 | [Weight chart](weight-progress-chart.png) | Six weight check-ins with All time selected. |
 | [Compact goal summary](progress-card-spacing.png) · [Lift PR detail](lift-pr-goal.png) | Three goals on Progress; Bench Press has a 135 lb confirmed best and a 165 lb target. |
 | [Progress photo comparison](progress-photo-comparison.png) | Mobile web: two illustrated fixtures selected through the photo picker and compared by date. |
-| [Nutrition date controls](nutrition-date-controls.png) · [Daily targets](nutrition-targets.png) | Spencer's daily summary and meal log; Alex's expanded breakdown. |
+| [Nutrition date controls](nutrition-date-controls.png) · [Daily targets](nutrition-targets.png) | Spencer's white Daily Intake card and food library on mobile web; Alex's expanded breakdown on Android. |
 | [Food favorites](food-diary-recent-favorites.png) | Mobile web: the Lunch picker shows a sample serving of rolled oats and a manual oatmeal entry. |
+| [Food filters](nutrition-food-filters.png) · [Food editor with keyboard](food-editor-keyboard.png) | Recent and Catalog selected in turn on web; the Android food editor keeps Save and Cancel above the keyboard. |
 | [Coach diary review](coach-diary-review-tablet.png) | Android tablet: Alex's meal entries beside daily intake and targets. |
 | [Coach goals, nutrition and progress](coach-client-reviews.png) | Mobile web: Alex's selected day, target editor, and dated check-in. |
 | [Unsaved changes](unsaved-changes.png) | Leaving an edited goal offers **Keep Editing** or **Discard Changes**. |
-| [Login](branded-login.png) | Welcome mark, wordmark, and empty login form. |
+| [Login](branded-login.png) | Mobile web: Coach login and Client login on the demo welcome screen. |
 
 ## Historical comparisons
 

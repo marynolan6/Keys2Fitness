@@ -14,11 +14,16 @@ import { PageTitle } from "@/components/K2FBrand";
 import { WelcomeAnimation } from "@/components/DoorOpeningIntro";
 import { ActionButton } from "@/components/ActionButton";
 import { colors } from "@/theme";
-import { auth, db } from "@/lib/firebase";
+import { DemoLogin } from "@/components/DemoLogin";
+import { accounts, type AccountServices } from "@/lib/firebase";
 import type { LoginFields } from "@/validation/login";
 import { validateLogin } from "@/validation/login";
 
 export default function LoginScreen() {
+  return accounts ? <AccountLogin {...accounts} /> : <DemoLogin />;
+}
+
+function AccountLogin({ auth, db }: AccountServices) {
   const [fields, setFields] = useState<LoginFields>({
     email: "",
     password: "",

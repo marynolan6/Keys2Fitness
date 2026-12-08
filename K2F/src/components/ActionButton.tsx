@@ -5,20 +5,20 @@ import { actionColors, colors, layout, radii, spacing, textStyles } from "@/them
 type Props = {
   label: string; onPress: () => void; accessibilityLabel?: string; disabled?: boolean;
   leadingIcon?: ReactNode; testID?: string;
-  secondary?: boolean; danger?: boolean; selected?: boolean; expanded?: boolean; style?: StyleProp<ViewStyle>;
+  secondary?: boolean; danger?: boolean; selected?: boolean; showCheckmark?: boolean; expanded?: boolean; style?: StyleProp<ViewStyle>;
 };
 
-export function ActionButton({ label, onPress, accessibilityLabel = label, disabled = false, secondary, danger, selected, expanded, style, leadingIcon, testID }: Props) {
+export function ActionButton({ label, onPress, accessibilityLabel = label, disabled = false, secondary, danger, selected, showCheckmark = true, expanded, style, leadingIcon, testID }: Props) {
   const [focused, setFocused] = useState(false);
   const tone = disabled ? actionColors.disabled : danger ? actionColors.danger
     : secondary || selected !== undefined ? actionColors.secondary : actionColors.primary;
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-    accessibilityState={{ disabled, selected, expanded }} disabled={disabled} onPress={onPress}
+    accessibilityState={{ disabled, selected, expanded }} aria-pressed={selected} disabled={disabled} onPress={onPress}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [styles.button, { backgroundColor: pressed ? tone.pressed : tone.fill },
       selected && styles.selected, focused && !disabled && styles.focus, style]}>
     {leadingIcon}
-    <Text style={[styles.label, { color: tone.ink }]}>{selected ? `✓ ${label}` : label}</Text>
+    <Text style={[styles.label, { color: tone.ink }]}>{selected && showCheckmark ? `✓ ${label}` : label}</Text>
   </Pressable>;
 }
 

@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, Text, View } from "react-native";
 import { TabScrollView } from "@/components/TabScrollView";
-import { useCoachClientsState } from "@/clients/clientStore";
+import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
 import { DemoWorkoutClientPicker } from "@/components/DemoWorkoutClientPicker";
 import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
@@ -31,11 +31,16 @@ export default function NutritionScreen() {
           <Text accessibilityRole="alert" style={styles.body}>{library.error}</Text>
           <BuilderButton label="Retry demo client" onPress={() => { void workoutLibrary.load(); }} />
         </> : <>
-          {loadStatus !== "ready" || !client || !nutrition ? <Text style={styles.body}>Nutrition is unavailable for this demo client.</Text>
+          {loadStatus === "loading" ? <Text style={styles.body}>Loading demo client…</Text>
+            : loadStatus === "error" ? <><Text accessibilityRole="alert" style={styles.body}>Could not load demo clients.</Text>
+              <BuilderButton label="Retry client list" onPress={reloadCoachClients} /></>
+            : !client || !nutrition ? <Text style={styles.body}>Nutrition is unavailable for this demo client.</Text>
             : <View key={`${clientId}:${date ?? ""}`}>
               <Text style={styles.context}>Demo plan for {client.name}</Text>
-               <DailyNutritionSummary diary={nutrition} initialDate={date} clientName={client.name} onFavorite={(food, favorite) => nutritionRepository.setFavorite(clientId, food, favorite)}
-                updateFood={(update) => nutritionRepository.updateFood(clientId, update)} />
+              <DailyNutritionSummary diary={nutrition} initialDate={date} clientName={client.name}
+                onLibraryChange={(food, action) => nutritionRepository.changeSavedFood(clientId, food, action)}
+                saveEntry={(food, editing, saveToLibrary) => nutritionRepository.saveEntry(clientId, food, editing, saveToLibrary)}
+                deleteEntry={(id) => nutritionRepository.removeEntry(clientId, id)} />
             </View>}
           <DemoWorkoutClientPicker context="nutrition" />
         </>}

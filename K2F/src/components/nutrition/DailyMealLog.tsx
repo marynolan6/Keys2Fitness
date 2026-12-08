@@ -1,6 +1,14 @@
+import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { meals, nutrientLabels, nutritionAmount, type getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+
+const mealIcons = {
+  Breakfast: { ios: "sunrise", android: "wb_twilight", web: "wb_twilight" },
+  Lunch: { ios: "sun.max", android: "light_mode", web: "light_mode" },
+  Dinner: { ios: "moon", android: "dark_mode", web: "dark_mode" },
+  Snacks: { ios: "leaf", android: "eco", web: "eco" },
+} as const;
 
 export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: {
   day: ReturnType<typeof getDailyNutrition>;
@@ -11,23 +19,21 @@ export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: 
   return <View style={styles.card}>
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>Food log</Text>
-      <Text style={styles.caption}>{count} {count === 1 ? "entry" : "entries"}</Text>
+      {actions && <Action label="Search foods" onPress={actions.search} />}
     </View>
-    {actions ? <Action label="Search foods" onPress={actions.search} /> : <Text style={styles.caption}>
-      {count ? "Foods logged by the client. Read-only." : "No foods logged for this day."}
-    </Text>}
+    <Text style={styles.caption}>{actions ? `${count} ${count === 1 ? "entry" : "entries"} logged` : count ? "Foods logged by the client. Read-only." : "No foods logged for this day."}</Text>
     {meals.map((meal) => <View key={meal} style={styles.meal}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.label}>{meal}</Text>
+        <View style={styles.mealHeading}><View style={styles.icon} aria-hidden importantForAccessibility="no-hide-descendants">
+          <SymbolView name={mealIcons[meal]} size={spacing.lg} tintColor={colors.primaryDeep} />
+        </View><View style={styles.mealText}><Text accessibilityRole="header" style={styles.mealTitle}>{meal}</Text>
+          <Text style={styles.caption} accessibilityLabel={`${meal} total: ${nutritionAmount(mealCalories[meal])} calories`}>
+            {nutritionAmount(mealCalories[meal])} {nutrientLabels.calories.unit} total</Text>
+        </View></View>
         {actions && <Action label="+ Add food" name={`Add food to ${meal}`} onPress={() => actions.add(meal)} />}
       </View>
       {byMeal[meal].map((entry) => <FoodRow key={entry.id} entry={entry} compact={compact} onEdit={actions?.edit} />)}
-      <View style={styles.header}>
-        {!byMeal[meal].length && <Text style={styles.caption}>No food logged.</Text>}
-        <Text style={[styles.caption, styles.subtotal]} accessibilityLabel={`${meal} total: ${nutritionAmount(mealCalories[meal])} calories`}>
-          {nutritionAmount(mealCalories[meal])} {nutrientLabels.calories.unit} total
-        </Text>
-      </View>
+      {!byMeal[meal].length && <Text style={styles.caption}>No food logged.</Text>}
     </View>)}
   </View>;
 }
@@ -60,11 +66,14 @@ function Action({ label, name = label, onPress }: {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md, gap: spacing.sm },
+  card: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
   title: { ...textStyles.section, flexShrink: 1 },
   label: { color: colors.text, fontSize: typography.body, fontWeight: "600" },
   caption: { color: colors.textMuted, fontSize: typography.label },
-  subtotal: { marginLeft: "auto", fontWeight: "600" },
+  mealTitle: textStyles.label,
+  mealHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm, maxWidth: "100%" },
+  mealText: { minWidth: 0, flexShrink: 1 },
+  icon: { padding: spacing.sm, borderRadius: radii.button, backgroundColor: colors.surfaceMuted },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   meal: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: spacing.sm, gap: spacing.sm },
   food: { flexDirection: "row", alignItems: "center", minHeight: layout.minTouchTarget, gap: spacing.sm, padding: spacing.sm, borderRadius: radii.control, backgroundColor: colors.background },

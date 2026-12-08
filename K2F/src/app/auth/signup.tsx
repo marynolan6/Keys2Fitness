@@ -12,9 +12,14 @@ import { ActionButton } from "@/components/ActionButton";
 import { PageTitle } from "@/components/K2FBrand";
 import { colors } from "@/theme";
 
-import { auth, db } from "@/lib/firebase";
+import { DemoLogin } from "@/components/DemoLogin";
+import { accounts, type AccountServices } from "@/lib/firebase";
 
 export default function SignupScreen() {
+  return accounts ? <AccountSignup {...accounts} /> : <DemoLogin />;
+}
+
+function AccountSignup({ auth, db }: AccountServices) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");

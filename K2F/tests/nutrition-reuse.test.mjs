@@ -6,7 +6,7 @@ const hooks = registerSourceTypes();
 const { catalogPortion, foodCatalog, sampleServings } = await import("../src/nutrition/foodCatalog.ts");
 const { createNutritionRepository } = await import("../src/nutrition/nutritionRepository.ts");
 const { foodKey, recentFoods } = await import("../src/nutrition/recentFoods.ts");
-const { getDailyNutrition, saveFoodEntry } = await import("../src/utils/nutrition.ts");
+const { getDailyNutrition } = await import("../src/utils/nutrition.ts");
 hooks.deregister();
 
 const today = "2026-11-30", yesterday = "2026-11-29";
@@ -16,7 +16,7 @@ const oatsPortion = (quantity, unit) => catalogPortion(oats, quantity, unit).val
 const row = (food, id, date = today, meal = "Lunch") => ({ ...food, id, date, meal });
 function repository(entries = []) {
   const plan = { revision: 0, targets: { calories: 2000, protein: 125, carbs: 220, fats: 60 }, tip: "" };
-  return createNutritionRepository({ a: { plan, entries, favorites: [] }, b: { plan, entries: [], favorites: [] } });
+  return createNutritionRepository({ a: { plan, entries, savedFoods: [] }, b: { plan, entries: [], savedFoods: [] } });
 }
 
 test("recents use the latest logged portion, keep same-name recipes distinct, and carry no diary identity", () => {
@@ -35,35 +35,37 @@ test("only the last ten distinct foods appear in Recent; older favorites survive
   const old = row(oatsPortion("12", "tbsp"), "old", yesterday);
   const repo = repository([old]);
   const before = repo.getState();
-  repo.setFavorite("a", old, true);
+  repo.changeSavedFood("a", old, "favorite");
   const saved = repo.getState();
-  assert.deepEqual(saved.a.favorites, [oatsPortion("12", "tbsp")]);
-  assert.notEqual(saved.a.favorites[0].catalogPortion, old.catalogPortion);
+  assert.deepEqual(saved.a.savedFoods, [{ food: oatsPortion("12", "tbsp"), favorite: true }]);
+  assert.notEqual(saved.a.savedFoods[0].food.catalogPortion, old.catalogPortion);
   assert.equal(saved.a.entries, before.a.entries);
   assert.equal(saved.a.plan, before.a.plan);
-  repo.setFavorite("a", oatsPortion("1", "cup"), true);
+  repo.changeSavedFood("a", oatsPortion("1", "cup"), "favorite");
   assert.equal(repo.getState(), saved);
-  repo.updateFood("a", (entries) => saveFoodEntry(entries, row(oatsPortion("4", "tbsp"), "old", yesterday), true));
+  repo.saveEntry("a", row(oatsPortion("4", "tbsp"), "old", yesterday), true);
   const otherFoods = Array.from({ length: 11 }, (_, i) => row({ ...soup, name: `Food ${i}` }, `food-${i}`));
-  repo.updateFood("a", (entries) => [...entries, ...otherFoods]);
+  otherFoods.forEach(entry => repo.saveEntry("a", entry));
   assert.deepEqual(recentFoods(repo.getState().a.entries).map((food) => food.name), otherFoods.slice(1).reverse().map((food) => food.name));
-  repo.updateFood("a", (entries) => entries.filter((e) => e.id !== "old"));
-  assert.deepEqual(repo.getState().a.favorites, [oatsPortion("12", "tbsp")]);
-  repo.setFavorite("a", repo.getState().a.favorites[0], false);
-  assert.deepEqual(repo.getState().a.favorites, []);
+  repo.removeEntry("a", "old");
+  assert.deepEqual(repo.getState().a.savedFoods, [{ food: oatsPortion("12", "tbsp"), favorite: true }]);
+  repo.changeSavedFood("a", old, "unfavorite");
+  assert.deepEqual(repo.getState().a.savedFoods, [{ food: oatsPortion("12", "tbsp"), favorite: false }]);
+  repo.changeSavedFood("a", old, "remove");
+  assert.deepEqual(repo.getState().a.savedFoods, []);
   assert.equal(repo.getState().a.entries.length, 11);
   assert.equal(repo.getState().b, before.b);
-  assert.throws(() => repo.setFavorite("missing", soup, true), /unavailable/);
+  assert.throws(() => repo.changeSavedFood("missing", soup, "save"), /unavailable/);
 });
 
 test("repeating, editing, moving and deleting reconcile all macros and meal subtotals without editing yesterday", () => {
   const repo = repository([row(soup, "source", yesterday, "Dinner"), row(oatsPortion(".5", "cup"), "oats", yesterday)]);
   const old = getDailyNutrition(repo.getState().a.entries, yesterday);
   const day = () => getDailyNutrition(repo.getState().a.entries, today);
-  const save = (entry, edit = false) => repo.updateFood("a", (entries) => saveFoodEntry(entries, entry, edit));
+  const save = (entry, edit = false) => repo.saveEntry("a", entry, edit);
   const [sample, manual] = recentFoods(repo.getState().a.entries);
-  repo.setFavorite("a", manual, true);
-  const repeat = row(repo.getState().a.favorites[0], "repeat-manual", today, "Breakfast");
+  repo.changeSavedFood("a", manual, "favorite");
+  const repeat = row(repo.getState().a.savedFoods[0].food, "repeat-manual", today, "Breakfast");
   save(repeat); save(repeat);
   assert.equal(day().count, 1);
   assert.deepEqual(day().mealCalories, { Breakfast: 130, Lunch: 0, Dinner: 0, Snacks: 0 });
@@ -79,11 +81,32 @@ test("repeating, editing, moving and deleting reconcile all macros and meal subt
   assert.equal(day().count, 2);
   assert.deepEqual(day().mealCalories, { Breakfast: 130, Lunch: 0, Dinner: 0, Snacks: 75 });
   assert.deepEqual(day().totals, edited.totals);
-  repo.updateFood("a", (entries) => entries.filter((e) => e.id !== "repeat-manual"));
+  repo.removeEntry("a", "repeat-manual");
   assert.deepEqual(day().mealCalories, { Breakfast: 0, Lunch: 0, Dinner: 0, Snacks: 75 });
   assert.deepEqual(day().totals, { calories: 75, protein: 2.5, carbs: 13.5, fats: 1.5 });
   assert.deepEqual(getDailyNutrition(repo.getState().a.entries, yesterday), old);
-  assert.deepEqual(repo.getState().a.favorites, [soup]);
-  assert.deepEqual(repo.getState().b.favorites, []);
+  assert.deepEqual(repo.getState().a.savedFoods, [{ food: soup, favorite: true }]);
+  assert.deepEqual(repo.getState().b.savedFoods, []);
   assert.deepEqual(recentFoods(repo.getState().b.entries), []);
+});
+
+test("saving the entered portion and logging it publish together; retry, unstar and removal leave the diary intact", () => {
+  const repo = repository();
+  const food = row(oatsPortion("4", "tbsp"), "lunch");
+  let updates = 0;
+  repo.subscribe(() => { updates++; });
+  repo.saveEntry("a", food, false, true);
+  repo.saveEntry("a", food, false, true);
+  assert.equal(updates, 1);
+  assert.deepEqual(repo.getState().a.savedFoods, [{ food: oatsPortion("4", "tbsp"), favorite: false }]);
+  repo.changeSavedFood("a", food, "favorite");
+  repo.saveEntry("a", row(oatsPortion("8", "tbsp"), "snack", today, "Snacks"), false, true);
+  assert.equal(repo.getState().a.savedFoods[0].favorite, true);
+  assert.deepEqual(repo.getState().a.savedFoods[0].food, oatsPortion("8", "tbsp"));
+  repo.changeSavedFood("a", food, "remove");
+  assert.equal(repo.getState().a.savedFoods.length, 0);
+  assert.equal(getDailyNutrition(repo.getState().a.entries, today).totals.calories, 225);
+  assert.deepEqual(repo.getState().b.entries, []);
+  repo.saveEntry("b", row(soup, "dinner"), false, false);
+  assert.deepEqual(repo.getState().b.savedFoods, []);
 });

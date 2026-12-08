@@ -56,7 +56,7 @@ adb reverse tcp:8083 tcp:8083
 EXPO_PUBLIC_FIREBASE_EMULATORS=1 npx expo start --go --localhost --port 8083
 ```
 
-Open `exp://127.0.0.1:8083` in Expo Go. Use `client@journey.test` or `coach@journey.test` with the local fixture password `Journey1234`. The seed script talks only to loopback; the test rules allow signed-in users to read their own fixture. The development flag points both SDKs at the `demo-k2f-ui` project. Remove the flag and restart Metro to return to the normal configuration.
+Open `exp://127.0.0.1:8083` in Expo Go. Use `client@journey.test` or `coach@journey.test` with the local fixture password `Journey1234`. The seed script talks only to loopback; the test rules allow signed-in users to read their own fixture. The development flag enables the account form and points both SDKs at `demo-k2f-ui`. Restart Metro without the flag to return to **Coach login** and **Client login**.
 
 For the layout checks use `adb shell wm density 160`, `adb shell wm size 320x800`, and `adb shell settings put system font_scale 1.5`. Repeat at `390x844` and `800x1100` with font scale `1.0`. Discard the test emulator and its local records when finished.
 

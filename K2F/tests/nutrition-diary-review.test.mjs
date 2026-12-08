@@ -16,8 +16,8 @@ function repository() {
   const plan = { revision: 0, targets: { calories: 300, protein: null, carbs: 50, fats: 0 }, tip: "A general tip" };
   return createNutritionRepository({
     alex: { plan, entries: [meal, { ...meal, date: yesterday, id: "two", meal: "Snacks", serving: "1 cup", calories: 175, protein: 7.5, carbs: 22.5, fats: 6 }],
-      favorites: [] },
-    spencer: { plan: { ...plan, targets: { calories: 2200, protein: 125, carbs: 225, fats: 60 } }, favorites: [], entries: [] },
+      savedFoods: [] },
+    spencer: { plan: { ...plan, targets: { calories: 2200, protein: 125, carbs: 225, fats: 60 } }, savedFoods: [], entries: [] },
   });
 }
 
@@ -68,7 +68,7 @@ test("each nutrition target round-trips independently without changing the revie
     assert.equal(draftNutritionPlan(saved.plan).targets[key], value === null ? "" : String(value));
     assert.equal(saved.plan.tip, initial.plan.tip);
     assert.equal(saved.entries, initial.entries);
-    assert.equal(saved.favorites, initial.favorites);
+    assert.equal(saved.savedFoods, initial.savedFoods);
     assert.equal(getDailyNutrition(saved.entries, yesterday).totals.calories, 175);
     assert.equal(repo.getState().spencer, before.spencer);
   }

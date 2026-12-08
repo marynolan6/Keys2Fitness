@@ -13,6 +13,7 @@ import { WorkoutHistorySection } from "@/components/WorkoutHistorySection";
 import { activeWeightGoal } from "@/goals/goalProgress";
 import { useGoals } from "@/goals/goalStore";
 import { useAccountId } from "@/hooks/useAccountId";
+import { accounts } from "@/lib/firebase";
 import { useClientWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { ProgressPhotoSection } from "@/progressPhotos/ProgressPhotoSection";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
@@ -47,7 +48,7 @@ export default function Progress() {
           </View>
         </View>
         <WorkoutHistorySection history={history} />
-        <AccountWeightHistory key={userId ?? "signed-out"} userId={userId} />
+        {accounts && <AccountWeightHistory key={userId ?? "signed-out"} userId={userId} {...accounts} />}
       </TabScrollView>
     </KeyboardAvoidingView>
   </ThemedBackground>;

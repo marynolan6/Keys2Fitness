@@ -7,8 +7,8 @@ import { nutritionLine, type FoodValues } from "@/utils/nutrition";
 import { NutritionDialog } from "./NutritionDialog";
 import { UnsavedLabel, useUnsavedChanges } from "@/forms/UnsavedChanges";
 
-export function PortionEditor({ food, portion, context, mealChanged, onBack, onClose, onSave, children, deleteReview, writeError }: {
-  food: CatalogFood; portion: NonNullable<FoodValues["catalogPortion"]>; context: string; mealChanged: boolean; children: ReactNode; deleteReview?: ReactNode; writeError: string;
+export function PortionEditor({ food, portion, context, selectionChanged, onBack, onClose, onSave, children, deleteReview, writeError }: {
+  food: CatalogFood; portion: NonNullable<FoodValues["catalogPortion"]>; context: string; selectionChanged: boolean; children: ReactNode; deleteReview?: ReactNode; writeError: string;
   onBack?: () => void; onClose: () => void; onSave: (values: FoodValues) => void;
 }) {
   const [unit, setUnit] = useState(portion.unit);
@@ -16,7 +16,7 @@ export function PortionEditor({ food, portion, context, mealChanged, onBack, onC
   const result = catalogPortion(food, quantity, unit);
   const selectedMeasure = food.measures.find((m) => m.unit === unit);
   const reference = food.measures[0];
-  const dirty = mealChanged || unit !== portion.unit || quantity !== String(portion.quantity);
+  const dirty = selectionChanged || unit !== portion.unit || quantity !== String(portion.quantity);
   const guard = useUnsavedChanges(dirty, onClose);
   if (guard.confirmation || deleteReview) return <>{guard.confirmation || deleteReview}</>;
   const back = () => guard.leave(onBack ?? onClose);
