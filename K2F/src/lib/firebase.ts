@@ -13,11 +13,16 @@ const firebaseConfig = {
 
 
 const localQA = __DEV__ && process.env.EXPO_PUBLIC_FIREBASE_EMULATORS === "1";
-const app = initializeApp(localQA ? { projectId: "demo-k2f-ui", apiKey: "demo-key", appId: "demo-app" } : firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-
-if (localQA) {
-  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-  connectFirestoreEmulator(db, "127.0.0.1", 18080);
+function openAccounts() {
+  const app = initializeApp(localQA ? { projectId: "demo-k2f-ui", apiKey: "demo-key", appId: "demo-app" } : firebaseConfig);
+  const auth = getAuth(app), db = getFirestore(app);
+  if (localQA) {
+    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(db, "127.0.0.1", 18080);
+  }
+  return { auth, db };
 }
+
+// A demo role is navigation only. Never restore an earlier Firebase session in a demo build.
+export const accounts = localQA || process.env.EXPO_PUBLIC_ACCOUNT_LOGIN === "1" ? openAccounts() : null;
+export type AccountServices = ReturnType<typeof openAccounts>;

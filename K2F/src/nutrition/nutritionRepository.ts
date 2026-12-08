@@ -1,9 +1,26 @@
-import type { FoodEntry, FoodValues } from "../utils/nutrition";
+import { saveFoodEntry, type FoodEntry, type FoodValues } from "../utils/nutrition";
 import { targetsFromDraft, type NutritionPlan, type NutritionPlanDraft } from "./nutritionPlan";
 import { foodKey, foodSnapshot } from "./recentFoods";
 
-export type ClientNutrition = { plan: NutritionPlan; entries: FoodEntry[]; favorites: FoodValues[] };
+export type SavedFood = { food: FoodValues; favorite: boolean };
+export type LibraryAction = "save" | "favorite" | "unfavorite" | "remove";
+export type ClientNutrition = { plan: NutritionPlan; entries: FoodEntry[]; savedFoods: SavedFood[] };
 export type NutritionState = Readonly<Record<string, ClientNutrition>>;
+
+// One serving snapshot per food identity. Favorites is a view of this client’s library.
+function changeLibrary(saved: SavedFood[], food: FoodValues, action: LibraryAction): SavedFood[] {
+  const key = foodKey(food);
+  const item = saved.find((row) => foodKey(row.food) === key);
+  if (!item) return action === "save" || action === "favorite" ? [{ food: foodSnapshot(food), favorite: action === "favorite" }, ...saved] : saved;
+  if (action === "remove") return saved.filter((row) => row !== item);
+  if (action === "save") {
+    const portion = food.catalogPortion, before = item.food.catalogPortion;
+    if (!portion || (portion.quantity === before?.quantity && portion.unit === before.unit)) return saved;
+    return saved.map(row => row === item ? { ...item, food: foodSnapshot(food) } : row);
+  }
+  if (item.favorite === (action === "favorite")) return saved;
+  return saved.map((row) => row === item ? { ...row, favorite: action === "favorite" } : row);
+}
 
 // Shared, in-memory prototype adapter. Target updates and food edits are separate
 // operations so a new goal can never rewrite the quantities a client logged.
@@ -28,17 +45,21 @@ export function createNutritionRepository(initial: NutritionState) {
       const targets = targetsFromDraft(draft);
       publish(id, { ...current, plan: { targets, tip: draft.tip.trim(), revision: current.plan.revision + 1 } });
     },
-    updateFood(id: string, update: (entries: FoodEntry[]) => FoodEntry[]) {
+    removeEntry(id: string, entryId: string) {
       const current = client(id);
-      const entries = update(current.entries);
-      if (entries !== current.entries) publish(id, { ...current, entries });
+      const entries = current.entries.filter(entry => entry.id !== entryId);
+      if (entries.length !== current.entries.length) publish(id, { ...current, entries });
     },
-    setFavorite(id: string, food: FoodValues, favorite: boolean) {
+    saveEntry(id: string, food: FoodEntry, editing = false, saveToLibrary = false) {
       const current = client(id);
-      const key = foodKey(food);
-      const index = current.favorites.findIndex((item) => foodKey(item) === key);
-      if ((index >= 0) === favorite) return;
-      publish(id, { ...current, favorites: favorite ? [foodSnapshot(food), ...current.favorites] : current.favorites.filter((_, i) => i !== index) });
+      const entries = saveFoodEntry(current.entries, food, editing);
+      const savedFoods = saveToLibrary ? changeLibrary(current.savedFoods, food, "save") : current.savedFoods;
+      if (entries !== current.entries || savedFoods !== current.savedFoods) publish(id, { ...current, entries, savedFoods });
+    },
+    changeSavedFood(id: string, food: FoodValues, action: LibraryAction) {
+      const current = client(id);
+      const savedFoods = changeLibrary(current.savedFoods, food, action);
+      if (savedFoods !== current.savedFoods) publish(id, { ...current, savedFoods });
     },
   };
 }

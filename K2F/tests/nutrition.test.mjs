@@ -21,10 +21,10 @@ test("food drafts distinguish zero from blank and identify each field needing co
 });
 function initial() {
   return {
-    alex: { favorites: [], plan: { revision: 0, targets: { calories: 2000, protein: 150, carbs: 220, fats: 65 }, tip: "Alex's plan tip" },
+    alex: { savedFoods: [], plan: { revision: 0, targets: { calories: 2000, protein: 150, carbs: 220, fats: 65 }, tip: "Alex's plan tip" },
       entries: [lunch, { ...lunch, id: "yesterday", date: "2026-11-19", calories: 500 }] },
-    spencer: { favorites: [], plan: { revision: 0, targets: { calories: 2400, protein: 180, carbs: 280, fats: 75 }, tip: "Spencer's tip" }, entries: [] },
-    jordan: { favorites: [], plan: { revision: 0, targets: unassignedNutritionTargets(), tip: "" }, entries: [] },
+    spencer: { savedFoods: [], plan: { revision: 0, targets: { calories: 2400, protein: 180, carbs: 280, fats: 75 }, tip: "Spencer's tip" }, entries: [] },
+    jordan: { savedFoods: [], plan: { revision: 0, targets: unassignedNutritionTargets(), tip: "" }, entries: [] },
   };
 }
 
@@ -36,7 +36,7 @@ test("nutrition plans are client-specific and unknown clients have no default pl
   assert.equal(repo.getState().jordan.plan.tip, "");
   assert.equal(repo.getState().missing, undefined);
   assert.throws(() => repo.savePlan("missing", draftNutritionPlan(repo.getState().alex.plan), 0), /unavailable/);
-  assert.throws(() => repo.updateFood("missing", () => []), /unavailable/);
+  assert.throws(() => repo.removeEntry("missing", "food"), /unavailable/);
 });
 
 test("a coach update publishes the new scoped plan and leaves all logged foods and other clients intact", () => {
@@ -92,7 +92,7 @@ test("clearing tips/targets creates a genuine missing state rather than a fallba
 test("food edits remain client-scoped and cannot change assigned goals or the other day's totals", () => {
   const repo = createNutritionRepository(initial());
   const before = repo.getState();
-  repo.updateFood("alex", (entries) => [...entries, { ...lunch, id: "extra", calories: 150 }]);
+  repo.saveEntry("alex", { ...lunch, id: "extra", calories: 150 });
   assert.equal(repo.getState().alex.plan, before.alex.plan);
   assert.equal(repo.getState().spencer, before.spencer);
   assert.equal(getDailyNutrition(repo.getState().alex.entries, "2026-11-20").totals.calories, 800);
@@ -123,17 +123,17 @@ test("adding, moving and deleting food keeps each row in one meal on the selecte
   const summary = () => getDailyNutrition(repo.getState().alex.entries, lunch.date);
   assert.deepEqual(summary().byMeal, { Breakfast: [], Lunch: [lunch], Dinner: [], Snacks: [] });
   const snack = { ...lunch, id: "fruit", meal: "Snacks", calories: 80 };
-  repo.updateFood("alex", (entries) => [...entries, snack]);
+  repo.saveEntry("alex", snack);
   const before = summary();
   assert.equal(before.count, 2);
   assert.equal(before.totals.calories, 730);
-  repo.updateFood("alex", (entries) => entries.map((entry) => entry.id === snack.id ? { ...entry, meal: "Dinner" } : entry));
+  repo.saveEntry("alex", { ...snack, meal: "Dinner" }, true);
   const moved = summary();
   assert.deepEqual(moved.byMeal.Dinner.map((e) => e.id), [snack.id]);
   assert.deepEqual(moved.byMeal.Snacks, []);
   assert.deepEqual(moved.totals, before.totals);
   assert.equal(moved.count, before.count);
-  repo.updateFood("alex", (entries) => entries.filter((e) => e.id !== snack.id));
+  repo.removeEntry("alex", snack.id);
   assert.deepEqual(summary().byMeal.Dinner, []);
   assert.equal(summary().totals.calories, 650);
   assert.equal(getDailyNutrition(repo.getState().alex.entries, "2026-11-19").totals.calories, 500);

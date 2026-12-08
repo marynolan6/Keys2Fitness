@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-Use an Expo Go version compatible with **Expo SDK 58**, or an appropriate development build. Firebase-backed features require access to an authorized Firebase project; see the [setup instructions](../README.md#getting-started).
+Use an Expo Go version compatible with **Expo SDK 58**, or a development build. Choose **Coach login** or **Client login** for the demo. For Firebase account testing, see [Firebase and demo data](../README.md#firebase-and-demo-data).
 
 ## Checks
 

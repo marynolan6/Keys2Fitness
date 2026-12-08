@@ -31,8 +31,8 @@ export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: 
   const leave = useGuardedNavigation();
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
-  const barWidth = Math.min(layout.maxContentWidth, width - insets.left - insets.right - 2 * spacing.md);
+  const { fontScale } = useWindowDimensions();
+  const [barWidth, setBarWidth] = useState(0);
   const showLabels = barWidth >= navigation.minLabeledWidth * fontScale;
   const tabIcons: Record<string, ComponentProps<typeof SymbolView>["name"]> =
     role === "client" ? clientTabIcons : coachTabIcons;
@@ -46,7 +46,8 @@ export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: 
         paddingBottom: Math.max(navigation.bottomGap, insets.bottom + spacing.xs),
         paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md,
       }]}>
-      <View pointerEvents={Platform.OS === "web" ? "auto" : "box-none"} testID="k2f-tab-bar" style={styles.bar}>
+      <View pointerEvents={Platform.OS === "web" ? "auto" : "box-none"} testID="k2f-tab-bar" style={styles.bar}
+        onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}>
         {/* Native View hit boxes are rectangular. Only the painted oval should intercept touches between tabs. */}
         {Platform.OS !== "web" && <Svg style={StyleSheet.absoluteFill} pointerEvents="box-none" accessible={false} aria-hidden>
           <Rect width="100%" height="100%" ry="50%" fill={colors.surface} onStartShouldSetResponder={() => true} />

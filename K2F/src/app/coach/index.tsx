@@ -15,7 +15,7 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { ActionButton } from "@/components/ActionButton";
 import { useRecentClientActivity } from "@/hooks/useRecentClientActivity";
-import { auth } from "@/lib/firebase";
+import { accounts } from "@/lib/firebase";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 import { useMessages } from "@/messages/messageStore";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
@@ -32,7 +32,7 @@ export default function CoachHome() {
   const wide = width >= layout.twoColumnWidth && !isCompactLayout(width, fontScale);
   const [panel, setPanel] = useState<CoachPanel | null>(null);
   const [name, setName] = useState("Coach");
-  useEffect(() => onAuthStateChanged(auth, (user) => setName(user?.displayName?.trim().split(/\s+/)[0] || "Coach")), []);
+  useEffect(() => accounts ? onAuthStateChanged(accounts.auth, (user) => setName(user?.displayName?.trim().split(/\s+/)[0] || "Coach")) : undefined, []);
 
   const { loadStatus, clients } = useCoachClientsState();
   const activeClients = getActiveClients(clients);

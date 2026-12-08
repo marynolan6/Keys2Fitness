@@ -50,7 +50,7 @@ For UI changes, also inspect the affected screens on Android at 320 dp with 1.5�
 
 Review the [current screenshots and refresh rule](images/README.md#when-to-update-screenshots) before handing off a UI change.
 
-Android previews: [Coach dashboard](images/coach-dashboard.png) · [Client dashboard](images/client-home.png) · [Welcome](images/branded-login.png).
+Previews: [Coach dashboard](images/coach-dashboard.png) · [Client dashboard](images/client-home.png) · [Demo welcome screen](images/branded-login.png).
 
 **Sprint 4 verification:** the export check passed on 26 content screens. Android measured all four coach tiles at 164 × 153 dp on a 390 dp phone, 272 × 183 dp on a 320 dp phone with 1.5× text, and 265 × 135 dp at 800 dp tablet width. The four tile actions, check-in link, workout library link, unavailable workout/client views, back navigation, and messaging exceptions were checked in Expo Go. The greeting test covers local midnight, noon, and 6 pm.
 
@@ -92,7 +92,7 @@ On the 390 dp Android emulator, the spacing adjustment moved both the one-digit 
 
 - Choose `ThemedBackground` for a quiet reading or editing screen, `variant="home"` for either dashboard, and `variant="welcome"` for auth. These are light surfaces. Use dark system icons in both OS appearances. Login is available immediately; the welcome animation is optional and is omitted when reduced motion is requested.
 - Use `textStyles.page` for page titles, `section` for section or exercise headings, `metric` for comparable numbers, and `meta` for secondary information. Reserve `eyebrow` for a short category. A greeting should not outweigh the task.
-- The [shared action button](../src/components/ActionButton.tsx) uses `actionColors` for normal and pressed pairs. Use it for the next action, `secondary` for supporting actions, and `selected` for a filter. A selected filter has a checkmark and an outline, rather than another primary fill. Use `danger` when confirming destruction and for the approved red quick-access Close.
+- The [shared action button](../src/components/ActionButton.tsx) uses `actionColors` for normal and pressed pairs. Use it for the next action, `secondary` for supporting actions, and `selected` for a filter. A selected filter has an outline. Most also show a checkmark; the food picker's [Recent and Catalog filters](images/nutrition-food-filters.png) keep their plain labels. Use `danger` when confirming destruction and for the approved red quick-access Close.
 - Keep Nutrition named on client Home. In a running workout, Log sets leads; Pause and exercise details remain available. In the food log, tap a named entry to edit it. Save stays in the dialog footer. Deletion needs a separate confirmation. Workout Library shows template details and one **Assign or manage** disclosure per template; the choice of clients and template tools sit inside that row.
 - Review the color pairs with `node --test tests/theme-contrast.test.mjs`. It checks declared colors, not native rendering, keyboard navigation, or spoken output.
 

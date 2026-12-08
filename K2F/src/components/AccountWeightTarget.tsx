@@ -1,22 +1,24 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import type { AccountServices } from "@/lib/firebase";
 import { localDateString, parseAmount } from "@/checkins/checkInForm";
 import { ActionButton } from "./ActionButton";
 import { MediaSheet } from "./MediaSheet";
 import { BuilderField, builderStyles as styles } from "./WorkoutBuilderControls";
 
 // This existing Firestore target belongs to the account, independently of the selected demo client.
-export function AccountWeightTarget({ userId }: { userId: string }) {
+type AccountTargetProps = AccountServices & { userId: string };
+
+export function AccountWeightTarget(props: AccountTargetProps) {
   const [open, setOpen] = useState(false);
   return <>
     <ActionButton secondary label="Manage account weight target" onPress={() => setOpen(true)} />
-    {open && <AccountWeightEditor userId={userId} onClose={() => setOpen(false)} />}
+    {open && <AccountWeightEditor {...props} onClose={() => setOpen(false)} />}
   </>;
 }
 
-function AccountWeightEditor({ userId, onClose }: { userId: string; onClose: () => void }) {
+function AccountWeightEditor({ userId, auth, db, onClose }: AccountTargetProps & { onClose: () => void }) {
   const [draft, setDraft] = useState<{ title: string; start: string; target: string; startDate: string } | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -28,7 +30,7 @@ function AccountWeightEditor({ userId, onClose }: { userId: string; onClose: () 
         target: String(data?.targetWeightLb ?? ""), startDate: data?.startDate ?? localDateString() });
     }, () => { if (active) setError("Could not load your account target. Close and reopen to retry."); });
     return () => { active = false; };
-  }, [userId]);
+  }, [db, userId]);
   function field(key: "title" | "start" | "target", value: string) { if (draft) setDraft({ ...draft, [key]: value }); setError(""); }
   async function save() {
     if (!draft || saving) return;

@@ -1,9 +1,9 @@
 import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
-import { auth } from "@/lib/firebase";
+import { accounts } from "@/lib/firebase";
 
 export function useAccountId() {
   const [uid, setUid] = useState<string | null>();
-  useEffect(() => onAuthStateChanged(auth, (user) => setUid(user?.uid ?? null)), []);
+  useEffect(() => accounts ? onAuthStateChanged(accounts.auth, (user) => setUid(user?.uid ?? null)) : undefined, []);
   return uid;
 }

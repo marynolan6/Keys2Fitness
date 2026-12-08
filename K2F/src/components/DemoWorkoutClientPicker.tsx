@@ -22,7 +22,7 @@ export function DemoWorkoutClientPicker({ context = "workout" }: { context?: "wo
       <View style={[styles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
         <View accessibilityViewIsModal style={styles.modal}>
           <Text style={styles.heading}>Demo {context} preview</Text>
-           <Text style={styles.muted}>Preview this client&apos;s workouts, history, messages and nutrition. Your signed-in account stays the same.</Text>
+          <Text style={styles.muted}>Preview this client&apos;s sample workouts, history, messages and nutrition.</Text>
           <ScrollView contentContainerStyle={styles.field}>
             {loadStatus !== "ready" && <Text style={styles.error}>Demo clients are not available right now.</Text>}
             {loadStatus === "ready" && clients.map((client) => <Pressable key={client.id} accessibilityRole="radio"

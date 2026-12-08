@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
 import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { accounts } from "@/lib/firebase";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
@@ -42,6 +42,8 @@ export default function CoachProfile() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = () => {
+    if (!accounts) { router.replace("/auth/login"); return; }
+    const { auth } = accounts;
     Alert.alert(
       "Log out",
       "Are you sure you want to log out?",
@@ -143,7 +145,7 @@ export default function CoachProfile() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Log out"
+            accessibilityLabel={accounts ? "Log out" : "Switch demo role"}
             disabled={loggingOut}
             onPress={handleLogout}
             style={({ pressed }) => [
@@ -153,7 +155,7 @@ export default function CoachProfile() {
             ]}
           >
             <Text style={styles.logoutButtonText}>
-              {loggingOut ? "Logging out..." : "Log out"}
+              {!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"}
             </Text>
           </Pressable>
         </View>

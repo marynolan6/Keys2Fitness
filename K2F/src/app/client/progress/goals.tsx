@@ -11,6 +11,7 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { useGoals } from "@/goals/goalStore";
 import { liftRecords } from "@/goals/liftRecords";
 import { useAccountId } from "@/hooks/useAccountId";
+import { accounts } from "@/lib/firebase";
 import { useClientWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { layout, spacing, textStyles } from "@/theme";
 
@@ -29,7 +30,7 @@ export default function GoalsScreen() {
       <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
         <SectionMasthead backLabel="Back to Progress" onBack={() => router.dismissTo("/client/progress")} />
         <PageTitle>Your goals</PageTitle>
-        {userId && <AccountWeightTarget key={userId} userId={userId} />}
+        {accounts && userId && <AccountWeightTarget key={userId} userId={userId} {...accounts} />}
         {history.status === "error" && <>
           <Text accessibilityRole="alert" style={textStyles.body}>{clientId ? "Workout history could not be loaded." : "Demo goals could not be loaded."}</Text>
           <ActionButton secondary label={clientId ? "Retry workout history" : "Retry loading goals"} onPress={history.retry} />

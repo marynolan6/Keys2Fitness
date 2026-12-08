@@ -12,21 +12,22 @@ import { UnsavedLabel, useDraftChanged, useUnsavedChanges } from "@/forms/Unsave
 
 export function FoodEntryEditor({ initialMeal, entry, initialList = "Recent", date, context, onSave, onDelete, onClose, ...library }: FoodLibraryProps & {
   initialList?: FoodFilter["list"];
-  initialMeal: Meal; entry?: FoodEntry; date: string; context: string; onSave: (value: FoodEntry) => void; onDelete: (id: string) => void; onClose: () => void;
+  initialMeal: Meal; entry?: FoodEntry; date: string; context: string; onSave: (value: FoodEntry, saveToLibrary: boolean) => void; onDelete: (id: string) => void; onClose: () => void;
 }) {
   const [meal, setMeal] = useState(initialMeal);
   const [id] = useState(() => entry?.id ?? `food-${Date.now()}-${Math.random()}`);
   const [filter, setFilter] = useState<FoodFilter>({ list: initialList, query: "" });
   const [choice, setChoice] = useState<FoodValues | "manual" | undefined>(entry);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saveToLibrary, setSaveToLibrary] = useState(false);
   const [writeError, setWriteError] = useState("");
   const destination = `${context} · ${meal}`;
   if (!choice) return <FoodPicker {...library} context={destination} filter={filter} onFilter={setFilter} onChoose={setChoice} onClose={onClose} />;
   const values = choice === "manual" ? undefined : choice;
   const catalog = foodCatalog.find((food) => food.id === values?.catalogPortion?.foodId);
-  const onBack = entry ? undefined : () => { setMeal(initialMeal); setChoice(undefined); setWriteError(""); };
+  const onBack = entry ? undefined : () => { setMeal(initialMeal); setSaveToLibrary(false); setChoice(undefined); setWriteError(""); };
   const commit = (values: FoodValues) => {
-    try { onSave({ ...values, id, date, meal }); }
+    try { onSave({ ...values, id, date, meal }, saveToLibrary); }
     catch { setWriteError("Could not save this food. Your edits are still here. Try again."); }
   };
   const deleteReview = entry && confirmDelete && <NutritionDialog title="Delete this food?" closeLabel="Keep food" message={writeError}
@@ -44,22 +45,23 @@ export function FoodEntryEditor({ initialMeal, entry, initialList = "Recent", da
         <Text style={[styles.mealText, choice === meal && styles.selectedText]}>{choice}</Text>
       </Pressable>)}
     </View>
+    <BuilderButton label="Also save to my foods" selected={saveToLibrary} onPress={() => setSaveToLibrary(!saveToLibrary)} />
     {entry && <BuilderButton label={`Delete ${entry.name}`} secondary onPress={() => { setConfirmDelete(true); setWriteError(""); }} />}
   </>;
-  const props = { context: destination, mealChanged: meal !== initialMeal, deleteReview, writeError, onSave: commit, onClose, onBack, children: controls };
+  const props = { context: destination, selectionChanged: meal !== initialMeal || saveToLibrary, deleteReview, writeError, onSave: commit, onClose, onBack, children: controls };
   return catalog && values?.catalogPortion ? <PortionEditor {...props} food={catalog} portion={values.catalogPortion} />
     : <ManualFoodEditor {...props} food={values} />;
 }
 
-function ManualFoodEditor({ food, context, mealChanged, onBack, onClose, onSave, children, deleteReview, writeError }: {
-  food?: FoodValues; context: string; mealChanged: boolean; children: ReactNode; deleteReview?: ReactNode; writeError: string;
+function ManualFoodEditor({ food, context, selectionChanged, onBack, onClose, onSave, children, deleteReview, writeError }: {
+  food?: FoodValues; context: string; selectionChanged: boolean; children: ReactNode; deleteReview?: ReactNode; writeError: string;
   onBack?: () => void; onClose: () => void; onSave: (values: FoodValues) => void;
 }) {
   const [form, setForm] = useState(() => ({ name: food?.name ?? "", serving: food?.serving ?? "",
     calories: food?.calories.toString() ?? "", protein: food?.protein.toString() ?? "",
     carbs: food?.carbs.toString() ?? "", fats: food?.fats.toString() ?? "" }));
   const [attempted, setAttempted] = useState(false);
-  const dirty = useDraftChanged(form) || mealChanged;
+  const dirty = useDraftChanged(form) || selectionChanged;
   const guard = useUnsavedChanges(dirty, onClose);
   const errors = foodEntryErrors(form);
   function field(key: keyof typeof form, value: string) { setForm((current) => ({ ...current, [key]: value })); }

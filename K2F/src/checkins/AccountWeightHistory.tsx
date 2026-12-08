@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { addDoc, collection, deleteDoc, deleteField, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import type { AccountServices } from "@/lib/firebase";
 import { ActionButton } from "@/components/ActionButton";
 import { CheckInForm } from "@/components/CheckInForm";
 import { colors, radii, spacing, textStyles } from "@/theme";
@@ -9,7 +9,7 @@ import { formatShortGoalDate, formatMeasurement, formatSignedMeasurement } from 
 import { CHECK_IN_MEASUREMENTS, draftFromCheckIn, emptyCheckInDraft, localDateString, readStoredCheckIn, type CheckInDraft,
   type CheckInValues, type StoredCheckIn } from "./checkInForm";
 
-export function AccountWeightHistory({ userId }: { userId: string | null | undefined }) {
+export function AccountWeightHistory({ userId, auth, db }: AccountServices & { userId: string | null | undefined }) {
   const [entries, setEntries] = useState<StoredCheckIn[] | null>(null);
   const [error, setError] = useState("");
   const [action, setAction] = useState<{ kind: "form"; id?: string; draft: CheckInDraft } | { kind: "delete"; id: string; date: string } | null>(null);
@@ -20,7 +20,7 @@ export function AccountWeightHistory({ userId }: { userId: string | null | undef
     return onSnapshot(query(collection(db, "users", userId, "weightEntries"), orderBy("date", "desc"), limit(5)),
       (snapshot) => { setEntries(snapshot.docs.flatMap((item) => readStoredCheckIn(item.id, item.data()) ?? [])); setError(""); },
       () => setError("Unable to load your weight history."));
-  }, [userId]);
+  }, [db, userId]);
   function edit(entry?: StoredCheckIn) {
     setFormError(""); setAction(entry ? { kind: "form", id: entry.id, draft: draftFromCheckIn(entry.date, entry.weightLb, entry.measurementsIn) }
       : { kind: "form", draft: emptyCheckInDraft(localDateString()) });
