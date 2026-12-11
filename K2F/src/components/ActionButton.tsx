@@ -13,7 +13,7 @@ export function ActionButton({ label, onPress, accessibilityLabel = label, disab
   const tone = disabled ? actionColors.disabled : danger ? actionColors.danger
     : secondary || selected !== undefined ? actionColors.secondary : actionColors.primary;
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-    accessibilityState={{ disabled, selected, expanded }} aria-pressed={selected} disabled={disabled} onPress={onPress}
+    accessibilityState={{ disabled, selected, expanded }} aria-pressed={selected} aria-expanded={expanded} disabled={disabled} onPress={onPress}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [styles.button, { backgroundColor: pressed ? tone.pressed : tone.fill },
       selected && styles.selected, focused && !disabled && styles.focus, style]}>

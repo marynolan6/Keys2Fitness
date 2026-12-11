@@ -12,7 +12,7 @@ Capture the changed screen in the running app with demo data. Keep the existing 
 
 | View | What the screenshot shows |
 | --- | --- |
-| [Coach Home](coach-dashboard.png) | Form-check inbox with three pending videos and the coach shortcuts. |
+| [Coach Home](coach-dashboard.png) | Form-check inbox and four shortcuts. Video reviews shows three pending videos; Recent Messages shows twelve unread messages. |
 | [Client search](coach-client-search.png) | The coach roster filtered to Alex Morgan. |
 | [Client Home](client-dashboard-sprint-5.png) · [Resume workout](client-home.png) | Today's assignment before starting and after pausing, with the current goal below. |
 | [Dashboard shortcuts](client-recent-messages.png) · [Home before and after scrolling](client-home-layout-preview.png) | Recent messages, nutrition, calendar and history above the floating bar. |

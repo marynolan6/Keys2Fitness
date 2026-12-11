@@ -50,7 +50,7 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Area | Current implementation |
 | --- | --- |
 | Accounts and login | Demo login opens the selected dashboard without credentials or a Firebase session. In [account mode](#firebase-and-demo-data), email/password sign-in uses the account's Firestore role. |
-| Coach dashboard and client list | Client summaries, activity, profiles, and navigation using clearly labeled demo data. |
+| Coach dashboard and client list | Review the oldest form check from the top card or open the full queue from **Video reviews**. The tile counts pending client videos; **Recent Messages** counts unread messages and opens their conversations. Active clients and workout activity have their own tiles. |
 | Workout library | Search reusable templates and assigned workouts by name or exercise. Open an item for its prescription and notes, edit a template, or change a recommendation on a client's copy. |
 | Exercise prescriptions | Add catalog or custom exercises. Hold and drag a row to set its place in the workout. Saving keeps its sets, reps, weight, rest, instructions and alternative together. [Exercise order walkthrough](K2F/docs/workout-builder-testing.md#exercise-order) |
 | Workout assignment | Confirm named recipients and an optional date, then edit or remove a client's assigned copy. The source template, other assignments and completed history stay intact. |
@@ -79,7 +79,7 @@ These screenshots show the Sprint 5 app on Android. The [client and coach tab ba
     <th>Exercise prescription editor</th>
   </tr>
   <tr>
-    <td><a href="K2F/docs/images/coach-dashboard.png"><img src="K2F/docs/images/coach-dashboard.png" alt="Coach inbox with three pending videos and a Review oldest video button for Spencer's Bench Press" width="240" /></a></td>
+    <td><a href="K2F/docs/images/coach-dashboard.png"><img src="K2F/docs/images/coach-dashboard.png" alt="Coach dashboard with Spencer's Bench Press in the oldest-review card and three pending videos on the Video reviews tile" width="240" /></a></td>
     <td><a href="K2F/docs/images/workout-library.png"><img src="K2F/docs/images/workout-library.png" alt="Workout Library filtered to strength templates, with Assign or manage below Upper Body Strength" width="240" /></a></td>
     <td><a href="K2F/docs/images/prescription-editor.png"><img src="K2F/docs/images/prescription-editor.png" alt="Bench Press prescription set to three sets of eight reps at 135 lb, with optional rest and lifting instructions" width="240" /></a></td>
   </tr>

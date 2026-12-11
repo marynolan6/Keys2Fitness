@@ -21,6 +21,8 @@ On the client workout list, cancel removal, edit one assignment, then confirm it
 
 ## K2F-300: coach journey
 
+These results describe the Sprint 5 build. For the current home screen, use the [coach dashboard walkthrough](coach-quick-access-testing.md#coach-dashboard-and-video-reviews); messages, activity and reviews now open from their tiles.
+
 | Path exercised at 390 dp | Result |
 | --- | --- |
 | Client logout, coach login, Home, unread message notification, reply, Back | The coach role routed to Coach Dashboard. The selected notification opened Spencer's question. Returning to Home kept the read notification visible and updated the inbox count. Before the fix Home showed 12 unread while the coach inbox counted only one. |
