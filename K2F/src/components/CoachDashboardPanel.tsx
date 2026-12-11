@@ -18,22 +18,23 @@ export function CoachDashboardPanel({ panel, clients, messages, activities, acti
   const rows = panel === "clients" ? clients.map((c) => ({ id: c.id, clientId: c.id, name: c.name, detail: c.goal, time: "" })) :
     panel === "activity" ? activities.map((a) => ({ id: a.id, clientId: a.clientId, name: a.clientName,
       detail: `${a.workoutName} ${a.workoutStatus === "ended-early" ? "ended early" : "completed"}`, time: formatTime(a.completedAt) })) :
-      messages.slice(0, 20).map((m) => ({ id: m.id, clientId: null, name: m.clientName, detail: m.message, time: formatTime(m.createdAt) }));
+      messages.slice(0, 20).map((m) => ({ id: m.id, clientId: m.clientId, name: m.clientName, detail: m.message, time: formatTime(m.createdAt) }));
   return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
     <View style={[styles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
       <View accessibilityViewIsModal style={styles.panel}>
         <Text accessibilityRole="header" style={styles.title}>{titles[panel]}</Text>
         <ScrollView contentContainerStyle={styles.list}>
           {!rows.length && <Text style={styles.body}>{panel === "activity" ? activitySummary : panel === "clients" ? "No active clients yet." : "No unread client messages."}</Text>}
-          {rows.map(({ id, clientId, name, detail, time }) => {
-            const content = <><ClientAvatar name={name} size={layout.minTouchTarget} /><View style={styles.copy}>
-              <Text style={styles.name}>{name}</Text><Text style={styles.body}>{detail}</Text>
-              {time ? <Text style={styles.meta}>{time}</Text> : null}
-            </View></>;
-            return clientId === null ? <View key={id} style={styles.row}>{content}</View> :
-              <Pressable key={id} accessibilityRole="button" onPress={() => { onClose(); onClient(clientId); }}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>{content}</Pressable>;
-          })}
+          {rows.map(({ id, clientId, name, detail, time }) => (
+            <Pressable key={id} accessibilityRole="button" accessibilityLabel={panel === "messages" ? `Open conversation with ${name}: ${detail}` : undefined}
+              onPress={() => { onClose(); onClient(clientId); }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+              <ClientAvatar name={name} size={layout.minTouchTarget} />
+              <View style={styles.copy}>
+                <Text style={styles.name}>{name}</Text><Text style={styles.body}>{detail}</Text>
+                {time ? <Text style={styles.meta}>{time}</Text> : null}
+              </View>
+            </Pressable>
+          ))}
         </ScrollView>
         <ActionButton label="Close" secondary onPress={onClose} />
       </View>

@@ -8,7 +8,7 @@ The queue starts with three pending samples and one reviewed sample from
 select an MP4 in Messages. Both roles can play that local file and read its review in the same app
 session. Reloading the app resets the demo conversations and reviews.
 
-**Dashboard integration:** Videos to Review opens the same queue as the plus menu. The dashboard count, client-list badge, and profile form checks subscribe to the review store. A profile links each submission to its review screen, including saved feedback after review. The queue and both detail states use the shared coach brand and page title.
+**Dashboard integration:** The top card opens the oldest pending submission. The **Video reviews** tile shows the same pending count and opens the full queue, including reviewed submissions. Opening a video or reading its chat message leaves it pending; sending feedback removes it from the count. At zero the card says **All caught up** and the tile stays available. The client-list badge and profile form checks use the same review store.
 
 Set `PREVIEW_NO_VIDEOS = true` in the mock file to start with an empty queue.
 

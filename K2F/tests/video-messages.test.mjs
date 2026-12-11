@@ -24,7 +24,7 @@ test("picker accepts an MP4 MIME type or extension fallback but not an empty or 
   }
 });
 
-test("an explicit send publishes the video and message together and tolerates a double tap", () => {
+test("one send creates one pending review; reading the message does not complete it", () => {
   const repo = createConversationRepository([], []);
   let publishes = 0;
   repo.subscribe(() => {
@@ -41,6 +41,11 @@ test("an explicit send publishes the video and message together and tolerates a 
   const [v] = splitByStatus(repo.getVideos()).pending;
   assert.deepEqual(m.attachment, { kind: "form-check", videoId: v.id }); assert.equal(v.uri, first.uri); assert.equal(v.clientNote, "Check the last rep");
   assert.equal(v.isSample, false); assert.deepEqual(getThreadMessages(repo.getMessages(), other.id), []);
+  repo.markThreadRead(client.id, "coach");
+  assert.equal(repo.getMessages()[0].read, true);
+  assert.deepEqual(splitByStatus(repo.getVideos()).pending, [v]);
+  assert.ok(repo.review(v, "Good control on the last rep.", now).ok);
+  assert.deepEqual(splitByStatus(repo.getVideos()).pending, []);
 });
 
 test("same-name submissions stay separate across clients, repeat sends, reads, and coach feedback", () => {
