@@ -45,7 +45,7 @@ export function MessageComposer({ client, role, onSent }: { client: Pick<CoachCl
         <TextInput value={message} onChangeText={setMessage} placeholder={video ? "Add a caption…" : coach ? `Message ${client.name}…` : "Write a message..."}
           placeholderTextColor={colors.textMuted} accessibilityLabel={coach ? "Message to client" : "Message"} maxLength={coach ? 1000 : undefined}
           submitBehavior="newline" showSoftInputOnFocus multiline style={styles.input} />
-        <ActionButton label="Send" accessibilityLabel={video ? `Send ${videoLabel}` : coach ? "Send message" : "Send"} disabled={!video && !message.trim()} onPress={send} />
+        <ActionButton inline label="Send" accessibilityLabel={video ? `Send ${videoLabel}` : coach ? "Send message" : "Send"} disabled={!video && !message.trim()} onPress={send} />
       </View>
       {preview && video && <ChatVideoSheet title="Attachment preview" name={video.name} uri={video.uri} backLabel="Back to message draft" onClose={() => setPreview(false)}>
         <Text style={textStyles.meta}>Not sent. Send adds this video to {coach ? `${client.name}'s conversation` : "the conversation"} on this device.</Text>

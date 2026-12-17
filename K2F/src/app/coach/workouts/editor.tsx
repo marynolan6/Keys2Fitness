@@ -13,6 +13,7 @@ import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutAssignmentConfirmation } from "@/components/WorkoutAssignmentConfirmation";
 import { WorkoutDateField } from "@/components/WorkoutDateField";
 import { BuilderButton, BuilderField, ClientAssignmentPicker, ExercisePicker, PrescriptionStepper, builderStyles as styles } from "@/components/WorkoutBuilderControls";
+import { ActionRow } from "@/components/ActionButton";
 import { useWorkoutEditor } from "@/hooks/useWorkoutEditor";
 import { UnsavedLabel, useDraftChanged, useUnsavedChanges } from "@/forms/UnsavedChanges";
 import { workoutEditFields } from "@/workouts/workoutEditorReducer";
@@ -107,13 +108,13 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
         <BuilderField label={assignment ? "Client recommendation" : "Default coach recommendation (copied to new assignments)"} accessibilityLabel={`Coach notes for ${exercise.name}`} value={exercise.coachNotes} multiline disabled={saving}
           onChange={(coachNotes) => editExercise(exercise.id, { coachNotes })} />
         {!!exercise.alternative && <Text style={styles.muted}>Alternative: {exercise.alternative}</Text>}
-        <View style={[styles.actions, compact && styles.stacked]}>
+        <ActionRow>
           <BuilderButton label={exercise.alternative ? "Change alternative" : "Add alternative"} accessibilityLabel={`Choose alternative for ${exercise.name}`} secondary disabled={saving} onPress={() => editor.openPicker({ kind: "alternative", id: exercise.id })} />
           {!!exercise.alternative && <BuilderButton label="Remove alternative" accessibilityLabel={`Remove alternative for ${exercise.name}`} secondary disabled={saving}
             onPress={() => editExercise(exercise.id, { alternative: undefined })} />}
           <BuilderButton label="Remove exercise" accessibilityLabel={`Remove ${exercise.name}`} secondary disabled={saving}
             onPress={() => editor.removeExercise(exercise.id)} />
-        </View>
+        </ActionRow>
       </View>)}
       {!assignment && <View style={styles.card}>
         <Pressable accessibilityRole="checkbox" accessibilityLabel="Save as reusable template" accessibilityState={{ checked: reusable, disabled: saving }}

@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import { colors, layout, radii, spacing, typography } from "@/theme";
+import { Expandable } from "@/components/Expandable";
 import type { WorkoutCoachNote } from "@/workouts/coachNote";
 
 type Props = {
@@ -14,10 +15,15 @@ type Props = {
 };
 
 export function WorkoutCoachNoteCard({ note, sessionLabel, style, collapsible = false }: Props) {
-  const [expanded, setExpanded] = useState(!collapsible);
+  const [expanded, setExpanded] = useState(false);
   const byline = [note.author ? `From ${note.author}` : "From your coach", note.updatedLabel && `Updated ${note.updatedLabel}`]
     .filter(Boolean)
     .join(" · ");
+  const details = <>
+    <Text style={styles.session}>For {sessionLabel}</Text>
+    <Text style={styles.text} selectable>{note.text}</Text>
+    <Text style={styles.byline}>{byline}</Text>
+  </>;
 
   return (
     <View
@@ -25,32 +31,23 @@ export function WorkoutCoachNoteCard({ note, sessionLabel, style, collapsible = 
       accessible={!collapsible}
       accessibilityLabel={collapsible ? undefined : `Note from your coach for ${sessionLabel}. ${byline}. ${note.text}`}
     >
-      {collapsible ? (
+      {collapsible ? <>
         <Pressable accessibilityRole="button"
           accessibilityLabel={`${expanded ? "Collapse" : "Expand"} coach's note`}
           accessibilityHint={`Note for ${sessionLabel}`}
-          accessibilityState={{ expanded }}
+          aria-expanded={expanded}
           onPress={() => setExpanded((current) => !current)}
           style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
-          <View style={styles.heading}>
-            <Text style={styles.eyebrow}>COACH&apos;S NOTE</Text>
-            {expanded && <Text style={styles.session}>For {sessionLabel}</Text>}
-          </View>
+          <Text style={[styles.heading, styles.eyebrow]}>COACH&apos;S NOTE</Text>
           <SymbolView name={expanded
             ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
             : { ios: "chevron.down", android: "expand_more", web: "expand_more" }}
             size={spacing.lg} tintColor={colors.primaryDark} />
         </Pressable>
-      ) : <>
+        <Expandable expanded={expanded}>{details}</Expandable>
+      </> : <>
         <Text style={styles.eyebrow}>COACH&apos;S NOTE</Text>
-        <Text style={styles.session}>For {sessionLabel}</Text>
-      </>}
-      {(!collapsible || expanded) && <>
-      {/* Full text, never truncated; selectable so long notes can be copied. */}
-      <Text style={styles.text} selectable>
-        {note.text}
-      </Text>
-      <Text style={styles.byline}>{byline}</Text>
+        {details}
       </>}
     </View>
   );

@@ -3,7 +3,7 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, 
 
 import type { CheckIn } from "@/checkins/checkIn";
 import { localDateString } from "@/checkins/checkInForm";
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { GoalProgressBar } from "@/components/GoalProgressBar";
 import { formatGoalDate, formatMeasurement, type FitnessGoal } from "@/goals/goal";
 import {
@@ -51,7 +51,7 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
       <View style={styles.headerRow}>
         <Text style={textStyles.meta}>Demo goals for {clientName} · reset on reload.</Text>
         {action?.kind !== "add" && (
-          <ActionButton label="Add goal" onPress={() => open({ kind: "add" })} />
+          <ActionButton inline label="Add goal" onPress={() => open({ kind: "add" })} />
         )}
       </View>
 
@@ -140,16 +140,16 @@ function GoalRow({ goal, recordsUnavailable, confirmingDelete, onEdit, onAskDele
       {confirmingDelete ? (
         <View style={styles.confirm} accessibilityLiveRegion="polite">
           <Text style={styles.confirmText}>Delete “{goal.title}”? This can’t be undone.</Text>
-          <View style={styles.actions}>
+          <ActionRow>
             <ActionButton label="Keep it" secondary onPress={onCancelDelete} />
             <ActionButton label="Delete goal" danger onPress={onConfirmDelete} />
-          </View>
+          </ActionRow>
         </View>
       ) : (
-        <View style={styles.actions}>
+        <ActionRow>
           <ActionButton label="Edit" secondary accessibilityLabel={`Edit ${goal.title}`} onPress={onEdit} />
           <ActionButton label="Delete" danger accessibilityLabel={`Delete ${goal.title}`} onPress={onAskDelete} />
-        </View>
+        </ActionRow>
       )}
     </View>
   );
@@ -234,10 +234,10 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
       {Object.keys(errors).length > 0 ? (
         <Text style={styles.summary} accessibilityRole="alert">Nothing was saved. Fix the fields marked in red.</Text>
       ) : null}
-      <View style={styles.actions}>
+      <ActionRow>
         <ActionButton label="Cancel" secondary onPress={() => guard.leave(onCancel)} />
         <ActionButton label={previous ? "Update goal" : "Save goal"} disabled={draft.type === "lift-pr" && !records} onPress={submit} />
-      </View>
+      </ActionRow>
       {draft.type === "lift-pr" && !records && <Text style={textStyles.meta}>Workout history must load before you can save a PR goal.</Text>}
       {guard.confirmation}
     </View>
@@ -337,11 +337,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: typography.label,
     fontWeight: "600",
-  },
-  actions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
   },
   pressed: {
     opacity: 0.8,

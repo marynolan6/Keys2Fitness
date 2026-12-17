@@ -70,7 +70,7 @@ The project is a working UI prototype with selected Firebase-backed features. **
 
 ## App screenshots
 
-These screenshots show the Sprint 5 app on Android. The [client and coach tab bars](K2F/docs/images/floating-nav-android.png) float over the content, with the quick-access plus centered inside each oval. Select an image to enlarge it.
+The [client and coach tab bars](K2F/docs/images/floating-nav-android.png) float over the content. Tap **+** and the [quick-access menu](K2F/docs/images/quick-access-android.png) slides up to hover just above the oval. Tap **×** in the same spot to close it. [See the save confirmation, expanded coach's note and open menu on Android](K2F/docs/images/motion-and-actions.png).
 
 <table>
   <tr>
@@ -89,13 +89,13 @@ These screenshots show the Sprint 5 app on Android. The [client and coach tab ba
     <th>Client messaging prototype</th>
   </tr>
   <tr>
-    <td><a href="K2F/docs/images/client-workout.png"><img src="K2F/docs/images/client-workout.png" alt="Upper Body Strength ended early at 50%, with each confirmed Bench Press set listed as 8 reps, 135 lb" width="240" /></a></td>
+    <td><a href="K2F/docs/images/client-workout.png"><img src="K2F/docs/images/client-workout.png" alt="Upper Body Strength paused at 50%, with three confirmed Bench Press sets and a last set of 8 reps at 135 lb" width="240" /></a></td>
     <td><a href="K2F/docs/images/exercise-details.png"><img src="K2F/docs/images/exercise-details.png" alt="Bench Press details with prescribed sets, reps and weight, lifting instructions, and a labeled sample video" width="240" /></a></td>
     <td><a href="K2F/docs/images/client-messages.png"><img src="K2F/docs/images/client-messages.png" alt="Client chat with Back beside Coach Keys, video messages below, and the message field above the floating tabs" width="240" /></a></td>
   </tr>
 </table>
 
-The [nine-screen overview](K2F/docs/images/current-ui-overview.png) includes client search, Nutrition, and Progress. The [Client Home preview](K2F/docs/images/client-home-layout-preview.png) shows the same dashboard before and after scrolling to its shortcuts. See the [screenshot index](K2F/docs/images/README.md) for individual screens and capture details.
+The [nine-screen overview](K2F/docs/images/current-ui-overview.png) includes client search, Nutrition, and Progress. The [Client Home preview](K2F/docs/images/client-home-layout-preview.png) shows the dashboard before and after scrolling. Compare [assignment, profile and goal buttons](K2F/docs/images/action-rows.png) or open the [screenshot index](K2F/docs/images/README.md) for individual screens and capture details.
 
 ## Technology and architecture
 

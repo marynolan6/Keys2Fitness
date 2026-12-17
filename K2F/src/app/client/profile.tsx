@@ -2,7 +2,6 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Pressable,
   StyleSheet,
   Switch,
   Text,
@@ -15,6 +14,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { signOut } from "firebase/auth";
 import { accounts } from "@/lib/firebase";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 
 import { CheckInHistory } from "@/components/CheckInHistory";
 import { ProgressEmptyState } from "@/components/ProgressEmptyState";
@@ -22,7 +23,7 @@ import { ProgressStatsSection } from "@/components/ProgressStatsSection";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
-import { addCheckIn, deleteCheckIn, updateCheckIn, useCheckIns } from "@/checkins/checkInStore";
+import { useCheckIns } from "@/checkins/checkInStore";
 import { sortCheckInsNewestFirst } from "@/checkins/checkIn";
 import { mockClientStats } from "@/profile/mockStats";
 import { ClientStats, hasRecordedProgress } from "@/profile/stats";
@@ -50,7 +51,9 @@ export default function Profile() {
   const [feedback, setFeedback] = useState<string>();
   const [feedbackIsError, setFeedbackIsError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const { saved, confirmSave } = useSaveConfirmation(() => setEditing(false));
+  const busy = writing || saved;
 
   useEffect(() => {
     loadProfile()
@@ -94,7 +97,7 @@ export default function Profile() {
   };
 
   const handleSave = async () => {
-    if (saving) return;
+    if (busy) return;
 
     const updated = normalizeProfile(draft);
     const validationErrors = validateProfile(updated);
@@ -106,11 +109,11 @@ export default function Profile() {
     }
 
     try {
-      setSaving(true);
+      setWriting(true);
       await saveProfile(updated);
       setProfile(updated);
       setDraft(updated);
-      setEditing(false);
+      confirmSave();
       setErrors({});
       setFeedback("Profile and preferences saved.");
       setFeedbackIsError(false);
@@ -118,7 +121,7 @@ export default function Profile() {
       setFeedback("Your changes could not be saved. Your existing information is unchanged.");
       setFeedbackIsError(true);
     } finally {
-      setSaving(false);
+      setWriting(false);
     }
   };
 
@@ -164,7 +167,7 @@ export default function Profile() {
   };
   return (
     <ThemedBackground>
-      <TabScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
+      <TabScrollView style={styles.screen} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.content}>
           <K2FBrand />
           <View style={styles.titleRow}>
@@ -182,14 +185,7 @@ export default function Profile() {
                 <Text style={styles.cardSummary}>Keep your account details accurate and personal.</Text>
               </View>
               {!editing && !loading && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit profile and preferences"
-                  onPress={beginEditing}
-                  style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.editButtonText}>Edit</Text>
-                </Pressable>
+                <ActionButton inline={!compact} label="Edit" secondary accessibilityLabel="Edit profile and preferences" onPress={beginEditing} />
               )}
             </View>
 
@@ -197,26 +193,26 @@ export default function Profile() {
               <Text style={styles.cardSummary}>Loading saved profile...</Text>
             ) : editing ? (
               <>
-                <Field label="Full name" value={draft.fullName} error={errors.fullName} disabled={saving} onChangeText={(value) => updateDraft("fullName", value)} />
-                <Field label="Email address" value={draft.email} error={errors.email} disabled={saving} keyboardType="email-address" onChangeText={(value) => updateDraft("email", value)} />
+                <Field label="Full name" value={draft.fullName} error={errors.fullName} disabled={busy} onChangeText={(value) => updateDraft("fullName", value)} />
+                <Field label="Email address" value={draft.email} error={errors.email} disabled={busy} keyboardType="email-address" onChangeText={(value) => updateDraft("email", value)} />
                 <View style={[styles.fieldRow, compact && styles.compactColumn]}>
                   <View style={styles.fieldColumn}>
-                    <Field label="Height (inches)" value={draft.heightInches} error={errors.heightInches} disabled={saving} keyboardType="numeric" onChangeText={(value) => updateDraft("heightInches", value)} />
+                    <Field label="Height (inches)" value={draft.heightInches} error={errors.heightInches} disabled={busy} keyboardType="numeric" onChangeText={(value) => updateDraft("heightInches", value)} />
                   </View>
                   <View style={styles.fieldColumn}>
-                    <Field label="Age" value={draft.age} error={errors.age} disabled={saving} keyboardType="numeric" onChangeText={(value) => updateDraft("age", value)} />
+                    <Field label="Age" value={draft.age} error={errors.age} disabled={busy} keyboardType="numeric" onChangeText={(value) => updateDraft("age", value)} />
                   </View>
                 </View>
 
                 <Text style={styles.preferenceHeading}>Account preferences</Text>
-                <PreferenceRow label="Coach updates" description="Receive important messages from your coach." value={draft.preferences.coachUpdates} disabled={saving} onValueChange={(value) => updatePreference("coachUpdates", value)} />
-                <PreferenceRow label="Weekly progress summary" description="Get a weekly reminder of your progress." value={draft.preferences.weeklySummary} disabled={saving} onValueChange={(value) => updatePreference("weeklySummary", value)} />
+                <PreferenceRow label="Coach updates" description="Receive important messages from your coach." value={draft.preferences.coachUpdates} disabled={busy} onValueChange={(value) => updatePreference("coachUpdates", value)} />
+                <PreferenceRow label="Weekly progress summary" description="Get a weekly reminder of your progress." value={draft.preferences.weeklySummary} disabled={busy} onValueChange={(value) => updatePreference("weeklySummary", value)} />
 
-                {feedback && <Feedback message={feedback} isError={feedbackIsError} />}
-                <View style={[styles.actionRow, compact && styles.compactColumn]}>
-                  <ActionButton label="Cancel" secondary disabled={saving} onPress={cancelEditing} />
-                  <ActionButton label={saving ? "Saving..." : "Save changes"} disabled={saving} onPress={handleSave} />
-                </View>
+                {!saved && feedback && <Feedback message={feedback} isError={feedbackIsError} />}
+                <ActionRow style={styles.actionRow}>
+                  <ActionButton label="Cancel" secondary disabled={busy} onPress={cancelEditing} />
+                  <ActionButton label={saved ? "Saved" : writing ? "Saving…" : "Save changes"} success={saved} disabled={busy} onPress={handleSave} />
+                </ActionRow>
               </>
             ) : (
               <>
@@ -241,31 +237,10 @@ export default function Profile() {
               <ProgressEmptyState profileDetails={describeProfileDetails(stats)} onMessageCoach={() => router.push("/client/messages")} />
             </View>
           )}
-          <View style={styles.section}><CheckInHistory checkIns={checkIns} onAdd={addCheckIn} onUpdate={updateCheckIn} onDelete={deleteCheckIn} /></View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/client/progress")}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.secondaryButtonText}>View Progress</Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={accounts ? "Log out" : "Switch demo role"}
-            disabled={loggingOut}
-            onPress={handleLogout}
-            style={({ pressed }) => [
-              styles.logoutButton,
-              pressed && styles.pressed,
-              loggingOut && styles.disabledButton,
-            ]}
-          >
-            <Text style={styles.logoutButtonText}>
-              {!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"}
-            </Text>
-          </Pressable>
+          <View style={styles.section}><CheckInHistory /></View>
+          <ActionButton label="View Progress" style={styles.section} secondary onPress={() => router.push("/client/progress")} />
+          <ActionButton label={!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"} style={styles.section}
+            accessibilityLabel={accounts ? "Log out" : "Switch demo role"} secondary disabled={loggingOut} onPress={handleLogout} />
         </View>
       </TabScrollView>
     </ThemedBackground>
@@ -307,10 +282,6 @@ function Feedback({ message, isError }: { message: string; isError: boolean }) {
   return <View style={[styles.feedback, isError ? styles.feedbackError : styles.feedbackSuccess]}><Text style={styles.feedbackText}>{message}</Text></View>;
 }
 
-function ActionButton({ label, secondary = false, disabled = false, onPress }: { label: string; secondary?: boolean; disabled?: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actionButton, secondary && styles.actionButtonSecondary, disabled && styles.actionButtonDisabled, pressed && styles.pressed]}><Text style={[styles.actionButtonText, secondary && styles.actionButtonTextSecondary]}>{label}</Text></Pressable>;
-}
-
 const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
@@ -328,8 +299,6 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1 },
   cardTitle: textStyles.section,
   cardSummary: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
-  editButton: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderRadius: radii.button, justifyContent: "center", minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget * 1.5, paddingHorizontal: spacing.md },
-  editButtonText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: "700" },
   field: { marginTop: spacing.md },
   fieldLabel: { color: colors.text, fontSize: typography.label, fontWeight: "700", marginBottom: spacing.xs },
   input: { borderColor: colors.border, borderRadius: radii.control, borderWidth: 1, color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
@@ -342,12 +311,7 @@ const styles = StyleSheet.create({
   preferenceCopy: { flex: 1 },
   preferenceLabel: { color: colors.text, fontSize: typography.body, fontWeight: "700" },
   preferenceDescription: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
-  actionRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
-  actionButton: { alignItems: "center", backgroundColor: colors.primaryDark, borderRadius: radii.button, flex: 1, justifyContent: "center", minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
-  actionButtonSecondary: { backgroundColor: colors.surfaceMuted },
-  actionButtonDisabled: { opacity: 0.6 },
-  actionButtonText: { color: colors.surface, fontSize: typography.body, fontWeight: "700" },
-  actionButtonTextSecondary: { color: colors.primaryDark },
+  actionRow: { marginTop: spacing.lg },
   feedback: { borderRadius: radii.control, marginTop: spacing.md, padding: spacing.md },
   feedbackError: { backgroundColor: colors.dangerMuted, borderColor: colors.danger, borderWidth: 1 },
   feedbackSuccess: { backgroundColor: colors.achievedMuted, borderColor: colors.achieved, borderWidth: 1 },
@@ -358,28 +322,4 @@ const styles = StyleSheet.create({
   valueLabel: { color: colors.textMuted, fontSize: typography.label },
   valueText: { color: colors.text, fontSize: typography.body, fontWeight: "700", marginTop: spacing.xs },
   section: { marginTop: spacing.md },
-  secondaryButton: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderRadius: radii.button, justifyContent: "center", marginTop: spacing.md, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
-  secondaryButtonText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: "700" },
-  pressed: { opacity: 0.75 },
-  logoutButton: {
-    alignItems: "center",
-    borderColor: colors.danger,
-    borderRadius: radii.button,
-    borderWidth: 1,
-    justifyContent: "center",
-    marginTop: spacing.md,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-    backgroundColor: "#ffff"
-  },
-
-  logoutButtonText: {
-    color: colors.danger,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-
-  disabledButton: {
-    opacity: 0.6,
-  },
 });

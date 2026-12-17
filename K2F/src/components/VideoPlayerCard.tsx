@@ -1,8 +1,9 @@
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { ActionButton } from "@/components/ActionButton";
+import { colors, radii, spacing, typography } from "@/theme";
 
 // Shared by the exercise demonstration video (K2F-71) and the coach video review (K2F-58)
 type VideoPlayerCardProps = {
@@ -49,16 +50,8 @@ export function VideoPlayerCard({ uri, eyebrow, videoName, caption }: VideoPlaye
         player={player}
         style={styles.video}
       />
-      <Pressable
-        accessibilityLabel={`${isPlaying ? "Pause" : "Play"} ${videoName}`}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canPlay }}
-        disabled={!canPlay}
-        onPress={togglePlayback}
-        style={({ pressed }) => [styles.playButton, !canPlay && styles.disabled, pressed && styles.pressed]}
-      >
-        <Text style={styles.playButtonText}>{isPlaying ? "Pause video" : "Play video"}</Text>
-      </Pressable>
+      <ActionButton label={isPlaying ? "Pause video" : "Play video"} disabled={!canPlay} onPress={togglePlayback}
+        accessibilityLabel={`${isPlaying ? "Pause" : "Play"} ${videoName}`} />
       {/* Slow or no internet leaves the player black, so say what's happening */}
       {status === "loading" && <Text style={styles.caption}>Loading video...</Text>}
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
@@ -96,25 +89,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.control,
     overflow: "hidden",
     width: "100%",
-  },
-  playButton: {
-    alignItems: "center",
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-  },
-  playButtonText: {
-    color: colors.surface,
-    fontSize: typography.label,
-    fontWeight: "700",
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  pressed: {
-    opacity: 0.7,
   },
   caption: {
     color: colors.textMuted,

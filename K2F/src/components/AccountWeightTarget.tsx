@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import type { AccountServices } from "@/lib/firebase";
 import { localDateString, parseAmount } from "@/checkins/checkInForm";
-import { ActionButton } from "./ActionButton";
+import { ActionButton, ActionRow } from "./ActionButton";
 import { MediaSheet } from "./MediaSheet";
 import { BuilderField, builderStyles as styles } from "./WorkoutBuilderControls";
 
@@ -48,10 +48,10 @@ function AccountWeightEditor({ userId, auth, db, onClose }: AccountTargetProps &
     } catch { setError("Unable to save your account target. Try again."); setSaving(false); }
   }
   const cancel = () => { if (!saving) onClose(); };
-  return <MediaSheet title="Account weight target" onClose={cancel} footer={<View style={styles.actions}>
+  return <MediaSheet title="Account weight target" onClose={cancel} footer={<ActionRow>
     <ActionButton label={saving ? "Saving…" : "Save account target"} disabled={!draft || saving} onPress={save} />
     <ActionButton label="Cancel" secondary disabled={saving} onPress={cancel} />
-  </View>}>
+  </ActionRow>}>
     <Text style={styles.muted}>Saved to your signed-in account.</Text>
     {draft ? <>
       <BuilderField label="Goal name" value={draft.title} onChange={(value) => field("title", value)} disabled={saving} />

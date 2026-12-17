@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountWeightHistory } from "@/checkins/AccountWeightHistory";
 import { useCheckIns } from "@/checkins/checkInStore";
 import { sampleCheckInAsOf } from "@/checkins/mockCheckIns";
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { QuickCheckIn } from "@/components/CheckInHistory";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { TabScrollView } from "@/components/TabScrollView";
 import { ThemedBackground } from "@/components/ThemedBackground";
@@ -33,6 +34,7 @@ export default function Progress() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top + spacing.sm, spacing.xl) }]}>
         <K2FBrand /><PageTitle style={styles.title}>Your Progress</PageTitle>
+        {!accounts && clientId === "1" && <QuickCheckIn />}
         <WeightProgressChart checkIns={checkIns} through={chartThrough} goal={activeWeightGoal(goals, localDateString())} />
         <ProgressPhotoSection client={history.client} loading={history.status === "loading"} />
         <View style={[styles.goals, isCompactLayout(width, fontScale) && styles.compactGoals]}>
@@ -41,11 +43,11 @@ export default function Progress() {
             <Text style={textStyles.meta}>{goals.length} {goals.length === 1 ? "goal" : "goals"} · Demo: {history.client.name}</Text>
             <Text style={textStyles.label}>{goals.length ? `Current: ${goals[0].title}` : "No goals yet."}</Text>
           </> : <Text style={textStyles.meta}>{history.status === "loading" ? "Loading demo goals…" : "Demo goals unavailable."}</Text>}
-          <View style={styles.actions}>
+          <ActionRow>
             <ActionButton label="View goals" secondary={!goals.length} onPress={() => router.push("/client/progress/goals")} />
             <ActionButton label="Add goal" secondary={goals.length > 0} disabled={!clientId}
               onPress={() => router.push({ pathname: "/client/progress/goals", params: { action: "add" } })} />
-          </View>
+          </ActionRow>
         </View>
         <WorkoutHistorySection history={history} />
         {accounts && <AccountWeightHistory key={userId ?? "signed-out"} userId={userId} {...accounts} />}
@@ -59,5 +61,4 @@ const styles = StyleSheet.create({
   title: { marginTop: spacing.sm },
   goals: { alignSelf: "stretch", backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, marginBottom: spacing.md, gap: spacing.sm },
   compactGoals: { padding: spacing.md },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
 });

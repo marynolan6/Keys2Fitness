@@ -8,10 +8,23 @@ Use the shared blue/white palette, screen gradient, typography, spacing, radii, 
 - **Size the icon and its target separately.** Use at least `layout.minTouchTarget` (48 × 48 dp) for the whole control, with `spacing.sm` (8 dp) between adjacent controls where possible. Use a recognizable symbol instead of punctuation for icon-only buttons. The nutrition day selector uses 32 dp arrows. See [Android's touch-target guidance](https://support.google.com/accessibility/android/answer/7101858?hl=en).
 - **Check contrast in context.** Normal-size text needs at least [4.5:1 contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Icons and visual cues needed to identify an enabled control or its state need at least [3:1 against adjacent colors](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Use a solid background when a gradient makes contrast unreliable.
 - **Make states match behavior.** Show press feedback, preserve visible keyboard focus, and give each control an accessible role and action label. If an action is unavailable, distinguish it visually, disable activation, and expose the disabled state to assistive technology. Check the default, pressed, and disabled states at narrow width with large text.
+- Use [`ActionButton`](../src/components/ActionButton.tsx) for primary, secondary and destructive actions. Keep the visible fill at least 40 dp high and the tap area at least 48 dp high. Let both grow for larger text. A single full-width action uses an oval inset 8 dp on each side. Use `ActionFace` inside a card that already handles the press.
+- Wrap related buttons in `ActionRow`. Buttons on the same line share the available width, with 12 dp corners and an 8 dp gap. If a button needs a line of its own, it fills the row as an oval. Use `inline` for a short action beside other content, such as **Edit** in a profile header. It gets 12 dp corners and a minimum width of 72 dp. Back and selection controls keep their outlines.
+
+[Android examples: assignment, profile and goal actions](images/action-rows.png). At 390 and 800 dp, the assignment and goal shortcuts fit side by side. At 320 dp with 1.5× text, both pairs stacked. The shorter **Edit** and **Delete** actions still fit together on a goal.
 
 ![Nutrition date selector with an outlined Previous day button and a muted Next day button on Today](images/nutrition-date-controls.png)
 
 On Android, both date buttons measured 50 × 50 dp at 320 dp with 1.5× text, 390 dp, and 800 dp. The enabled arrow has 8.15:1 contrast against white. Previous day, Next day, and Back to Today changed the selected date; tapping Next day on Today did nothing.
+
+## Motion and feedback
+
+[See the check-in confirmation, coach's note and quick access on Android](images/motion-and-actions.png).
+
+- Give immediate press feedback. Use `success` and [`useSaveConfirmation`](../src/hooks/useSaveConfirmation.ts) only after a write succeeds. A check and **Saved** replace the action for 900 ms. The form blocks repeat taps. On failure, keep the draft and show the error. Never wait for an animation to log a set or send a message.
+- Use [`Expandable`](../src/components/Expandable.tsx) for a coach's note, optional measurements, nutrition details and template actions. Leave the control in place and reveal the content below it. The panel measures the full content at the current width. Opening takes 230 ms and closing takes 170 ms. A second tap can reverse the transition.
+- Keep progress labels current while a changed bar catches up over 150 ms. The quick-access button rotates 45 degrees and turns red as the panel rises. Use the same progress value for the panel, backdrop and button.
+- [`MotionProvider`](../src/components/Motion.tsx) follows the system setting, including changes while the app is open. Import `Modal` from that module for sheets and dialogs. With reduced motion on, show the resulting state without a slide, rotation or pulse. Keep the text, color and checkmark.
 
 ## Back buttons
 
@@ -58,7 +71,7 @@ Previews: [Coach dashboard](images/coach-dashboard.png) · [Client dashboard](im
 
 Client and coach use one bottom navigation design. Both tab layouts render [`AppTabBar`](../src/components/AppTabBar.tsx) and open [`AppQuickAccessMenu`](../src/components/AppQuickAccessMenu.tsx). Screens inherit the bar from their layout. Only destinations, labels, icons, and unread counts vary by role.
 
-**Approved: option A, plus inside the floating oval.** [Implemented client and coach bars on Android](images/floating-nav-android.png) · [Original design comparison](images/floating-nav-both-roles.png).
+**Plus inside the floating oval.** Android: [Resting bars](images/floating-nav-android.png) · [Open menus](images/quick-access-android.png) · [Original design comparison](images/floating-nav-both-roles.png).
 
 - The bar is a white oval with a subtle border and shadow. At 390 dp it is 358 dp wide and 72 dp high. Its dark-blue, 56 dp plus sits between tabs two and three with 8 dp above and below. Keep the whole button inside the oval.
 - The active icon and label are blue; other tabs use `navigation.inactiveTint`. A press uses dark-blue ink on a muted background. The highlight clears on release.
@@ -69,7 +82,8 @@ Client and coach use one bottom navigation design. Both tab layouts render [`App
 - Anchor icon counters at the top right, with the badge extending 8 dp past the icon's right edge. Wider counts grow to the left.
 - When the oval is too narrow for one-line captions at the user's text size, show icons and keep the full accessible tab names. The scrollable quick-access menu also provides full-size labels.
 - Show extra destinations only in the menu, not as additional bottom tabs. Preferences and Account settings remain associated with the coach Profile tab.
-- Show only the destinations and a red **Close** button. Center each icon and label together. Keep **Close** below the scrolling list so it stays visible. Tapping outside the panel and Android Back also dismiss the menu. Keep the current-route highlight and accessible labels.
+- Slide the panel up from the oval and stop `spacing.sm` (8 dp) above it. Round all four corners with `radii.card`. Cap its width at `navigation.menuMaxWidth` (288 dp) and leave at least 36 dp clear at each end. Keep the bar's position, outline, shadow and touch area the same throughout. Skip the animation when reduced motion is on.
+- Center each icon and label together. Highlight the current destination and expose its selected state. Only the list scrolls. The plus becomes a white × on a red circle in the same spot. Tap it or the backdrop, press Android Back or press Escape on web to dismiss. The four tabs still work while the menu is open.
 
 ### Role destinations
 
@@ -80,7 +94,7 @@ Client and coach use one bottom navigation design. Both tab layouts render [`App
 
 Nutrition opens the daily nutrition screen. Client Workout opens the active or assigned workout for the preview client. Check-ins and Video reviews are root-stack destinations; Android Back returns to the coach screen.
 
-**Option A verification:** At 320 dp with 1.5× text, 390 dp, and 800 dp, both roles had 8 dp of space above and below the plus. Tapping either edge of the button opened the correct menu. Checked all four tabs, Close, hardware Back, navigation to Nutrition and Video reviews, and the client message composer with the keyboard open. Mobile web checks covered four widths and keyboard navigation through the five controls in visual order.
+**Floating menu checks:** On the Android emulator, the bar and center button kept the same bounds for both roles at 320 dp with 1.5× text, 390 dp, about 411 dp at 420 dpi, and 800 dp. At 390 dp, the 286 dp panel sat 8 dp above the 358 dp bar. Mobile Chromium checks covered tapping the gap to dismiss, Escape, focus returning to the plus and reduced motion. See the [client](client-quick-access-testing.md) and [coach](coach-quick-access-testing.md) walkthroughs.
 
 On the 390 dp Android emulator, the spacing adjustment moved both the one-digit client badge and two-digit coach badge 4 dp left and the bar 4 dp down. Both badges fit on one line at 320 dp with 1.5× text and at 800 dp. Opening Messages cleared the client's unread badge.
 
@@ -92,7 +106,7 @@ On the 390 dp Android emulator, the spacing adjustment moved both the one-digit 
 
 - Choose `ThemedBackground` for a quiet reading or editing screen, `variant="home"` for either dashboard, and `variant="welcome"` for auth. These are light surfaces. Use dark system icons in both OS appearances. Login is available immediately; the welcome animation is optional and is omitted when reduced motion is requested.
 - Use `textStyles.page` for page titles, `section` for section or exercise headings, `metric` for comparable numbers, and `meta` for secondary information. Reserve `eyebrow` for a short category. A greeting should not outweigh the task.
-- The [shared action button](../src/components/ActionButton.tsx) uses `actionColors` for normal and pressed pairs. Use it for the next action, `secondary` for supporting actions, and `selected` for a filter. A selected filter has an outline. Most also show a checkmark; the food picker's [Recent and Catalog filters](images/nutrition-food-filters.png) keep their plain labels. Use `danger` when confirming destruction and for the approved red quick-access Close.
+- The [shared action button](../src/components/ActionButton.tsx) uses `actionColors` for normal and pressed pairs. Use it for the next action, `secondary` for supporting actions, and `selected` for a filter or time range. Mark the active option with a blue outline and expose its selected state. Keep the label free of checkmarks. Use `danger` when confirming destruction. The quick-access × also uses the red color pair.
 - Keep Nutrition named on client Home. In a running workout, Log sets leads; Pause and exercise details remain available. In the food log, tap a named entry to edit it. Save stays in the dialog footer. Deletion needs a separate confirmation. Workout Library shows template details and one **Assign or manage** disclosure per template; the choice of clients and template tools sit inside that row.
 - Review the color pairs with `node --test tests/theme-contrast.test.mjs`. It checks declared colors, not native rendering, keyboard navigation, or spoken output.
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useReducedMotion } from './Motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from './ActionButton';
 import { colors, layout, spacing, textStyles } from '@/theme';
@@ -9,18 +10,12 @@ const DOOR_BLUE = '#438EF2';
 type Props = { onComplete: () => void };
 
 export function WelcomeAnimation() {
-  const [available, setAvailable] = useState(false);
+  return useReducedMotion() ? null : <WelcomeReplay />;
+}
+
+function WelcomeReplay() {
   const [playing, setPlaying] = useState(false);
   const insets = useSafeAreaInsets();
-  useEffect(() => {
-    let querying = true;
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (reduced) => {
-      querying = false; setAvailable(!reduced); if (reduced) setPlaying(false);
-    });
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => { if (querying) setAvailable(!reduced); }).catch(() => {});
-    return () => { querying = false; sub.remove(); };
-  }, []);
-  if (!available) return null;
   return <>
     <Pressable accessibilityRole="button" onPress={() => setPlaying(true)}
       style={({ pressed }) => [styles.replay, pressed && { backgroundColor: colors.surfaceMuted }]}>

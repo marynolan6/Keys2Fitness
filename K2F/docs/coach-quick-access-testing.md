@@ -1,8 +1,15 @@
 # Shared coach/client navigation verification
 
-The client-only components are now shared as `AppTabBar` and `AppQuickAccessMenu`. Both role layouts use the same styles and `navigation` tokens from `src/theme.ts`. See [theme standards](theme-standards.md) for the required appearance and behavior.
+## Floating menu
 
-The subsequent workout-builder update replaces Client List in the coach menu with Workout Library; Client List remains a main tab. See [workout-builder testing](workout-builder-testing.md) for that flow's verification.
+1. Choose **Coach login** and tap **+**. Compare the [open menus](images/quick-access-android.png). The coach gets **Workout Library** in the list and **Client List** on the bar. On a short screen, scroll to **Account settings**. The 8 dp gap, the × and all four tabs should stay in place.
+2. Close with **×**, the backdrop, Android Back or Escape on web. Reopen and choose **Check-ins**. Back should restore the bar. Repeat with **Video reviews**.
+3. With the menu open, tap the **Messages** tab. Type a client name, tap **+**, then **×**. The keyboard should hide, Messages should be selected and the search should keep its text.
+4. In **Workout Library**, start a new workout and enter a name. Choose **Check-ins** from the menu, then **Keep Editing**. Check the name. Reopen the menu, tap the **Messages** tab and choose **Discard Changes**. The inbox should open.
+
+The Android emulator checks covered scrolling, dismissal, Check-ins and search text. Mobile Chromium checks covered Video reviews, Escape, keyboard focus and both draft choices. See the [shared navigation standard and tested sizes](theme-standards.md#bottom-navigation) and the [client walkthrough](client-quick-access-testing.md#floating-menu). Physical devices, iOS and spoken screen-reader output remain untested.
+
+Keep menu-only routes registered. `AppTabBar` filters the visible tabs by icon. In this Expo Router version `href: null` redirects away from the destination.
 
 ## Coach dashboard and video reviews
 
@@ -19,7 +26,9 @@ To check it with fresh demo data:
 
 Review used the active Ponytail rules and the native Subtract Before You Add, Thermo-Nuclear Code Quality Review (two passes) and Unslop skills. The top card and the tile both read the existing review queue.
 
-## Verified on Android / Expo Go
+## Original shared navigation results
+
+The following Android results predate the floating menu and [Workout Library](workout-builder-testing.md).
 
 - Coach bar and menu render at ~390 dp, 320 dp, 320 dp with 1.5× font scale, and 800 dp tablet width.
 - The large-text menu scrolls through Account settings; X remains available. Icon-only tabs fit the narrow/large-text layout.
@@ -33,15 +42,13 @@ Review used the active Ponytail rules and the native Subtract Before You Add, Th
 - Client regression: all six client menu entries remain available without coach entries; Profile, Home, Workout, and workout Back navigation work.
 - Emulator dimensions, density, and font scale restored to the original values after verification.
 
-Menu-only coach routes are excluded by `AppTabBar`'s visible icon configuration rather than `href: null`: in the installed Expo Router SDK, `href: null` hides/redirects the destination itself. Keep those destinations registered and navigable.
-
-## Checks
+### Checks
 
 - Changed-file ESLint and `git diff --check` pass.
 - Full-project Expo lint reports 33 existing errors and 2 existing warnings, in auth/login, client/progress, coach-checkins, root index, and DoorOpeningIntro; none are in the changed navigation files.
 - Full-project TypeScript still reports the existing ScrollView ref errors at `src/app/client/messages.tsx:74` and `:78`.
 
-## Not verified
+### Not verified
 
 - iOS/web rendering, keyboard focus, and screen-reader interaction.
 - A populated Firebase coach display name (the missing-name/signed-out fallback was verified).

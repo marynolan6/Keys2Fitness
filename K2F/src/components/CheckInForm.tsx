@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { ActionButton } from "@/components/ActionButton";
+import { SymbolView } from "expo-symbols";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { Expandable } from "@/components/Expandable";
 
 import {
   CHECK_IN_MEASUREMENTS,
@@ -9,24 +11,27 @@ import {
   type CheckInField,
   type CheckInValues,
 } from "@/checkins/checkInForm";
-import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 type CheckInFormProps = {
   initialDraft: CheckInDraft;
   today: string;
   isEditing: boolean;
-  saving: boolean;
+  saving?: boolean;
+  saved: boolean;
   // Shown when saving fails; the draft stays filled in so nothing is lost.
-  saveError: string;
+  saveError?: string;
   onSave: (values: CheckInValues) => void;
   onCancel: () => void;
 };
 
-export function CheckInForm({ initialDraft, today, isEditing, saving, saveError, onSave, onCancel }: CheckInFormProps) {
+export function CheckInForm({ initialDraft, today, isEditing, saving, saved, saveError, onSave, onCancel }: CheckInFormProps) {
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const [draft, setDraft] = useState(initialDraft);
   const [errors, setErrors] = useState<Partial<Record<CheckInField, string>>>({});
+  const [showMeasurements, setShowMeasurements] = useState(() => CHECK_IN_MEASUREMENTS.some(({ key }) => !!initialDraft[key]));
+  const busy = saving || saved;
 
   const update = (field: CheckInField) => (text: string) => {
     setDraft((current) => ({ ...current, [field]: text }));
@@ -34,36 +39,50 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saveError,
   };
 
   const submit = () => {
+    if (busy) return;
     const result = validateCheckIn(draft, today);
-    if (result.ok) onSave(result.values);
-    else setErrors(result.errors);
+    if (!result.ok) {
+      setErrors(result.errors);
+      if (CHECK_IN_MEASUREMENTS.some(({ key }) => result.errors[key])) setShowMeasurements(true);
+      return;
+    }
+    Keyboard.dismiss();
+    onSave(result.values);
   };
 
   return (
     <View style={styles.form}>
+      <Text accessibilityRole="header" style={textStyles.section}>{isEditing ? "Edit check-in" : "New check-in"}</Text>
       <View style={[styles.row, compact && styles.stacked]}>
-        <Field compact={compact} disabled={saving} label="Date" hint="YYYY-MM-DD" value={draft.date} error={errors.date} onChangeText={update("date")}
+        <Field compact={compact} disabled={busy} label="Date" hint="YYYY-MM-DD" value={draft.date} error={errors.date} onChangeText={update("date")}
           keyboardType="numbers-and-punctuation" />
-        <Field compact={compact} disabled={saving} label="Weight (lb)" value={draft.weight} error={errors.weight} onChangeText={update("weight")}
-          placeholder="e.g. 165.5" keyboardType="decimal-pad" autoFocus={!isEditing} />
+        <Field compact={compact} disabled={busy} label="Weight (lb)" value={draft.weight} error={errors.weight} onChangeText={update("weight")}
+          placeholder="e.g. 165.5" keyboardType="decimal-pad" autoFocus={!isEditing && !compact} />
       </View>
 
-      <Text style={styles.sectionLabel}>Body measurements (optional, inches)</Text>
-      <View style={[styles.row, compact && styles.stacked]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={showMeasurements ? "Hide measurements" : "Body measurements (optional)"}
+        aria-expanded={showMeasurements} disabled={busy} onPress={() => setShowMeasurements(!showMeasurements)}
+        style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
+        <Text style={styles.measurements}>Body measurements (optional)</Text>
+        <SymbolView name={showMeasurements ? { ios: "minus", android: "remove", web: "remove" } : { ios: "plus", android: "add", web: "add" }}
+          size={spacing.lg} tintColor={colors.primaryDark} aria-hidden accessible={false} />
+      </Pressable>
+      <Expandable expanded={showMeasurements}><View style={[styles.row, compact && styles.stacked]}>
         {CHECK_IN_MEASUREMENTS.map(({ key, label }) => (
-          <Field key={key} compact={compact} disabled={saving} label={label} value={draft[key]} error={errors[key]} onChangeText={update(key)}
+          <Field key={key} compact={compact} disabled={busy} label={`${label} (in)`} value={draft[key]} error={errors[key]} onChangeText={update(key)}
             placeholder="—" keyboardType="decimal-pad" />
         ))}
-      </View>
+      </View></Expandable>
 
       {Object.keys(errors).length > 0 ? (
         <Text style={styles.summary} accessibilityRole="alert">Check the fields with an error before saving.</Text>
       ) : null}
       {saveError ? <Text style={styles.error} accessibilityLiveRegion="polite">{saveError}</Text> : null}
-      <View style={styles.actions}>
-        <ActionButton label="Cancel" secondary disabled={saving} style={styles.button} onPress={onCancel} />
-        <ActionButton label={saving ? "Saving…" : isEditing ? "Update check-in" : "Save check-in"} disabled={saving} style={styles.button} onPress={submit} />
-      </View>
+      <ActionRow>
+        <ActionButton label="Cancel" secondary disabled={busy} onPress={onCancel} />
+        <ActionButton label={saved ? "Saved" : saving ? "Saving…" : isEditing ? "Update check-in" : "Save check-in"}
+          success={saved} disabled={busy} onPress={submit} />
+      </ActionRow>
     </View>
   );
 }
@@ -104,8 +123,10 @@ function Field({ compact, disabled, label, hint, value, error, placeholder, keyb
 
 const styles = StyleSheet.create({
   form: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.button,
+    backgroundColor: colors.surface,
+    borderRadius: radii.card,
+    borderColor: colors.border,
+    borderWidth: 1,
     gap: spacing.md,
     marginTop: spacing.md,
     padding: spacing.md,
@@ -121,11 +142,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  sectionLabel: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    fontWeight: "700",
-  },
   label: {
     color: colors.text,
     fontSize: typography.label,
@@ -134,7 +150,7 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
     borderRadius: radii.control,
     borderWidth: 1,
     color: colors.text,
@@ -158,10 +174,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     padding: spacing.sm,
   },
-  actions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
-  button: { flexGrow: 1 },
+  toggle: { minHeight: layout.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm, borderRadius: radii.control },
+  measurements: { ...textStyles.label, color: colors.textMuted, flex: 1 },
+  pressed: { backgroundColor: colors.surfaceMuted },
 });

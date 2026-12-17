@@ -49,6 +49,7 @@ export const radii = {
   control: 10,
   button: 12,
   card: 18,
+  pill: 999,
 } as const;
 
 export const typography = {
@@ -74,6 +75,7 @@ export const actionColors = {
   primary: { fill: colors.primaryDark, ink: colors.surface, pressed: colors.primaryDeep },
   secondary: { fill: colors.surfaceMuted, ink: colors.primaryDeep, pressed: colors.border },
   danger: { fill: colors.danger, ink: colors.surface, pressed: "#963836" },
+  success: { fill: colors.achieved, ink: colors.surface, pressed: colors.achieved },
   disabled: { fill: colors.surfaceMuted, ink: colors.textMuted, pressed: colors.surfaceMuted },
 } as const;
 
@@ -105,8 +107,9 @@ export const branding = {
 export const navigation = {
   inactiveTint: "#6B7280",
   barMinHeight: layout.minTouchTarget + spacing.lg,
+  menuMaxWidth: 288,
   minLabeledWidth: 336, // Four one-line tab captions and the center button at normal text size.
-  pillRadius: 999,
+  pillRadius: radii.pill,
   bottomGap: spacing.lg,
   badgeSize: 18,
   badgeTextSize: 10,

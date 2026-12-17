@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActionButton } from "@/components/ActionButton";
 
 import { GoalProgressBar } from "@/components/GoalProgressBar";
 import { GoalAchievedBanner, GoalNoDataNotice } from "@/components/GoalStatusBanner";
@@ -35,7 +36,7 @@ export function CurrentGoalCard({
         <Text style={styles.emptyBody}>
           Add one from the Progress tab, or message your coach to plan it together.
         </Text>
-        <SecondaryButton label="Message your coach" onPress={onMessageCoach} />
+        <ActionButton secondary style={styles.emptyButton} label="Message your coach" onPress={onMessageCoach} />
       </View>
     );
   }
@@ -78,7 +79,7 @@ export function CurrentGoalCard({
             title={goal.type === "lift-pr" ? "No recorded PR yet" : "No measurements yet"}
             body={goal.type === "lift-pr" ? `Finish a workout with a confirmed ${goal.lift} set to track your PR.` : "Your progress will show here after your first check-in."}
           />
-          <SecondaryButton label={goal.type === "lift-pr" ? "View your goals" : "Ask your coach to log one"} onPress={goal.type === "lift-pr" ? onViewProgress : onMessageCoach} />
+          <ActionButton secondary style={styles.emptyButton} label={goal.type === "lift-pr" ? "View your goals" : "Ask your coach to log one"} onPress={goal.type === "lift-pr" ? onViewProgress : onMessageCoach} />
         </>
       ) : (
         <>
@@ -116,22 +117,10 @@ export function CurrentGoalCard({
           />
 
           <Text style={styles.summary}>{describeGoalProgress(goal, progress)}</Text>
-          {achieved && <SecondaryButton label="Plan your next goal" onPress={onMessageCoach} />}
+          {achieved && <ActionButton secondary style={styles.emptyButton} label="Plan your next goal" onPress={onMessageCoach} />}
         </>
       )}
     </View>
-  );
-}
-
-function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.emptyButton, pressed && styles.emptyButtonPressed]}
-    >
-      <Text style={styles.emptyButtonText}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -208,21 +197,8 @@ const styles = StyleSheet.create({
     fontSize: typography.label,
     marginTop: spacing.xs,
   },
-  emptyButton: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.button,
-    marginTop: spacing.md,
-    paddingVertical: spacing.sm + spacing.xs,
-    minHeight: layout.minTouchTarget,
-    justifyContent: "center",
-  },
+  emptyButton: { marginTop: spacing.md },
   emptyButtonPressed: {
     opacity: 0.8,
-  },
-  emptyButtonText: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
-    fontWeight: "700",
   },
 });

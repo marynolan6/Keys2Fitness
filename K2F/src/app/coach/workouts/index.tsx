@@ -1,11 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Modal, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCoachClientsState } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
+import { Expandable } from "@/components/Expandable";
+import { ActionRow } from "@/components/ActionButton";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutAssignmentConfirmation } from "@/components/WorkoutAssignmentConfirmation";
 import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
@@ -112,7 +115,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
         <BuilderButton label={selectedId === template.id ? "Hide actions" : "Assign or manage"}
           accessibilityLabel={selectedId === template.id ? `Hide actions for ${template.title}` : `Assign or manage ${template.title}`}
           expanded={selectedId === template.id} secondary disabled={busy} onPress={() => setSelectedId(selectedId === template.id ? null : template.id)} />
-        {selectedId === template.id && <>
+        <Expandable expanded={selectedId === template.id}><View style={styles.field}>
         <Text accessibilityRole="header" style={styles.heading}>Assign to clients</Text>
         <ClientAssignmentPicker clients={clients} loadStatus={loadStatus} selected={selectedClients} onChange={setSelectedClients} disabled={busy} />
         <BuilderButton label={`Assign workout · ${selectedClients.length} selected`} disabled={busy || !selectedClients.length || loadStatus !== "ready"}
@@ -124,15 +127,15 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
             {clientNames.has(id) && <BuilderButton label={`View assignments for ${clientNames.get(id)}`} secondary disabled={busy}
               onPress={() => router.push({ pathname: "/coach-client/[clientId]/workouts", params: { clientId: id } })} />}
           </View>)}
-        <View style={[styles.actions, compact && styles.stacked]}>
+        <ActionRow>
           <BuilderButton label="Duplicate" accessibilityLabel={`Duplicate ${template.title}`} secondary disabled={busy} onPress={() => {
             void act(async () => { setSelectedId(await workoutLibrary.duplicateTemplate(template.id)); setFeedback("Template duplicated."); });
           }} />
           <BuilderButton label="Edit" accessibilityLabel={`Edit ${template.title}`} secondary disabled={busy}
             onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { templateId: template.id, clientId: clientId ?? "" } })} />
           <BuilderButton label="Delete" accessibilityLabel={`Delete ${template.title}`} secondary disabled={busy} onPress={() => setDeleteTarget(template)} />
-        </View>
-        </>}
+        </ActionRow>
+        </View></Expandable>
       </View>)}
       {visibleWorkouts.map(({ assignment: item, workout }) => <View key={item.id} style={styles.card}><WorkoutLibraryItemLink
         kind="workout" title={workout.title} summary={countLabel(workout.exercises.length, "exercise")} disabled={busy}

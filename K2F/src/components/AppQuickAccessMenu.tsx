@@ -1,15 +1,19 @@
 import { router, usePathname } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Alert, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text,
+  useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActionButton } from "@/components/ActionButton";
 import { useGuardedNavigation } from "@/forms/UnsavedChanges";
-import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
+import { useDisclosureMotion } from "@/hooks/useDisclosureMotion";
+import { colors, isCompactLayout, layout, navigation, radii, spacing, typography } from "@/theme";
 import { canPreviewWorkout, resolveClientWorkout } from "@/workouts/workoutAssignmentLookup";
 import { workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { loadActiveWorkoutSession } from "@/workouts/workoutSession";
 
 export type NavigationRole = "client" | "coach";
+type DismissMenu = (next?: () => void) => void;
+export type OpenMenu = { dismiss: DismissMenu; progress: Animated.Value };
 
 const clientItems = [
   { label: "Home", path: "/client/home", icon: { ios: "house", android: "home", web: "home" } },
@@ -49,59 +53,79 @@ async function openWorkout() {
   } catch { Alert.alert("Workout unavailable", "Your saved workout could not be loaded. Please try again."); }
 }
 
-export function AppQuickAccessMenu({ role, visible, onClose }: {
+export function AppQuickAccessMenu({ role, dockInsets, renderBar, onClose }: {
   role: NavigationRole;
-  visible: boolean;
-  onClose: () => void;
+  dockInsets: StyleProp<ViewStyle>;
+  renderBar: (menu: OpenMenu) => ReactNode;
+  onClose: DismissMenu;
 }) {
   const leave = useGuardedNavigation();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
+  const [distance, setDistance] = useState(0);
+  const [exit, setExit] = useState<{ next?: () => void } | null>(null);
   const items = role === "client" ? clientItems : coachItems;
   const selectedPath = items.filter(({ label, path }) => pathname === path || (label !== "Home" && pathname.startsWith(`${path}/`)))
     .sort((a, b) => b.path.length - a.path.length)[0]?.path;
 
+  const measured = distance > 0;
+  const progress = useDisclosureMotion({ open: !exit, ready: measured || !!exit, onClosed: () => onClose(exit?.next) });
+
+  function dismiss(next?: () => void) {
+    setExit(current => current ?? { next });
+  }
+
+  const close = () => dismiss();
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] });
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.overlay, { paddingTop: insets.top + spacing.md,
-        paddingBottom: insets.bottom + spacing.md, paddingLeft: insets.left + spacing.md,
-        paddingRight: insets.right + spacing.md }]}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
-          accessibilityLabel="Dismiss quick access menu" onPress={onClose} />
-        <View accessibilityViewIsModal style={[styles.panel, compact && styles.compactPanel]}>
-          <ScrollView contentContainerStyle={styles.content}>
-            {items.map((item) => {
-              const selected = item.path === selectedPath;
-              return (
-                <Pressable key={item.label} accessibilityRole="button"
-                  accessibilityLabel={item.label}
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    onClose();
-                    if (item.path !== pathname) leave(item.label === "Workout" ? openWorkout : () => router.navigate(item.path));
-                  }}
-                  style={({ pressed }) => [styles.row, (selected || pressed) && styles.highlight]}>
-                  <SymbolView name={item.icon} size={spacing.lg} tintColor={colors.primaryDark} />
-                  <Text style={[styles.rowLabel, selected && styles.selectedLabel]}>{item.label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <ActionButton label="Close" accessibilityLabel="Close quick access menu" danger onPress={onClose} />
+    <Modal transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={close}>
+      <View style={[styles.overlay, dockInsets, Platform.OS === "web" ? styles.webTop : { paddingTop: insets.top + spacing.md }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.shade, { opacity: progress }]}>
+          <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
+            accessibilityLabel="Dismiss quick access menu" onPress={close} />
+        </Animated.View>
+        {/* Include the gap in the slide distance so the panel rises from the bar's edge. */}
+        <View pointerEvents="box-none" style={styles.clip} onLayout={e => setDistance(e.nativeEvent.layout.height)}>
+          <Animated.View testID="k2f-quick-menu" style={[styles.panel, compact && styles.compactPanel,
+            { opacity: measured ? 1 : 0, transform: [{ translateY }] }]}>
+            <ScrollView style={styles.list} contentContainerStyle={styles.content}>
+              {items.map((item) => {
+                const selected = item.path === selectedPath;
+                return (
+                  <Pressable key={item.label} accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ selected }} aria-current={selected ? "page" : undefined}
+                    onPress={() => dismiss(item.path === pathname ? undefined : () =>
+                      leave(item.label === "Workout" ? openWorkout : () => router.navigate(item.path)))}
+                    style={({ pressed }) => [styles.row, (selected || pressed) && styles.highlight]}>
+                    <SymbolView name={item.icon} size={spacing.lg} tintColor={colors.primaryDark} />
+                    <Text style={[styles.rowLabel, selected && styles.selectedLabel]}>{item.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </Animated.View>
         </View>
+        {renderBar({ dismiss, progress })}
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", alignItems: "center" },
-  panel: { width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%",
-    backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.sm },
-  compactPanel: { padding: spacing.md },
-  content: { gap: spacing.xs },
+  overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center" },
+  webTop: { paddingTop: `calc(${spacing.md}px + env(safe-area-inset-top, 0px))` },
+  shade: { backgroundColor: colors.overlay },
+  clip: { alignSelf: "stretch", marginHorizontal: navigation.barMinHeight / 2, paddingBottom: spacing.sm,
+    flexShrink: 1, minHeight: 0, overflow: "hidden" },
+  panel: { alignSelf: "center", width: "100%", maxWidth: navigation.menuMaxWidth, flexShrink: 1, minHeight: 0,
+    backgroundColor: colors.surface, padding: spacing.md, borderRadius: radii.card,
+    borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
+  compactPanel: { padding: spacing.sm },
+  list: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  content: { padding: spacing.xs, gap: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
     minHeight: layout.minTouchTarget, padding: spacing.sm, borderRadius: radii.button },
   rowLabel: { flexShrink: 1, textAlign: "center", fontSize: typography.body, fontWeight: "600", color: colors.text },

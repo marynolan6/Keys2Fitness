@@ -1,4 +1,5 @@
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BuilderButton, BuilderField, builderStyles as styles } from "@/components/WorkoutBuilderControls";

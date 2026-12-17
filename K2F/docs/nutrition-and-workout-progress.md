@@ -4,9 +4,9 @@ Branch: `spencer/sprint-4/K2F-125-K2F-47/nutrition-workout-progress`, based on `
 
 ## Saved foods and favorites
 
-On **Client → Home → Nutrition**, the white Daily Intake card shows calories, the remaining amount and the three macros. **View details** opens the full breakdown. A missing target has no progress bar; an explicit zero still shows any amount above target.
+On **Client → Home → Nutrition**, the white Daily Intake card shows calories, the remaining amount and the three macros. **View details** expands the breakdown in the same card. Tap **Hide details**, **Close nutrition details** or Android Back to collapse it. A missing target has no progress bar; an explicit zero still shows any amount above target.
 
-- Choose **Saved foods** or **Favorites** directly under the card, even when the count is zero. In **Add food**, the active [Recent or Catalog filter](images/nutrition-food-filters.png) has an outline without a checkmark. Switching collections clears the search, not the selected meal or date.
+- Choose **Saved foods** or **Favorites** directly under the card, even when the count is zero. In **Add food**, a blue outline identifies the active [food filter](images/nutrition-food-filters.png). Switching collections clears the search, not the selected meal or date.
 - **Save food** keeps a serving without logging it. **Favorite** saves and stars it. Unstarring keeps it in Saved foods; **Remove** in Saved foods takes it out of both lists without deleting any diary entries.
 - Select a food to review its serving and meal. To keep the portion you actually log, select **Also save to my foods** before confirming. Canceling a draft doesn't log it or save that new portion. The form scrolls independently of [Save and Cancel above the keyboard](images/food-editor-keyboard.png).
 
@@ -60,7 +60,7 @@ Recent foods come from the client's diary in logging order, including backdated 
 
 **Android verification:** At 390 dp, repeating yesterday's 12 tbsp of oats as 4 tbsp added 75 kcal to today's Lunch. Moving the copy to Snacks left today's intake at 375 kcal. Editing and deleting the copy left yesterday's 225 kcal entry and its saved favorite intact. Also checked same-name manual foods, Cancel, Back, empty lists for another client, and returning from Home. At 320 dp with 1.5× text and at 800 dp, repeated a manual favorite, added half a sample banana, and checked the meal subtotals. Run `npm run test:nutrition` for the model and repository checks.
 
-[Mobile web Lunch picker with two saved favorites](images/food-diary-recent-favorites.png)
+[Mobile web Lunch picker with a saved favorite](images/food-diary-recent-favorites.png)
 
 ### Sprint 5: coach diary review (K2F-311)
 

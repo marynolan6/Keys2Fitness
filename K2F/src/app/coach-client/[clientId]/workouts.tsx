@@ -10,6 +10,7 @@ import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuil
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { ExerciseRecommendationEditor } from "@/components/ExerciseRecommendationEditor";
 import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
+import { ActionRow } from "@/components/ActionButton";
 import { BackButton } from "@/components/BackButton";
 import { getCoachTip } from "@/workouts/coachTips";
 import { getWorkoutCoachNote } from "@/workouts/coachNote";
@@ -43,11 +44,11 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
     <PageTitle style={styles.title}>{client ? `Workouts for ${client.name}` : "Client unavailable"}</PageTitle>
     <Text style={styles.muted}>Local prototype · assigned workout copies and coach notes on this device.</Text>
     {client && <>
-      <View style={styles.actions}>
+      <ActionRow>
         <BuilderButton label="Build workout for client" onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { clientId } })} />
         <BuilderButton label="Choose from workout library" secondary onPress={() => router.push({ pathname: "/coach/workouts", params: { clientId } })} />
         <BuilderButton label="Workout calendar" secondary onPress={() => router.push({ pathname: "/coach/workouts/calendar", params: { clientId, from: "client-workouts" } })} />
-      </View>
+      </ActionRow>
       {state.status === "loading" ? <Text style={styles.muted}>Loading assigned workouts…</Text> : state.status === "error" ? <>
         <Text accessibilityRole="alert" style={styles.error}>{state.error}</Text>
         <BuilderButton label="Retry assigned workouts" onPress={() => { void workoutLibrary.load(); }} />

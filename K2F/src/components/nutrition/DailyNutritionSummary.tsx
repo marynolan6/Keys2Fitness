@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { useLocalDay } from "@/hooks/useLocalDay";
 import type { ClientNutrition } from "@/nutrition/nutritionRepository";
@@ -29,12 +29,12 @@ export default function DailyNutritionSummary({ diary, initialDate, saveEntry, d
     <View style={local.library}>
       <Text accessibilityRole="header" style={textStyles.label}>Your food library</Text>
       <Text style={textStyles.meta}>Saved servings stay here for this demo session.</Text>
-      <View style={local.actions}>
-        <ActionButton secondary label={`Saved foods (${diary.savedFoods.length})`} style={local.shortcut}
+      <ActionRow>
+        <ActionButton secondary label={`Saved foods (${diary.savedFoods.length})`}
           onPress={() => setEditor({ meal: "Breakfast", list: "Saved foods" })} />
-        <ActionButton secondary label={`Favorites (${diary.savedFoods.filter(item => item.favorite).length})`} style={local.shortcut}
+        <ActionButton secondary label={`Favorites (${diary.savedFoods.filter(item => item.favorite).length})`}
           onPress={() => setEditor({ meal: "Breakfast", list: "Favorites" })} />
-      </View>
+      </ActionRow>
     </View>
     {!editor && !!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
     <DailyMealLog day={day} actions={{ search: () => setEditor({ meal: "Breakfast", list: "Sample catalog" }),
@@ -52,7 +52,6 @@ export default function DailyNutritionSummary({ diary, initialDate, saveEntry, d
 }
 
 const local = StyleSheet.create({
-  library: { gap: spacing.sm }, actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  shortcut: { flexGrow: 1, maxWidth: "100%" },
+  library: { gap: spacing.sm },
   tip: { padding: spacing.md, gap: spacing.xs, borderRadius: radii.card, backgroundColor: colors.lake },
 });

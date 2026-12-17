@@ -1,5 +1,6 @@
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { ConfirmationPulse } from "@/components/ConfirmationPulse";
 import { BackButton } from "@/components/BackButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
@@ -14,7 +15,8 @@ import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { WorkoutProgressIndicator } from "@/components/WorkoutProgressIndicator";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getWorkoutCardLabels } from "@/workouts/workoutSessionModel";
 import { elapsedWorkoutTime, formatWorkoutTime } from "@/workouts/workoutTimer";
@@ -38,9 +40,7 @@ export default function WorkoutDetails() {
 
     if (library.status !== "ready") return <BrandedPage underNativeHeader title={library.status === "loading" ? "Loading workout…" : "Workout unavailable"}>
       {library.status === "error" && <><Text accessibilityRole="alert" style={styles.subtitle}>{library.error}</Text>
-        <Pressable accessibilityRole="button" onPress={() => { void workoutLibrary.load(); }} style={styles.sessionButton}>
-        <Text style={styles.sessionButtonText}>Retry workout library</Text>
-      </Pressable></>}
+        <ActionButton label="Retry workout library" onPress={() => { void workoutLibrary.load(); }} /></>}
     </BrandedPage>;
 
     if (!workout) {
@@ -76,6 +76,8 @@ function WorkoutContent({ workout, resumeRequest }: { workout: AssignedWorkout; 
     }
 
     const summary = getWorkoutProgress(exercises);
+    const showFinish = summary.isComplete && (isPaused || timer.status === "running");
+    const stackTimer = compact || ((showFinish || isPaused) && width < layout.maxContentWidth);
     const coachNote = getWorkoutCoachNote(workout);
     const sessionLabel = [workout.title, workout.scheduleLabel].filter(Boolean).join(" · ");
     const noteStatusText = [
@@ -97,10 +99,7 @@ if (sessionLoadFailed) {
   return (
     <BrandedPage underNativeHeader title="Workout unavailable">
         <Text accessibilityRole="alert" style={styles.subtitle}>{session.loadError}</Text>
-        <Pressable accessibilityRole="button" onPress={session.retryLoad}
-          style={({ pressed }) => [styles.sessionButton, pressed && styles.buttonPressed]}>
-          <Text style={styles.sessionButtonText}>Try again</Text>
-        </Pressable>
+        <ActionButton label="Try again" onPress={session.retryLoad} />
     </BrandedPage>
   );
 }
@@ -139,44 +138,30 @@ return (
         )}
 
         <View style={styles.sessionCard}>
-          <View style={[styles.timerRow, compact && styles.timerRowCompact]}>
-            <View style={[styles.timerSummary, compact && styles.timerSummaryCompact]}>
+          <View style={[styles.timerRow, stackTimer && styles.timerRowCompact]}>
+            <View style={[styles.timerSummary, stackTimer && styles.timerSummaryCompact]}>
               <Text style={styles.timerLabel}>{timer.status === "ended" ? "Workout duration" : "Active workout time"}</Text>
               <Text accessibilityLabel={`Workout time ${formatWorkoutTime(elapsedWorkoutTime(timer, now))}`} style={styles.timerValue}>
                 {formatWorkoutTime(elapsedWorkoutTime(timer, now))}
               </Text>
             </View>
-            <View style={[styles.sessionActions, compact && styles.sessionActionsCompact,
-              fontScale >= layout.largeFontScale && styles.sessionActionsLargeText]}>
+            <ActionRow style={!stackTimer && styles.sessionActions}>
               {timer.status === "ended" ? (
-                <Pressable accessibilityRole="button" disabled={isSavingSession} onPress={() => changeSession("start")}
-                  style={({ pressed }) => [styles.sessionButton, styles.sessionAction, pressed && styles.buttonPressed]}>
-                  <Text style={styles.sessionButtonText}>Start New Workout</Text>
-                </Pressable>
+                <ActionButton label="Start New Workout" disabled={isSavingSession} onPress={() => changeSession("start")} />
               ) : <>
                 <ActionButton disabled={isSavingSession} secondary={timer.status === "running" || summary.isComplete}
                   label={isSavingSession ? "Saving..." : timer.status === "ready" ? "Start Workout" : isPaused ? "Resume" : "Ⅱ Pause Workout"}
-                  onPress={() => changeSession(timer.status === "ready" ? "start" : isPaused ? "resume" : "pause")}
-                  style={styles.sessionAction} />
-                {summary.isComplete && timer.status !== "ready" ? <Pressable accessibilityRole="button" disabled={isSavingSession}
-                  onPress={() => setOverlay({ kind: "finish" })}
-                  style={({ pressed }) => [styles.sessionButton, styles.sessionAction, pressed && styles.buttonPressed]}>
-                  <Text style={styles.sessionButtonText}>Finish Workout</Text>
-                </Pressable> : isPaused && <Pressable accessibilityRole="button" disabled={isSavingSession}
-                  onPress={() => setOverlay({ kind: "end" })}
-                  style={({ pressed }) => [styles.sessionButton, styles.sessionAction, styles.endButton, pressed && styles.buttonPressed]}>
-                  <Text style={styles.sessionButtonText}>End Workout</Text>
-                </Pressable>}
+                  onPress={() => changeSession(timer.status === "ready" ? "start" : isPaused ? "resume" : "pause")} />
+                {showFinish ?
+                  <ActionButton label="Finish Workout" disabled={isSavingSession} onPress={() => setOverlay({ kind: "finish" })} /> :
+                  isPaused && <ActionButton label="End Workout" danger disabled={isSavingSession} onPress={() => setOverlay({ kind: "end" })} />}
               </>}
-            </View>
+            </ActionRow>
           </View>
           {sessionError ? <Text accessibilityRole="alert" style={styles.sessionMessage}>{sessionError}</Text> : null}
           {progressSaveError ? <View>
             <Text accessibilityRole="alert" style={styles.sessionMessage}>{progressSaveError}</Text>
-            <Pressable accessibilityRole="button" onPress={session.retrySave}
-              style={({ pressed }) => [styles.leaveButton, pressed && styles.buttonPressed]}>
-              <Text style={styles.leaveButtonText}>Retry saving progress</Text>
-            </Pressable>
+            <ActionButton label="Retry saving progress" secondary onPress={session.retrySave} />
           </View> : null}
           {isPaused && <Text style={styles.sessionMessage}>Workout paused. Your progress is saved.</Text>}
           {timer.status === "ended" && (
@@ -209,6 +194,7 @@ return (
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityLabel={`${name} completed`}
+                aria-checked={exercise.completed}
                 disabled={sessionDisabled || exercise.actualSets?.length === 0}
                 accessibilityState={{ checked: exercise.completed, disabled: sessionDisabled || exercise.actualSets?.length === 0 }}
                 onPress={() => toggleExercise(exercise.id)}
@@ -219,20 +205,20 @@ return (
                   pressed && styles.buttonPressed,
                 ]}
               >
-                {exercise.completed && <Text style={styles.checkmark}>✓</Text>}
+                {exercise.completed && <ConfirmationPulse><Text style={styles.checkmark}>✓</Text></ConfirmationPulse>}
               </Pressable>
             </View>
             {timer.status !== "ready" && <RecordedSets exercise={exercise} preview={timer.status !== "ended"} />}
 
-            <View style={[styles.buttonRow, compact && styles.buttonRowCompact]}>
+            <ActionRow style={styles.buttonRow}>
               <ActionButton label={timer.status === "running" ? "Log sets" : "View sets"} accessibilityLabel={`View ${name} sets`}
-                secondary={timer.status !== "running"} style={!compact && styles.sessionAction}
+                secondary={timer.status !== "running"}
                 onPress={() => setOverlay({ kind: "sets", exerciseId: exercise.id })} />
               <ActionButton label="Exercise details" accessibilityLabel={`View ${name} details`} secondary
-                style={!compact && styles.sessionAction} onPress={() => setOverlay({ kind: "details", exerciseId: exercise.id })} />
+                onPress={() => setOverlay({ kind: "details", exerciseId: exercise.id })} />
               {alternative && <ActionButton label="Alternatives" accessibilityLabel={`View alternative exercises for ${exercise.name}`} secondary
-                style={!compact && styles.sessionAction} onPress={() => setOverlay({ kind: "alternatives", exerciseId: exercise.id })} />}
-            </View>
+                onPress={() => setOverlay({ kind: "alternatives", exerciseId: exercise.id })} />}
+            </ActionRow>
           </View>
           );
         })}
@@ -293,16 +279,9 @@ return (
               </View>)}
             </ScrollView>
             <View style={styles.confirmActions}>
-              <Pressable accessibilityRole="button" disabled={isSavingSession}
-                onPress={() => { if (confirmation) void changeSession(confirmation); }}
-                style={({ pressed }) => [styles.sessionButton, confirmation === "end" && styles.endButton, pressed && styles.buttonPressed]}>
-                <Text style={styles.sessionButtonText}>{isSavingSession ? "Saving..." : confirmation === "finish" ? "Confirm completion" : "End Anyway"}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" disabled={isSavingSession}
-                onPress={() => setOverlay(null)}
-                style={({ pressed }) => [styles.leaveButton, pressed && styles.buttonPressed]}>
-                <Text style={styles.leaveButtonText}>Keep Workout</Text>
-              </Pressable>
+              <ActionButton label={isSavingSession ? "Saving..." : confirmation === "finish" ? "Confirm completion" : "End Anyway"}
+                disabled={isSavingSession} danger={confirmation === "end"} onPress={() => { if (confirmation) void changeSession(confirmation); }} />
+              <ActionButton label="Keep Workout" secondary disabled={isSavingSession} onPress={() => setOverlay(null)} />
               {sessionError ? <Text accessibilityRole="alert" style={styles.progressSummary}>{sessionError}</Text> : null}
             </View>
           </View>
@@ -321,11 +300,7 @@ const styles = StyleSheet.create({
   timerSummaryCompact: { flex: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   timerLabel: { color: colors.textMuted, fontSize: typography.caption, flexShrink: 1 },
   timerValue: { ...textStyles.metric, flexShrink: 1 },
-  sessionActions: { flexDirection: "row", flex: 2, gap: spacing.sm },
-  sessionActionsCompact: { flex: 0 },
-  sessionActionsLargeText: { flexDirection: "column", flex: 0 },
-  sessionAction: { flex: 1, minWidth: layout.minTouchTarget },
-  endButton: { backgroundColor: colors.danger },
+  sessionActions: { flex: 2 },
   confirmOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", alignItems: "center", padding: spacing.lg },
   confirmCard: { backgroundColor: colors.surface, borderRadius: radii.card, width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", overflow: "hidden" },
   confirmContent: { padding: spacing.md, gap: spacing.md },
@@ -337,14 +312,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.card, padding: spacing.md, gap: spacing.sm, marginBottom: spacing.md,
   },
   sessionMessage: { color: colors.textMuted, fontSize: typography.label },
-  sessionButton: {
-    backgroundColor: colors.primaryDark, borderRadius: radii.button,
-    alignItems: "center", justifyContent: "center", minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
-  },
-  sessionButtonText: { color: colors.surface, fontSize: typography.body, fontWeight: "700", textAlign: "center" },
-  leaveButton: { alignItems: "center", justifyContent: "center", minHeight: layout.minTouchTarget, marginTop: spacing.sm },
-  leaveButtonText: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "700" },
   completedCard: {
     backgroundColor: colors.achievedMuted,
     borderColor: colors.achieved,
@@ -432,11 +399,6 @@ const styles = StyleSheet.create({
     fontSize: typography.heading,
     fontWeight: "700",
   },
-  buttonRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  buttonRowCompact: { flexDirection: "column" },
+  buttonRow: { marginTop: spacing.md },
   buttonPressed: { opacity: 0.75 },
 });

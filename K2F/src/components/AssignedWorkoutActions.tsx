@@ -1,8 +1,10 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Modal, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ActionRow } from "@/components/ActionButton";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { spacing } from "@/theme";
 import { assignmentTarget, type AssignmentTarget, type ClientWorkoutAssignment } from "@/workouts/workoutLibraryModel";
@@ -35,13 +37,13 @@ export function AssignedWorkoutActions({ assignment, title, clientName, onRemove
 
   return <>
     {(assignment.revision ?? 0) > 0 && <Text accessibilityLiveRegion="polite" style={styles.muted}>Assignment changes saved on this device.</Text>}
-    <View style={styles.actions}>
+    <ActionRow>
       <BuilderButton label="Edit assignment" secondary disabled={disabled} accessibilityLabel={`Edit ${title} for ${clientName}, assigned ${date}`}
         onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { assignmentId: assignment.id, clientId: assignment.clientId,
           ...(fromClientList && { returnTo: "client-workouts" }) } })} />
       <BuilderButton label="Remove assignment" danger disabled={disabled} accessibilityLabel={`Remove ${title} from ${clientName}, assigned ${date}`}
         onPress={() => { setError(""); setReview({ target: assignmentTarget(assignment), title, clientName, date }); }} />
-    </View>
+    </ActionRow>
     {review && <Modal visible transparent animationType="fade" onRequestClose={cancel}>
       <View style={[styles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
         <View accessibilityViewIsModal style={styles.modal}>

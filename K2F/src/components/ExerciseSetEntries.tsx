@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { ConfirmationPulse } from "@/components/ConfirmationPulse";
 import type { WorkoutExercise } from "@/workouts/workout";
 import { isValidPerformanceValue, prescribedSetDefaults, type PerformanceField } from "@/workouts/setPerformance";
 import { performedExerciseName } from "@/workouts/exerciseAlternative";
@@ -49,13 +51,13 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
             <Pressable accessibilityRole="checkbox"
               accessibilityLabel={`${name}, set ${index + 1} completed`}
               accessibilityHint={set.completed ? "Uncheck to reopen this set. Your values stay in the log." : "Confirms this set using your entries or the suggested values."}
-              accessibilityState={{ checked: !!set.completed, disabled }} disabled={disabled}
+              aria-checked={!!set.completed} accessibilityState={{ checked: !!set.completed, disabled }} disabled={disabled}
               onPress={() => {
                 setErrors((current) => ({ ...current, [`${set.id}:actualReps`]: "", [`${set.id}:actualWeightLb`]: "" }));
                 onToggle(set.id);
               }}
               style={({ pressed }) => [styles.checkbox, set.completed && styles.checkboxCompleted, pressed && styles.pressed]}>
-              {set.completed && <Text style={styles.checkmark}>✓</Text>}
+              {set.completed && <ConfirmationPulse><Text style={styles.checkmark}>✓</Text></ConfirmationPulse>}
             </Pressable>
           </View>
           <View style={[styles.fields, compact && styles.fieldsCompact]}>
@@ -81,26 +83,14 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
           </View>
         </View>
       ))}
-      <View style={[styles.fields, compact && styles.fieldsCompact]}>
-        <SetButton label="+ Add Set" accessibilityLabel={`Add performed set to ${name}`}
+      <ActionRow>
+        <ActionButton secondary label="+ Add Set" accessibilityLabel={`Add performed set to ${name}`}
           disabled={disabled} onPress={onAdd} />
-        <SetButton label="− Remove Set" accessibilityLabel={`Remove last performed set from ${name}`}
+        <ActionButton secondary label="− Remove Set" accessibilityLabel={`Remove last performed set from ${name}`}
           disabled={disabled || rows.length === 0} onPress={onRemove} />
-      </View>
+      </ActionRow>
       <Text style={styles.hint}>Remove Set removes the last row.</Text>
     </View>
-  );
-}
-
-function SetButton({ label, accessibilityLabel, disabled, onPress }: {
-  label: string; accessibilityLabel: string; disabled: boolean; onPress: () => void;
-}) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.button, disabled && styles.inputDisabled, pressed && styles.pressed]}>
-      <Text style={styles.buttonText}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -128,11 +118,5 @@ const styles = StyleSheet.create({
   inputDisabled: { backgroundColor: colors.surfaceMuted },
   inputError: { borderColor: colors.danger },
   error: { color: colors.danger, fontSize: typography.label },
-  button: {
-    flexGrow: 1, flexBasis: 0, backgroundColor: colors.surfaceMuted, borderRadius: radii.button,
-    justifyContent: "center", alignItems: "center", minHeight: layout.minTouchTarget,
-    padding: spacing.sm,
-  },
-  buttonText: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "700", textAlign: "center" },
   pressed: { opacity: 0.75 },
 });

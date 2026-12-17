@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Modal, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { spacing } from "@/theme";

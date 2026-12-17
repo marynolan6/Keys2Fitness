@@ -1,5 +1,7 @@
 import type { PropsWithChildren } from "react";
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
+import { ActionRow } from "@/components/ActionButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { colors, layout, radii, spacing, textStyles } from "@/theme";
@@ -21,8 +23,10 @@ export function NutritionDialog({ title, children, onClose, onBack = onClose, cl
             {!!message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
           </ScrollView>
           <View style={sheet.footer}>
-            {primary && <BuilderButton {...primary} style={sheet.action} />}
-            <BuilderButton label={closeLabel} secondary onPress={onClose} style={sheet.action} />
+            <ActionRow>
+              {primary && <BuilderButton {...primary} />}
+              <BuilderButton label={closeLabel} secondary onPress={onClose} />
+            </ActionRow>
           </View>
         </View>
       </View>
@@ -38,7 +42,6 @@ const sheet = StyleSheet.create({
   scroll: { minHeight: 0, flexGrow: 0, flexShrink: 1 },
   // Leave room inside the scrolling edges for the keyboard focus outline.
   body: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
-  footer: { flexShrink: 0, flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
+  footer: { flexShrink: 0, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  action: { flexGrow: 1, maxWidth: "100%" },
 });
