@@ -1,5 +1,7 @@
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
+import { ActionButton } from "@/components/ActionButton";
 
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { BackButton } from "@/components/BackButton";
@@ -48,15 +50,8 @@ type ButtonProps = {
 export function CoachNoteButton({ onPress }: ButtonProps) {
   const barHeight = useBottomTabBarHeight();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Open coach's note"
-      accessibilityHint="Shows the note without leaving or pausing your workout"
-      onPress={onPress}
-      style={({ pressed }) => [styles.fab, { bottom: barHeight + spacing.lg }, pressed && styles.pressed]}
-    >
-      <Text style={styles.fabText}>Coach&apos;s note</Text>
-    </Pressable>
+    <ActionButton label="Coach's note" accessibilityLabel="Open coach's note" onPress={onPress}
+      accessibilityHint="Shows the note without leaving or pausing your workout" style={[styles.fab, { bottom: barHeight + spacing.lg }]} />
   );
 }
 
@@ -91,25 +86,11 @@ const styles = StyleSheet.create({
   },
   footer: { paddingHorizontal: spacing.lg },
   fab: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    elevation: 4,
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
     position: "absolute",
-    right: spacing.lg,
+    right: spacing.md,
     shadowColor: colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 6,
-  },
-  fabText: {
-    color: colors.surface,
-    fontSize: typography.label,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.8,
   },
 });

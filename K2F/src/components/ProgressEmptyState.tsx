@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { ActionButton } from "@/components/ActionButton";
 
 import { colors, radii, spacing, typography } from "@/theme";
 
@@ -42,13 +43,7 @@ export function ProgressEmptyState({ profileDetails, onMessageCoach }: ProgressE
         </Text>
       )}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={onMessageCoach}
-        style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
-      >
-        <Text style={styles.primaryButtonText}>Book your first check-in</Text>
-      </Pressable>
+      <ActionButton label="Book your first check-in" onPress={onMessageCoach} style={styles.primaryButton} />
       <Text style={styles.hint}>Opens Messages so you can arrange it with your coach.</Text>
     </View>
   );
@@ -114,21 +109,7 @@ const styles = StyleSheet.create({
   detailsLabel: {
     color: colors.textMuted,
   },
-  primaryButton: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: radii.button,
-    marginTop: spacing.md,
-    paddingVertical: spacing.sm + spacing.xs,
-  },
-  buttonPressed: {
-    opacity: 0.8,
-  },
-  primaryButtonText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
+  primaryButton: { marginTop: spacing.md },
   hint: {
     color: colors.textMuted,
     fontSize: 12,

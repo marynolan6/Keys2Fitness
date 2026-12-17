@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { signOut } from "firebase/auth";
 import { accounts } from "@/lib/firebase";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
@@ -92,7 +93,7 @@ export default function CoachProfile() {
                 <Text style={styles.cardSummary}>Keep your coaching details current and personal.</Text>
               </View>
               {!editing && (
-                <ActionButton label="Edit" onPress={() => setEditing(true)} />
+                <ActionButton inline={!compact} label="Edit" onPress={() => setEditing(true)} />
               )}
             </View>
 
@@ -117,10 +118,10 @@ export default function CoachProfile() {
                   onValueChange={setClientNotifications}
                 />
 
-                <View style={[styles.actionRow, compact && styles.compactColumn]}>
+                <ActionRow style={styles.actionRow}>
                   <ActionButton label="Cancel" secondary onPress={cancelEditing} />
                   <ActionButton label="Save changes" onPress={() => setEditing(false)} />
-                </View>
+                </ActionRow>
               </>
             ) : (
               <>
@@ -143,21 +144,8 @@ export default function CoachProfile() {
             <ProfileLink label="Account settings" description="Password, email, and account security" onPress={() => router.push("/coach/subscreens/settings")} />
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={accounts ? "Log out" : "Switch demo role"}
-            disabled={loggingOut}
-            onPress={handleLogout}
-            style={({ pressed }) => [
-              styles.logoutButton,
-              pressed && styles.pressed,
-              loggingOut && styles.disabledButton,
-            ]}
-          >
-            <Text style={styles.logoutButtonText}>
-              {!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"}
-            </Text>
-          </Pressable>
+          <ActionButton label={!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"} style={styles.logoutButton}
+            accessibilityLabel={accounts ? "Log out" : "Switch demo role"} secondary disabled={loggingOut} onPress={handleLogout} />
         </View>
       </TabScrollView>
     </ThemedBackground>
@@ -206,10 +194,6 @@ function ProfileLink({ label, description, onPress }: { label: string; descripti
   );
 }
 
-function ActionButton({ label, secondary = false, onPress }: { label: string; secondary?: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionButton, secondary && styles.actionButtonSecondary, pressed && styles.pressed]}><Text style={[styles.actionButtonText, secondary && styles.actionButtonTextSecondary]}>{label}</Text></Pressable>;
-}
-
 const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
@@ -237,36 +221,12 @@ const styles = StyleSheet.create({
   preferenceCopy: { flex: 1 },
   preferenceLabel: { color: colors.text, fontSize: typography.body, fontWeight: "700" },
   preferenceDescription: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
-  actionRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
-  actionButton: { alignItems: "center", backgroundColor: colors.primaryDark, borderRadius: radii.button, justifyContent: "center", minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
-  actionButtonSecondary: { backgroundColor: colors.surfaceMuted },
-  actionButtonText: { color: colors.surface, fontSize: typography.body, fontWeight: "700" },
-  actionButtonTextSecondary: { color: colors.primaryDark },
+  actionRow: { marginTop: spacing.lg },
   value: { marginTop: spacing.md },
   valueLabel: { color: colors.textMuted, fontSize: typography.label },
   valueText: { color: colors.text, fontSize: typography.body, fontWeight: "700", marginTop: spacing.xs },
   profileLink: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: spacing.md, marginTop: spacing.md, paddingTop: spacing.md },
   chevron: { color: colors.primaryDark, fontSize: 30, lineHeight: 30 },
   pressed: { opacity: 0.75 },
-  logoutButton: {
-    alignItems: "center",
-    borderColor: colors.danger,
-    borderRadius: radii.button,
-    borderWidth: 1,
-    justifyContent: "center",
-    marginTop: spacing.md,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-    backgroundColor: "#ffff"
-  },
-
-  logoutButtonText: {
-    color: colors.danger,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-
-  disabledButton: {
-    opacity: 0.6,
-  },
+  logoutButton: { marginTop: spacing.md },
 });

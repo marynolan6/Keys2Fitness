@@ -1,14 +1,14 @@
 import { Tabs } from "expo-router";
 import { BottomTabBarHeightCallbackContext } from "expo-router/js-tabs";
 import { SymbolView } from "expo-symbols";
-import { ComponentProps, Fragment, useContext, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type ComponentProps, type ComponentRef, Fragment, useContext, useEffect, useRef, useState } from "react";
+import { Animated, Keyboard, PixelRatio, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Rect } from "react-native-svg";
 import { MessageCount } from "@/components/MessageCount";
-import { AppQuickAccessMenu, type NavigationRole } from "@/components/AppQuickAccessMenu";
+import { AppQuickAccessMenu, type OpenMenu, type NavigationRole } from "@/components/AppQuickAccessMenu";
 import { useGuardedNavigation } from "@/forms/UnsavedChanges";
-import { colors, layout, navigation, radii, spacing, typography } from "@/theme";
+import { actionColors, colors, layout, navigation, radii, spacing, typography } from "@/theme";
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
@@ -28,6 +28,8 @@ const coachTabIcons = {
 
 export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: TabBarProps & { role: NavigationRole }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const plus = useRef<ComponentRef<typeof Pressable>>(null);
+  const restoreFocus = useRef(false);
   const leave = useGuardedNavigation();
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const insets = useSafeAreaInsets();
@@ -40,34 +42,63 @@ export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: 
   const currentRoute = state.routes[state.index].name;
   const activeTab = role === "coach" && currentRoute.startsWith("subscreens/") ? "profile" : currentRoute;
 
-  return (
-    <View pointerEvents="box-none" onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}
-      style={[styles.base, Platform.OS === "web" ? styles.webInsets : {
-        paddingBottom: Math.max(navigation.bottomGap, insets.bottom + spacing.xs),
-        paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md,
-      }]}>
-      <View pointerEvents={Platform.OS === "web" ? "auto" : "box-none"} testID="k2f-tab-bar" style={styles.bar}
-        onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}>
+  const dockInsets = Platform.OS === "web" ? styles.webInsets : {
+    // The screen and the modal can round a half-pixel bottom inset in opposite directions.
+    paddingBottom: PixelRatio.roundToNearestPixel(Math.max(navigation.bottomGap, insets.bottom + spacing.xs)),
+    paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md,
+  };
+
+  // Wait until the modal's focus trap has unmounted and the resting toggle exists again.
+  useEffect(() => {
+    if (!menuOpen && restoreFocus.current) {
+      restoreFocus.current = false;
+      plus.current?.focus();
+    }
+  }, [menuOpen]);
+
+  function closeMenu(next?: () => void) {
+    restoreFocus.current = Platform.OS === "web" && !next;
+    setMenuOpen(false);
+    next?.();
+  }
+
+  function renderBar(menu?: OpenMenu) {
+    const rotate = menu?.progress.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "45deg"] });
+    return (
+      <View pointerEvents={Platform.OS === "web" ? "auto" : "box-none"} testID="k2f-tab-bar"
+        style={styles.bar} onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)}>
         {/* Native View hit boxes are rectangular. Only the painted oval should intercept touches between tabs. */}
         {Platform.OS !== "web" && <Svg style={StyleSheet.absoluteFill} pointerEvents="box-none" accessible={false} aria-hidden>
           <Rect width="100%" height="100%" ry="50%" fill={colors.surface} onStartShouldSetResponder={() => true} />
         </Svg>}
         {routes.map((route, index) => {
-            const selected = route.name === activeTab;
-            const label = descriptors[route.key].options.title ?? route.name;
-            const open = () => {
-              const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-              if (!event.defaultPrevented) navigateToTab(route.key);
-            };
+          const selected = route.name === activeTab;
+          const label = descriptors[route.key].options.title ?? route.name;
+          const open = () => {
+            const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+            if (!event.defaultPrevented) navigateToTab(route.key);
+          };
+          const press = () => selected ? open() : leave(open);
           return (
             <Fragment key={route.key}>
-              {index === 2 && <Pressable accessibilityRole="button" accessibilityLabel="Open quick access menu"
-                aria-expanded={menuOpen} onPress={() => setMenuOpen(true)}
+              {index === 2 && <Pressable ref={plus} accessibilityRole="button"
+                accessibilityLabel={menuOpen ? "Close quick access menu" : "Open quick access menu"}
+                aria-expanded={menuOpen} onPress={() => {
+                  if (menu) menu.dismiss();
+                  else { Keyboard.dismiss(); setMenuOpen(true); }
+                }}
                 style={({ pressed }) => [styles.add, pressed && styles.addPressed]}>
-                <SymbolView name={{ ios: "plus", android: "add", web: "add" }} size={typography.title} tintColor={colors.surface} accessible={false} aria-hidden />
+                {({ pressed }) => <>
+                  {menu && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: navigation.actionRadius,
+                    opacity: menu.progress, backgroundColor: pressed ? actionColors.danger.pressed : actionColors.danger.fill }]} />}
+                  <Animated.View pointerEvents="none" style={rotate && { transform: [{ rotate }] }}>
+                    <SymbolView name={{ ios: "plus", android: "add", web: "add" }} size={typography.title}
+                      tintColor={colors.surface} accessible={false} aria-hidden />
+                  </Animated.View>
+                </>}
               </Pressable>}
               <Pressable accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected}
-                onPress={() => selected ? open() : leave(open)}
+                onPress={() => menu ? menu.dismiss(press) : press()}
                 onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
                 style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
                 {({ pressed }) => {
@@ -85,7 +116,14 @@ export function AppTabBar({ role, state, descriptors, emitter, navigateToTab }: 
           );
         })}
       </View>
-      <AppQuickAccessMenu role={role} visible={menuOpen} onClose={() => setMenuOpen(false)} />
+    );
+  }
+
+  // Report only the resting bar height. Opening the menu must not reflow the screen behind it.
+  if (menuOpen) return <AppQuickAccessMenu role={role} dockInsets={dockInsets} renderBar={renderBar} onClose={closeMenu} />;
+  return (
+    <View pointerEvents="box-none" style={[styles.base, dockInsets]} onLayout={e => reportHeight?.(e.nativeEvent.layout.height)}>
+      {renderBar()}
     </View>
   );
 }

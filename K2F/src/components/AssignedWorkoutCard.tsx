@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { actionColors, colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { ActionFace } from "@/components/ActionButton";
+import { colors, radii, spacing, textStyles, typography } from "@/theme";
 import type { AssignedWorkout } from "@/workouts/workout";
 import { countLabel } from "@/workouts/workoutLabels";
 import { getWorkoutCardLabels, type WorkoutSession } from "@/workouts/workoutSessionModel";
@@ -41,9 +42,7 @@ export function AssignedWorkoutCard({ workout, onOpen, session = null }: Props) 
       <Text style={styles.status}>{labels.status}</Text>
       <Text style={textStyles.page}>{workout.title}</Text>
       <Text style={styles.summary}>{summary}</Text>
-      <View style={styles.action}>
-        <Text style={styles.actionText}>{labels.action} →</Text>
-      </View>
+      <View style={styles.action}><ActionFace label={`${labels.action} →`} /></View>
     </Pressable>
   );
 }
@@ -62,14 +61,5 @@ const styles = StyleSheet.create({
   featured: { borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark },
   title: textStyles.section,
   summary: { color: colors.textMuted, fontSize: typography.body },
-  action: {
-    backgroundColor: actionColors.primary.fill,
-    borderRadius: radii.button,
-    padding: spacing.sm,
-    minHeight: layout.minTouchTarget,
-    justifyContent: "center",
-    marginTop: spacing.sm,
-    alignItems: "center",
-  },
-  actionText: { color: colors.surface, fontSize: typography.body, fontWeight: "700" },
+  action: { marginTop: spacing.sm },
 });

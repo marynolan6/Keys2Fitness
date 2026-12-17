@@ -1,10 +1,19 @@
 # Client quick-access navigation
 
-Branch: `spencer/sprint-3/client-quick-access-menu`
+## Floating menu
 
-These are the original Sprint 3 results. The current plus menu has only a close button and destinations, including Workout history and the daily Nutrition screen. See the [navigation standard](theme-standards.md).
+1. Choose **Client login** and tap **+**. Compare the [resting bar](images/floating-nav-android.png) with the [open menu](images/quick-access-android.png). The menu should settle 8 dp above the oval with Home selected. On a short screen, scroll to **Profile** and back. The gap and the red circle with the white × should stay in place.
+2. Choose **Workout**. In the demo, check that the active or assigned workout opens. Reopen the menu and tap the **Home** row above the tabs to return to the dashboard.
+3. Open **Nutrition**. Reopen the menu and check its selected row. Dismiss it and swipe up from the transparent corner of the oval. The final action should scroll above the bar.
+4. With the menu open, tap the **Messages** tab. Type a draft, tap **+**, then **×**. The keyboard should hide, Messages should be selected and the draft should remain.
 
-## Sprint 3 behavior
+On the Android emulator, **Workout** opened Upper Body Strength and the Home row returned to the dashboard. The keyboard check preserved the draft. The [Android smoke test](../tests/tab-overlay-smoke.py) checked the bar position, the panel edges and the final Nutrition action. Mobile Chromium marked Workout and Nutrition as selected on their screens. Two rapid selections opened only the first destination, an empty Workout history. Back returned to Home. See the [shared size and dismissal checks](theme-standards.md#bottom-navigation).
+
+## Original Sprint 3 results
+
+Branch: `spencer/sprint-3/client-quick-access-menu`. The results below describe the earlier menu.
+
+### Sprint 3 behavior
 
 - Rounded, white client tab bar; existing Home, Progress, Messages, and Profile symbol names and order are retained.
 - Raised center plus button opens a modal menu with Home, Workout, Nutrition, Messages, Progress, and Profile. No logout action.
@@ -14,7 +23,7 @@ These are the original Sprint 3 results. The current plus menu has only a close 
 - Close button, backdrop, and Android Back dismiss the menu without navigating.
 - At narrow widths with large system text, tab labels are visually hidden to prevent mid-word wrapping. Icons keep full accessibility labels; the scrollable menu retains full-size text labels.
 
-## Verified on Android
+### Verified on Android
 
 Used Expo Go on the connected Android emulator with the running Metro server.
 
@@ -31,14 +40,14 @@ Used Expo Go on the connected Android emulator with the running Metro server.
 
 Progress shows its existing signed-out state when opened without an authenticated session.
 
-## Checks
+### Checks
 
 - Changed-file ESLint passes.
 - `git diff --check` passes.
 - Full-project TypeScript reports existing ScrollView ref errors in `src/app/client/messages.tsx`; no errors in the changed files.
 - Full-project Expo lint reports existing errors in login, progress, coach check-ins, and DoorOpeningIntro, plus unused-import warnings.
 
-## Follow-up manual checks
+### Follow-up manual checks
 
 - iOS and web rendering and keyboard/screen-reader focus behavior were not tested.
 - Empty stored profile names and profile-storage failures are handled with fallback names but were not injected into the emulator's saved data.

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useAnimatedPercent } from "@/components/Motion";
 
 import { formatMeasurement } from "@/goals/goal";
 import { colors, isCompactLayout, spacing, typography } from "@/theme";
@@ -28,6 +29,7 @@ export function GoalProgressBar({
 }: GoalProgressBarProps) {
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
+  const position = useAnimatedPercent(fraction * 100);
   const current = formatMeasurement(currentValue, unit);
   const target = formatMeasurement(targetValue, unit);
 
@@ -40,9 +42,7 @@ export function GoalProgressBar({
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}% of goal reached`}
       >
         <View style={styles.track}>
-          <View
-            style={[styles.fill, achieved && styles.achievedFill, { width: `${fraction * 100}%` }]}
-          />
+          <Animated.View style={[styles.fill, achieved && styles.achievedFill, { width: position }]} />
         </View>
         <View
           style={[
@@ -52,12 +52,12 @@ export function GoalProgressBar({
             { left: "100%" },
           ]}
         />
-        <View
+        <Animated.View
           style={[
             styles.marker,
             styles.currentMarker,
             achieved && styles.achievedFill,
-            { left: `${fraction * 100}%` },
+            { left: position },
           ]}
         />
       </View>

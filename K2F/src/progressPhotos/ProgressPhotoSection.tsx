@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import type { CoachClient } from "@/clients/mockClients";
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { BackButton } from "@/components/BackButton";
 import { MediaSheet } from "@/components/MediaSheet";
 import { CalendarDayPicker } from "@/components/WorkoutDateField";
@@ -52,7 +52,7 @@ function ClientGallery({ client }: { client: CoachClient }) {
           <PhotoImage photo={photo} style={compact ? styles.thumb : styles.gridImage} />
           <View style={styles.tileText}>
             <Text style={textStyles.label}>{day}</Text><Text numberOfLines={2} style={textStyles.meta}>{photo.name}</Text>
-            <Text style={disabled ? textStyles.meta : styles.select}>{checked ? "✓ Selected" : disabled ? "Not selected" : "Select"}</Text>
+            <Text style={disabled ? textStyles.meta : styles.select}>{checked ? "Selected" : disabled ? "Not selected" : "Select"}</Text>
           </View>
         </Pressable>;
       })}</View>
@@ -78,10 +78,10 @@ function PhotoPreview({ file, clientName, error, onSave, onCancel, onReplace }: 
   const [date, setDate] = useState(localDateString);
   const [ready, setReady] = useState(false);
   const future = date > localDateString();
-  return <MediaSheet title="Photo preview" onClose={onCancel} footer={<View style={styles.actions}>
+  return <MediaSheet title="Photo preview" onClose={onCancel} footer={<ActionRow>
     <ActionButton label="Save photo" disabled={!ready || future} onPress={() => { if (ready && !future) onSave({ ...file, date }); }} />
     <ActionButton label="Cancel" secondary onPress={onCancel} />
-  </View>}>
+  </ActionRow>}>
     <Text style={textStyles.meta}>Not saved · {clientName}</Text>
     <PhotoImage photo={file} style={styles.previewImage} onReady={setReady} />
     <Text style={textStyles.label}>{file.name}</Text>
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   compactTile: { width: "100%", flexDirection: "row", alignItems: "center" }, gridTile: { width: "48%" },
   tileText: { flex: 1, minWidth: 0, gap: spacing.xs }, checked: { backgroundColor: colors.surfaceMuted, borderColor: colors.primaryDeep },
   pressed: { backgroundColor: colors.border }, select: { ...textStyles.label, color: colors.primaryDeep },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, pair: { flexDirection: "row", gap: spacing.sm },
+  pair: { flexDirection: "row", gap: spacing.sm },
   column: { flex: 1, minWidth: 0, gap: spacing.sm }, frame: { overflow: "hidden", justifyContent: "center", backgroundColor: colors.backgroundMiddle, borderRadius: radii.control },
   thumb: { width: layout.minTouchTarget + spacing.lg, aspectRatio: 1 }, gridImage: { width: "100%", aspectRatio: 1.5 },
   comparisonImage: { width: "100%", aspectRatio: 3 / 4 }, previewImage: { width: "100%", aspectRatio: 4 / 3 },

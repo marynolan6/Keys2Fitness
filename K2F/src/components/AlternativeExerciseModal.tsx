@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
 
 import { ExerciseVideoSection } from "@/components/ExerciseVideo";
 import { BuilderButton } from "@/components/WorkoutBuilderControls";

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { ConfirmationPulse } from "@/components/ConfirmationPulse";
 import { BuilderField } from "@/components/WorkoutBuilderControls";
 import { sampleServings, searchFoods } from "@/nutrition/foodCatalog";
 import type { ClientNutrition, LibraryAction } from "@/nutrition/nutritionRepository";
@@ -42,7 +43,6 @@ export function FoodPicker({ diary, onLibraryChange, filter, onFilter, context, 
     <Text style={textStyles.meta}>{context}</Text>
     <View style={styles.filters}>{(Object.keys(collections) as FoodFilter["list"][]).map(name =>
       <ActionButton key={name} label={name === "Sample catalog" ? "Catalog" : name} selected={name === list}
-        showCheckmark={name !== "Recent" && name !== "Sample catalog"}
         accessibilityLabel={name} style={[styles.filter, (width < layout.maxContentWidth || fontScale >= layout.largeFontScale) && styles.twoAcross]}
         onPress={() => { if (name !== list) browse(name); }} />)}</View>
     <Text accessibilityRole="header" style={textStyles.section}>{collections[list]}</Text>
@@ -61,13 +61,15 @@ export function FoodPicker({ diary, onLibraryChange, filter, onFilter, context, 
           <Text style={textStyles.meta}>{food.serving || "Serving not specified"} · {nutritionAmount(food.calories)} cal</Text>
           <Text style={textStyles.meta}>Protein {nutritionAmount(food.protein)} g · Carbs {nutritionAmount(food.carbs)} g · Fat {nutritionAmount(food.fats)} g</Text>
         </Pressable>
-        <View style={styles.controls}>
+        <ActionRow>
           {saved && list !== "Saved foods" ? <Text style={styles.saved}>Saved</Text> :
-            <ActionButton label={saved ? "Remove" : "Save food"} secondary style={styles.control}
+            <ActionButton label={saved ? "Remove" : "Save food"} secondary
               accessibilityLabel={`${saved ? "Remove saved" : "Save"} ${food.name}`} onPress={() => change(food, saved ? "remove" : "save")} />}
-          <ActionButton label="Favorite" selected={favorite} style={styles.control} accessibilityLabel={`${favorite ? "Unfavorite" : "Favorite"} ${food.name}`}
+          <ActionButton label="Favorite" selected={favorite} style={styles.favorite}
+            leadingIcon={favorite && <ConfirmationPulse><Text aria-hidden style={styles.heart}>♥</Text></ConfirmationPulse>}
+            accessibilityLabel={`${favorite ? "Unfavorite" : "Favorite"} ${food.name}`}
             onPress={() => change(food, favorite ? "unfavorite" : "favorite")} />
-        </View>
+        </ActionRow>
       </View>;
     })}
   </NutritionDialog>;
@@ -80,6 +82,7 @@ const styles = StyleSheet.create({
   food: { borderColor: colors.border, borderWidth: 1, borderRadius: radii.card, padding: spacing.sm, gap: spacing.xs },
   choice: { minHeight: layout.minTouchTarget, padding: spacing.sm, gap: spacing.xs, borderRadius: radii.control },
   pressed: { backgroundColor: colors.surfaceMuted }, link: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
-  controls: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, control: { flexGrow: 1, maxWidth: "100%" },
+  favorite: { flexDirection: "row", gap: spacing.xs },
+  heart: { ...textStyles.body, color: colors.danger },
   saved: { ...textStyles.label, color: colors.primaryDeep, alignSelf: "center", paddingHorizontal: spacing.sm },
 });

@@ -8,7 +8,7 @@ Open **Client → Progress → Progress photos**. The section names the selected
 
 [Mobile web photo comparison](images/progress-photo-comparison.png) · The two images in this screenshot are illustrated test fixtures.
 
-The gallery sits between **Weight over time** and **Your goals**. The three cards share their edges and heading alignment. [Android spacing preview](images/progress-card-spacing.png)
+The gallery sits between **Weight over time** and **Your goals**. The three cards share their edges and heading alignment. [Spacing preview](images/progress-card-spacing.png)
 
 ## Prototype data and backend handoff
 

@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState, type PropsWithChildren } from "react";
-import { BackHandler, Modal, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
@@ -97,7 +98,7 @@ function Agenda({ coach, scope, data, names, onBack }: { coach: boolean; scope?:
     {view.kind === "month" && <WorkoutMonthGrid month={month} today={today} assignments={copies} onDay={chooseDay}
       onMonth={(value) => browse({ kind: "month", month: value })} />}
     {view.kind !== "day" && <View style={[styles.actions, compact && styles.stacked]}>
-      {view.kind !== "month" && <ActionButton label="Month" secondary onPress={showMonth} />}
+      {view.kind !== "month" && <ActionButton inline={!compact} label="Month" secondary onPress={showMonth} />}
       <ActionButton label="Upcoming" selected={view.kind === "upcoming"} onPress={() => browse({ kind: "upcoming" })} />
       <ActionButton label="Unscheduled" selected={view.kind === "unscheduled"} onPress={() => browse({ kind: "unscheduled" })} />
     </View>}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { actionColors, colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 import { calendarDateLabel, calendarMonthLabel, monthStart, shiftCalendarMonth } from "@/utils/calendarDate";
 import { workoutMonth } from "@/workouts/workoutCalendar";
@@ -28,11 +28,11 @@ export function WorkoutMonthGrid({ month, today, assignments, onMonth, onDay }: 
   return <View style={styles.card}>
     <View style={styles.toolbar}>
       <Text style={textStyles.section} accessibilityRole="header" accessibilityLiveRegion="polite">{calendarMonthLabel(month)}</Text>
-      <View style={styles.actions}>
+      <ActionRow>
         <ActionButton secondary label="Previous" accessibilityLabel="Previous month" disabled={previous === month} onPress={() => onMonth(previous)} />
         <ActionButton secondary label="Next" accessibilityLabel="Next month" disabled={next === month} onPress={() => onMonth(next)} />
         {month !== monthStart(today) && <ActionButton secondary label="This month" onPress={() => onMonth()} />}
-      </View>
+      </ActionRow>
     </View>
     {width > 0 && width < minWidth && <Text style={styles.hint}>Swipe sideways to see the full week.</Text>}
     <ScrollView ref={scroller} horizontal nestedScrollEnabled onLayout={(e) => setWidth(e.nativeEvent.layout.width)} contentContainerStyle={styles.gridContent}>
@@ -57,7 +57,6 @@ export function WorkoutMonthGrid({ month, today, assignments, onMonth, onDay }: 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radii.card, paddingVertical: spacing.md, gap: spacing.sm },
   toolbar: { paddingHorizontal: spacing.md, gap: spacing.sm },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   hint: { ...textStyles.meta, marginHorizontal: spacing.md },
   gridContent: { flexGrow: 1 },
   week: { flexDirection: "row" }, weekday: { ...textStyles.meta, width: `${100 / 7}%`, textAlign: "center", paddingVertical: spacing.xs },

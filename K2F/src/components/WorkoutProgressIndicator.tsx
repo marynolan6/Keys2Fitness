@@ -1,9 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { useAnimatedPercent } from "@/components/Motion";
 import { colors, radii, spacing, typography } from "@/theme";
 import type { getWorkoutProgress } from "@/workouts/workoutProgress";
 
 export function WorkoutProgressIndicator({ progress }: { progress: ReturnType<typeof getWorkoutProgress> }) {
   const { completed, total, remaining, percentage, isComplete } = progress;
+  const width = useAnimatedPercent(percentage);
   const text = total === 0 ? "No exercises assigned"
     : `${completed} of ${total} ${total === 1 ? "exercise" : "exercises"} complete · ${remaining} remaining`;
   return <View style={styles.card}>
@@ -13,7 +15,7 @@ export function WorkoutProgressIndicator({ progress }: { progress: ReturnType<ty
     </View>
     <View accessibilityRole="progressbar" accessibilityLabel="Workout progress"
       accessibilityValue={{ min: 0, max: 100, now: percentage, text }} style={styles.track}>
-      <View style={[styles.fill, isComplete && styles.completeFill, { width: `${percentage}%` }]} />
+      <Animated.View style={[styles.fill, isComplete && styles.completeFill, { width }]} />
     </View>
     {isComplete && <Text style={styles.completeText}>All exercises complete</Text>}
   </View>;

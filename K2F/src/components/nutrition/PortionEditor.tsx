@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { BackButton } from "@/components/BackButton";
+import { ActionRow } from "@/components/ActionButton";
 import { BuilderButton, BuilderField, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { catalogPortion, portionLabel, type CatalogFood } from "@/nutrition/foodCatalog";
 import { nutritionLine, type FoodValues } from "@/utils/nutrition";
@@ -32,8 +33,8 @@ export function PortionEditor({ food, portion, context, selectionChanged, onBack
     <Text style={styles.label}>Serving unit</Text>
     <View style={styles.actions}>{food.measures.map((m) => <BuilderButton key={m.unit} label={m.unit} accessibilityLabel={`Use ${m.unit}`}
       selected={m.unit === unit} onPress={() => setUnit(m.unit)} />)}</View>
-    {selectedMeasure && <View style={styles.actions}>{[0.5, 1, 2].map((n) => <BuilderButton key={n} secondary
-      label={`${n === 0.5 ? "½" : n} ${n === 2 ? "portions" : "portion"}`} onPress={() => setQuantity(String(selectedMeasure.amount * n))} />)}</View>}
+    {selectedMeasure && <ActionRow>{[0.5, 1, 2].map((n) => <BuilderButton key={n} secondary
+      label={`${n === 0.5 ? "½" : n} ${n === 2 ? "portions" : "portion"}`} onPress={() => setQuantity(String(selectedMeasure.amount * n))} />)}</ActionRow>}
     {"values" in result && <View style={styles.card} accessibilityLiveRegion="polite">
       <Text style={styles.label}>Your portion: {result.values.serving}</Text><Text style={styles.muted}>{nutritionLine(result.values)}</Text>
     </View>}
