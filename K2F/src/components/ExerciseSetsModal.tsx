@@ -1,4 +1,6 @@
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +17,7 @@ import type { WorkoutTimer } from "@/workouts/workoutTimer";
 
 type Props = {
   exercise: WorkoutExercise | null;
+  picker?: ReactNode;
   disabled: boolean;
   status: WorkoutTimer["status"];
   progress: ReturnType<typeof getWorkoutProgress>;
@@ -25,21 +28,21 @@ type Props = {
   onToggle: (setId: string) => void;
 };
 
-export function ExerciseSetsModal({ exercise, disabled, status, progress, onClose, ...actions }: Props) {
+export function ExerciseSetsModal({ exercise, picker, disabled, status, progress, onClose, ...actions }: Props) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal transparent visible={exercise !== null} animationType="slide" onRequestClose={onClose}>
+    <Modal transparent visible={!!picker || exercise !== null} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={[styles.overlay, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.sm }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View accessibilityViewIsModal style={styles.card}>
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.heading}>Workout sets</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close workout sets" onPress={onClose}
-              style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+            <Text accessibilityRole="header" style={styles.heading}>{picker ? "Log exercise" : "Workout sets"}</Text>
+            <PulsePressable accessibilityLabel="Close workout sets" onPress={onClose} style={styles.close}>
               <Text style={styles.closeText}>Close</Text>
-            </Pressable>
+            </PulsePressable>
           </View>
-          <WorkoutProgressIndicator progress={progress} />
+          {picker ? <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>{picker}</ScrollView>
+            : <WorkoutProgressIndicator progress={progress} />}
           {exercise && <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>{performedExerciseName(exercise)}</Text>
             <View style={styles.prescription}>
@@ -72,5 +75,4 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: typography.heading, fontWeight: "700" },
   prescription: { backgroundColor: colors.surfaceMuted, borderRadius: radii.control, padding: spacing.md, gap: spacing.sm },
   body: { color: colors.textMuted, fontSize: typography.body },
-  pressed: { opacity: 0.75 },
 });

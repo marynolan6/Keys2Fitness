@@ -1,8 +1,15 @@
 """Check the floating menu and scroll through a corner of the resting bar on Nutrition."""
 import argparse
+import re
 import time
 
 from helpers.android_ui import adb, bounds, snapshot, tap_node, wait_for
+
+
+def focused_window():
+    focus = re.search(r"mCurrentFocus=Window\{(\S+)", adb("shell", "dumpsys", "window", "displays"))
+    assert focus, "Could not identify the focused Android window"
+    return focus.group(1)
 
 
 def check(base_url):
@@ -25,8 +32,11 @@ def check(base_url):
     assert bounds(scroll)[3] > bottom, "The scroll viewport stops at the navigation footer"
 
     plus = next(n for n in nodes if n.get("content-desc") == "Open quick access menu")
+    # The old menu matched the final bounds but the bar blinked during the window change.
+    window = focused_window()
     tap_node(plus)
     nodes = wait_for("Close quick access menu")
+    assert focused_window() == window, "Opening quick access switched Android windows"
     close = next(n for n in nodes if n.get("content-desc") == "Close quick access menu")
     opened = next(n for n in nodes if n.get("resource-id") == "k2f-tab-bar")
     panel = next(n for n in nodes if n.get("resource-id") == "k2f-quick-menu")
@@ -37,12 +47,18 @@ def check(base_url):
     assert min(x1 - left, right - x2) >= (bottom - top) / 2 - 1, "The menu covers a rounded end"
     tap_node(close)
     nodes = wait_for("Open quick access menu")
+    assert focused_window() == window, "Closing quick access switched Android windows"
 
     summary = next(n for n in nodes if n.get("content-desc") == "Daily targets & intake")
     tap_node(summary)
     expanded = wait_for("Current targets and intake logged for this day.")
     summary_open = next(n for n in expanded if n.get("content-desc") == "Daily targets & intake")
     assert bounds(summary_open)[1] == bounds(summary)[1], "Showing nutrition details moved the summary"
+    tap_node(next(n for n in expanded if n.get("content-desc") == "Open quick access menu"))
+    wait_for("Close quick access menu")
+    adb("shell", "input", "keyevent", "4")
+    nodes = wait_for("Open quick access menu")
+    assert any(n.get("text") == "Current targets and intake logged for this day." for n in nodes), "Back closed the summary behind the menu"
     adb("shell", "input", "keyevent", "4")
     nodes = wait_for("Previous day")
     assert not any(n.get("text") == "Current targets and intake logged for this day." for n in nodes)

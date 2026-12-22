@@ -6,7 +6,6 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import {
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -15,6 +14,7 @@ import {
 import { searchClientsByName } from "@/clients/mockClients";
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
 import { ActionButton } from "@/components/ActionButton";
+import { PulsePressable } from "@/components/PulsePressable";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 import { ClientAvatar } from "@/components/ClientAvatar";
@@ -69,9 +69,8 @@ export default function Client_List() {
             ).length;
             const status = waiting ? `${waiting} ${waiting === 1 ? "video" : "videos"} awaiting review` : "No videos waiting";
             return (
-              <Pressable
+              <PulsePressable
                 key={client.id}
-                accessibilityRole="button"
                 accessibilityLabel={`${client.name}, ${client.goal}. ${status}. Open client profile`}
                 onPress={() =>
                   router.push({
@@ -79,10 +78,7 @@ export default function Client_List() {
                     params: { clientId: client.id },
                   })
                 }
-                style={({ pressed }) => [
-                  styles.clientCard,
-                  pressed && styles.clientCardPressed,
-                ]}
+                style={styles.clientCard}
               >
                 <ClientAvatar name={client.name} />
 
@@ -92,7 +88,7 @@ export default function Client_List() {
                   <Text style={waiting ? styles.statusText : styles.clientGoal}>{status}</Text>
                 </View>
                 <SymbolView name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }} size={spacing.lg} tintColor={colors.primaryDark} />
-              </Pressable>
+              </PulsePressable>
             );
           })}</View>
         )}</>}
@@ -149,12 +145,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-  },
-
-  // K2F-152: feedback when a card is pressed
-  clientCardPressed: {
-    opacity: 0.7,
-    backgroundColor: colors.surfaceMuted,
   },
 
   // Lets long names wrap

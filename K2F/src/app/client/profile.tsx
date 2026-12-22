@@ -1,5 +1,5 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useNavigation, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   StyleSheet,
@@ -17,13 +17,16 @@ import { accounts } from "@/lib/firebase";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 
-import { CheckInHistory } from "@/components/CheckInHistory";
+import { QuickActionPreferences } from "@/profile/QuickActionPreferences";
 import { ProgressEmptyState } from "@/components/ProgressEmptyState";
 import { ProgressStatsSection } from "@/components/ProgressStatsSection";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { useCheckIns } from "@/checkins/checkInStore";
+import { useAccountWeights } from "@/checkins/useAccountWeights";
+import { useAccountId } from "@/hooks/useAccountId";
+import { useWorkoutLibraryState } from "@/workouts/workoutLibraryStore";
 import { sortCheckInsNewestFirst } from "@/checkins/checkIn";
 import { mockClientStats } from "@/profile/mockStats";
 import { ClientStats, hasRecordedProgress } from "@/profile/stats";
@@ -41,26 +44,23 @@ function describeProfileDetails(stats: ClientStats): string | undefined {
 
 export default function Profile() {
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const [profile, setProfile] = useState<EditableProfile>(defaultProfile);
-  const [draft, setDraft] = useState<EditableProfile>(defaultProfile);
-  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<EditableProfile | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string>();
   const [feedbackIsError, setFeedbackIsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [writing, setWriting] = useState(false);
-  const { saved, confirmSave } = useSaveConfirmation(() => setEditing(false));
+  const { saved, confirmSave } = useSaveConfirmation(() => setDraft(null));
   const busy = writing || saved;
 
   useEffect(() => {
     loadProfile()
-      .then((stored) => {
-        setProfile(stored);
-        setDraft(stored);
-      })
+      .then(setProfile)
       .catch(() => {
         setFeedback("We could not load your saved profile. Showing the default information.");
         setFeedbackIsError(true);
@@ -69,13 +69,13 @@ export default function Profile() {
   }, []);
 
   const updateDraft = <K extends keyof EditableProfile>(field: K, value: EditableProfile[K]) => {
-    setDraft((current) => ({ ...current, [field]: value }));
+    setDraft(current => current && { ...current, [field]: value });
     setErrors((current) => ({ ...current, [field]: "" }));
     setFeedback(undefined);
   };
 
   const updatePreference = (field: keyof EditableProfile["preferences"], value: boolean) => {
-    setDraft((current) => ({
+    setDraft(current => current && ({
       ...current,
       preferences: { ...current.preferences, [field]: value },
     }));
@@ -86,18 +86,17 @@ export default function Profile() {
     setDraft(profile);
     setErrors({});
     setFeedback(undefined);
-    setEditing(true);
   };
 
-  const cancelEditing = () => {
-    setDraft(profile);
+  const cancelEditing = useCallback(() => {
+    setDraft(null);
     setErrors({});
     setFeedback(undefined);
-    setEditing(false);
-  };
+  }, []);
+  useEffect(() => navigation.addListener("blur", cancelEditing), [navigation, cancelEditing]);
 
   const handleSave = async () => {
-    if (busy) return;
+    if (busy || !draft) return;
 
     const updated = normalizeProfile(draft);
     const validationErrors = validateProfile(updated);
@@ -112,8 +111,7 @@ export default function Profile() {
       setWriting(true);
       await saveProfile(updated);
       setProfile(updated);
-      setDraft(updated);
-      confirmSave();
+      if (navigation.isFocused()) confirmSave();
       setErrors({});
       setFeedback("Profile and preferences saved.");
       setFeedbackIsError(false);
@@ -125,11 +123,15 @@ export default function Profile() {
     }
   };
 
-  const checkIns = useCheckIns();
+  const library = useWorkoutLibraryState();
+  const checkIns = useCheckIns(!accounts && library.status === "ready" ? library.data.previewClientId : null);
   const [latest] = sortCheckInsNewestFirst(checkIns);
+  const { entries, error: weightError } = useAccountWeights(useAccountId());
+  const weight = entries?.[0];
   const stats: ClientStats = {
     ...mockClientStats,
-    latestWeight: latest ? { date: latest.date, value: latest.weightKg, unit: "kg" } : null,
+    latestWeight: weight ? { date: weight.date, value: weight.weightLb, unit: "lb" }
+      : latest ? { date: latest.date, value: latest.weightKg, unit: "kg" } : null,
     heightCm: mockClientStats.heightCm === null ? null : Number(profile.heightInches) * 2.54,
     age: mockClientStats.age === null ? null : Number(profile.age),
   };
@@ -184,14 +186,14 @@ export default function Profile() {
                 <Text style={styles.cardTitle}>Profile information</Text>
                 <Text style={styles.cardSummary}>Keep your account details accurate and personal.</Text>
               </View>
-              {!editing && !loading && (
-                <ActionButton inline={!compact} label="Edit" secondary accessibilityLabel="Edit profile and preferences" onPress={beginEditing} />
+              {!draft && !loading && (
+                <ActionButton inline={!compact} label="Edit" secondary disabled={busy} accessibilityLabel="Edit profile and preferences" onPress={beginEditing} />
               )}
             </View>
 
             {loading ? (
               <Text style={styles.cardSummary}>Loading saved profile...</Text>
-            ) : editing ? (
+            ) : draft ? (
               <>
                 <Field label="Full name" value={draft.fullName} error={errors.fullName} disabled={busy} onChangeText={(value) => updateDraft("fullName", value)} />
                 <Field label="Email address" value={draft.email} error={errors.email} disabled={busy} keyboardType="email-address" onChangeText={(value) => updateDraft("email", value)} />
@@ -211,7 +213,7 @@ export default function Profile() {
                 {!saved && feedback && <Feedback message={feedback} isError={feedbackIsError} />}
                 <ActionRow style={styles.actionRow}>
                   <ActionButton label="Cancel" secondary disabled={busy} onPress={cancelEditing} />
-                  <ActionButton label={saved ? "Saved" : writing ? "Saving…" : "Save changes"} success={saved} disabled={busy} onPress={handleSave} />
+                  <ActionButton label="Save changes" saving={writing} success={saved} onPress={handleSave} />
                 </ActionRow>
               </>
             ) : (
@@ -230,6 +232,7 @@ export default function Profile() {
             )}
           </View>
 
+          {!!weightError && <Text accessibilityRole="alert" style={styles.errorText}>{weightError}</Text>}
           {hasRecordedProgress(stats) ? (
             <View style={styles.section}><ProgressStatsSection stats={stats} /></View>
           ) : (
@@ -237,8 +240,8 @@ export default function Profile() {
               <ProgressEmptyState profileDetails={describeProfileDetails(stats)} onMessageCoach={() => router.push("/client/messages")} />
             </View>
           )}
-          <View style={styles.section}><CheckInHistory /></View>
           <ActionButton label="View Progress" style={styles.section} secondary onPress={() => router.push("/client/progress")} />
+          <View style={styles.section}><QuickActionPreferences /></View>
           <ActionButton label={!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"} style={styles.section}
             accessibilityLabel={accounts ? "Log out" : "Switch demo role"} secondary disabled={loggingOut} onPress={handleLogout} />
         </View>

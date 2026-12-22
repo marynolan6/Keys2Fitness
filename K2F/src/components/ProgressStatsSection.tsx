@@ -3,7 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { GoalNoDataNotice } from "@/components/GoalStatusBanner";
 import { formatShortGoalDate } from "@/goals/goal";
 import { buildStatItems, ClientStats, StatItem } from "@/profile/stats";
-import { colors, isCompactLayout, radii, spacing, typography } from "@/theme";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 type ProgressStatsSectionProps = {
   stats: ClientStats;
@@ -11,7 +11,7 @@ type ProgressStatsSectionProps = {
 
 export function ProgressStatsSection({ stats }: ProgressStatsSectionProps) {
   const { width, fontScale } = useWindowDimensions();
-  const compact = isCompactLayout(width, fontScale);
+  const compact = isCompactLayout(width, fontScale) || width < layout.maxContentWidth;
   const items = buildStatItems(stats, formatShortGoalDate);
   const nothingRecorded = items.every((item) => item.value === null);
 
@@ -55,17 +55,13 @@ function StatTile({ item, compact }: { item: StatItem; compact: boolean }) {
         item.detail && !missing ? `, ${item.detail}` : ""
       }`}
     >
-      {/* Single line + shrink-to-fit so long values never push the grid out of shape. */}
-      <Text style={[styles.value, missing && styles.valueMissing]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[textStyles.metric, missing && styles.valueMissing]}>
         {missing ? "—" : item.value}
       </Text>
       <Text style={styles.label}>
         {item.label}
       </Text>
-      {/* Always rendered so tiles in a row keep the same height. */}
-      <Text style={[styles.sublabel, missing && styles.sublabelMissing]} numberOfLines={1}>
-        {sublabel ?? " "}
-      </Text>
+      {sublabel && <Text style={[styles.sublabel, missing && styles.sublabelMissing]}>{sublabel}</Text>}
     </View>
   );
 }
@@ -105,11 +101,6 @@ const styles = StyleSheet.create({
   },
   tileCompact: {
     width: "50%",
-  },
-  value: {
-    color: colors.text,
-    fontSize: 28,
-    fontWeight: "300",
   },
   valueMissing: {
     color: colors.textMuted,

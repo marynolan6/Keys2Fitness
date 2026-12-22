@@ -2,24 +2,18 @@ import { saveFoodEntry, type FoodEntry, type FoodValues } from "../utils/nutriti
 import { targetsFromDraft, type NutritionPlan, type NutritionPlanDraft } from "./nutritionPlan";
 import { foodKey, foodSnapshot } from "./recentFoods";
 
-export type SavedFood = { food: FoodValues; favorite: boolean };
-export type LibraryAction = "save" | "favorite" | "unfavorite" | "remove";
-export type ClientNutrition = { plan: NutritionPlan; entries: FoodEntry[]; savedFoods: SavedFood[] };
+export type LibraryAction = "save" | "remove";
+export type ClientNutrition = { plan: NutritionPlan; entries: FoodEntry[]; savedFoods: FoodValues[] };
 export type NutritionState = Readonly<Record<string, ClientNutrition>>;
 
-// One serving snapshot per food identity. Favorites is a view of this client’s library.
-function changeLibrary(saved: SavedFood[], food: FoodValues, action: LibraryAction): SavedFood[] {
+function changeFoodList(foods: FoodValues[], food: FoodValues, action: LibraryAction): FoodValues[] {
   const key = foodKey(food);
-  const item = saved.find((row) => foodKey(row.food) === key);
-  if (!item) return action === "save" || action === "favorite" ? [{ food: foodSnapshot(food), favorite: action === "favorite" }, ...saved] : saved;
-  if (action === "remove") return saved.filter((row) => row !== item);
-  if (action === "save") {
-    const portion = food.catalogPortion, before = item.food.catalogPortion;
-    if (!portion || (portion.quantity === before?.quantity && portion.unit === before.unit)) return saved;
-    return saved.map(row => row === item ? { ...item, food: foodSnapshot(food) } : row);
-  }
-  if (item.favorite === (action === "favorite")) return saved;
-  return saved.map((row) => row === item ? { ...row, favorite: action === "favorite" } : row);
+  const item = foods.find(row => foodKey(row) === key);
+  if (action === "remove") return item ? foods.filter(row => row !== item) : foods;
+  if (!item) return [foodSnapshot(food), ...foods];
+  const portion = food.catalogPortion, before = item.catalogPortion;
+  if (!portion || (portion.quantity === before?.quantity && portion.unit === before.unit)) return foods;
+  return foods.map(row => row === item ? foodSnapshot(food) : row);
 }
 
 // Shared, in-memory prototype adapter. Target updates and food edits are separate
@@ -53,12 +47,12 @@ export function createNutritionRepository(initial: NutritionState) {
     saveEntry(id: string, food: FoodEntry, editing = false, saveToLibrary = false) {
       const current = client(id);
       const entries = saveFoodEntry(current.entries, food, editing);
-      const savedFoods = saveToLibrary ? changeLibrary(current.savedFoods, food, "save") : current.savedFoods;
+      const savedFoods = saveToLibrary ? changeFoodList(current.savedFoods, food, "save") : current.savedFoods;
       if (entries !== current.entries || savedFoods !== current.savedFoods) publish(id, { ...current, entries, savedFoods });
     },
     changeSavedFood(id: string, food: FoodValues, action: LibraryAction) {
       const current = client(id);
-      const savedFoods = changeLibrary(current.savedFoods, food, action);
+      const savedFoods = changeFoodList(current.savedFoods, food, action);
       if (savedFoods !== current.savedFoods) publish(id, { ...current, savedFoods });
     },
   };

@@ -6,7 +6,7 @@ import { formatMeasurement } from "../src/goals/goal.ts";
 
 const reading = (date, weightKg = 70, id = date) => ({ id, date, weightKg });
 
-test("the Profile check-ins plot oldest first with real date spacing and the same displayed pounds", () => {
+test("demo check-ins plot oldest first with real date spacing and the same displayed pounds", () => {
   const input = Object.freeze(mockCheckIns.map((entry) => Object.freeze({ ...entry })));
   const chart = buildWeightChart(input, "all", sampleCheckInAsOf);
   assert.equal(chart.kind, "line");

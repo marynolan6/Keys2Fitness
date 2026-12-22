@@ -1,6 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import type { PropsWithChildren } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { colors, layout, radii, spacing, textStyles } from "@/theme";
 
 export function DayNavigator({ label, onPrevious, onNext, children }: PropsWithChildren<{
@@ -18,12 +19,12 @@ export function DayNavigator({ label, onPrevious, onNext, children }: PropsWithC
 
 function DayArrow({ previous = false, onPress }: { previous?: boolean; onPress?: () => void }) {
   const name = previous ? "arrow_back" : "arrow_forward";
-  return <Pressable accessibilityRole="button" accessibilityLabel={previous ? "Previous day" : "Next day"}
+  return <PulsePressable accessibilityLabel={previous ? "Previous day" : "Next day"}
     accessibilityState={{ disabled: !onPress }} disabled={!onPress} onPress={onPress}
-    style={({ pressed }) => [styles.arrow, !onPress && styles.disabled, pressed && styles.pressed]}>
+    style={[styles.arrow, !onPress && styles.disabled]}>
     <SymbolView name={{ ios: previous ? "arrow.left" : "arrow.right", android: name, web: name }} size={spacing.xl}
       tintColor={onPress ? colors.primaryDeep : colors.textMuted} accessible={false} aria-hidden />
-  </Pressable>;
+  </PulsePressable>;
 }
 
 const styles = StyleSheet.create({
@@ -31,5 +32,5 @@ const styles = StyleSheet.create({
   center: { flex: 1, minWidth: 0, alignItems: "center", gap: spacing.xs }, date: { ...textStyles.label, textAlign: "center" },
   arrow: { minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, alignItems: "center", justifyContent: "center", padding: spacing.sm,
     borderWidth: 1, borderColor: colors.primaryDark, backgroundColor: colors.surface, borderRadius: radii.control },
-  disabled: { backgroundColor: colors.surfaceMuted, borderColor: colors.border }, pressed: { backgroundColor: colors.surfaceMuted },
+  disabled: { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
 });

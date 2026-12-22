@@ -14,7 +14,7 @@ Run `npx expo start` from `K2F`, open the client Home tab, and check:
    shared blue/white theme and text wraps on narrow screens or larger font sizes.
 2. **Navigation:** Tap anywhere on the assigned-workout card. The details title,
    schedule, and exercises match the assignment. Use the stack back button or
-   Android Back to return to Home. Repeat through the Workout quick-access card.
+   Android Back to return to Home. Choose **Log exercise** in the **+** menu and verify the exercise list before starting.
 3. **Upcoming:** Temporarily change the mock status to `upcoming`; Home and
    details should both say Upcoming workout. For a realistic upcoming fixture,
    also set all exercise `completed` flags to `false`; changing only the status
@@ -22,8 +22,8 @@ Run `npx expo start` from `K2F`, open the client Home tab, and check:
 4. **Optional information:** Temporarily omit `scheduleLabel`, `durationMinutes`,
    and `notes`. The card retains the title, status, and exercise count without
    empty separators or undefined text; details hide the notes toggle.
-5. **No assignment:** Temporarily set `mockAssignedWorkout` to `null`. Home shows
-   No workout assigned yet and omits the Workout quick-access action.
+5. **No assignment:** Preview a demo client without workouts. Home shows
+   **No workout scheduled today**. **Log exercise** explains the missing workout and opens the calendar.
 6. **Invalid ID:** Open `/client/home/workout/unknown` through a development
    deep link. It should show Workout unavailable instead of another workout;
    Back to dashboard returns to Home.

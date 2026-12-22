@@ -57,20 +57,24 @@ The project is a working UI prototype with selected Firebase-backed features. **
 | Workout calendar | Both roles start on the current month with today highlighted and scheduled days marked. Tap a date for the daily list, step between days with the arrows, or use Back to return to that month. Coaches can schedule, move or clear assignment dates. [Calendar walkthrough](K2F/docs/workout-calendar.md) |
 | Client-specific recommendations | Edit an existing assigned exercise's recommendation independently of reusable instructions and prescriptions, scoped to the client, workout, and exercise. |
 | Workout tracking | Log reps and pounds per set, review the entries before finishing, and see those same values in history. A pinned indicator shows completed/remaining exercises and restored progress; 100% is reserved for all exercises complete. |
-| Workout history | Open Progress or choose Workout history from the + menu to review completed workouts, recorded sets, and active time saved on this device. |
-| Profiles and preferences | Client profile/preferences persist locally. Coach profile editing is currently a local UI prototype. |
+| Workout history | Open Progress or choose Workout history on client Home to review completed workouts, recorded sets, and active time saved on this device. |
+| Profiles and preferences | Leaving Profile discards unsaved edits. Client profile changes persist on the device. Coach profile changes last for the session. Both roles can [customize the + menu](K2F/docs/images/quick-action-preferences.png). |
 | Goals and weight measurements | Set a body-weight, lift PR or measurement goal for the selected demo client. Home shows their first goal. Signed-in users can also manage their Firestore weight target and check-ins. [Goal walkthrough](K2F/docs/weight-progress-chart.md#your-goals) |
 | Weight progress chart | Client Progress plots sample check-in weights in pounds over 30 days, 90 days, or all time. [All-time chart preview](K2F/docs/images/weight-progress-chart.png) |
 | Messaging | Clients can send MP4 form checks and read feedback on each video. Coaches can send playable MP4 demonstrations to a client in the same conversation. Messages and reviews are shared within the demo session and reset on reload. [Video messaging walkthrough](K2F/docs/video-review-testing.md#send-and-review-a-workout-video-k2f-66) |
 | Progress photos | Clients can preview and date JPG/PNG images, browse their newest-first session gallery, and compare two photos side by side. [Progress photo walkthrough](K2F/docs/progress-photos.md) |
-| Check-ins | Demo check-in/history views and coach navigation. |
-| Nutrition | See daily intake and meal totals, then add a food from Recent, Saved foods, Favorites or the sample catalog. Each demo client has a separate library for the session. [Saved food walkthrough](K2F/docs/nutrition-and-workout-progress.md#saved-foods-and-favorites) |
+| Check-ins | Add, edit and delete check-ins on Progress. Profile shows the latest weight and date. Each demo client has separate readings for the session. |
+| Nutrition | See daily intake and meal totals, then add a food from Recent, Saved foods or Catalog. Each demo client has a separate list of saved servings for the session. [Saved foods walkthrough](K2F/docs/nutrition-and-workout-progress.md#saved-foods) |
 | Coach client review | Search the client list by name, edit the client's daily calorie and macro goals, compare a day's intake with those targets, or review recent check-ins. The [nutrition overview](K2F/docs/coach-client-review.md) links to the [detailed food diary and plan tip](K2F/docs/nutrition-and-workout-progress.md#sprint-5-coach-diary-review-k2f-311). |
 | Media and notifications | Sample exercise-video and form-check views; production media workflows and notifications remain integration work. |
 
 ## App screenshots
 
-The [client and coach tab bars](K2F/docs/images/floating-nav-android.png) float over the content. Tap **+** and the [quick-access menu](K2F/docs/images/quick-access-android.png) slides up to hover just above the oval. Tap **×** in the same spot to close it. [See the save confirmation, expanded coach's note and open menu on Android](K2F/docs/images/motion-and-actions.png).
+Tap **+** on the [floating tab bar](K2F/docs/images/floating-nav-android.png) to open [quick actions](K2F/docs/images/quick-access-android.png). [Clients](K2F/docs/client-quick-access-testing.md#floating-menu) can log food or exercise and add a check-in or goal. [Coaches](K2F/docs/coach-quick-access-testing.md#floating-menu) can start with a [workout template](K2F/docs/images/workout-templates.png), message a client or review videos and check-ins. Tap **×** to close the menu.
+
+In an installed build, open the app once and choose your role. Then press and hold the [Keys2Fitness app icon](K2F/docs/images/home-screen-shortcuts.png) to use the same shortcuts. Change them under **Quick actions** on client Profile or in coach Profile under **Preferences**. Expo Go and web support the in-app menu only.
+
+[Typing with the keyboard open](K2F/docs/images/message-keyboard.png) · [Save confirmation, expanded coach's note and open menu](K2F/docs/images/motion-and-actions.png)
 
 <table>
   <tr>

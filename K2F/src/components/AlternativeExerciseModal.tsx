@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 
 import { ExerciseVideoSection } from "@/components/ExerciseVideo";
@@ -26,10 +27,9 @@ export function AlternativeExerciseModal({ exercise, disabled, onChoose, onClose
         <View accessibilityViewIsModal style={styles.modalCard}>
           <View style={styles.header}>
             <Text style={styles.eyebrow}>Alternative exercises</Text>
-            <Pressable accessibilityLabel="Close alternative exercises" accessibilityRole="button" onPress={onClose}
-              style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
+            <PulsePressable accessibilityLabel="Close alternative exercises" onPress={onClose} style={styles.closeButton}>
               <Text style={styles.closeButtonText}>Close</Text>
-            </Pressable>
+            </PulsePressable>
           </View>
 
           {exercise && (
@@ -101,5 +101,4 @@ const styles = StyleSheet.create({
   optionSelected: { borderColor: colors.primary },
   tag: { color: colors.primaryDark, fontSize: typography.caption, fontWeight: "700", letterSpacing: 1 },
   optionName: { color: colors.text, fontSize: typography.heading, fontWeight: "700" },
-  pressed: { opacity: 0.7 },
 });

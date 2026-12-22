@@ -4,7 +4,7 @@ For the combined template/assigned-workout library and current acceptance checks
 
 ## Entry points and workflow
 
-- Coach **+ → Workout Library** replaces the menu's Client List shortcut. Client List remains one of the four main tabs.
+- Open **Workout Library** on coach Home or choose **Create workout** in the **+** menu to start on [Templates](images/workout-templates.png). Tap **Create workout** in the library to open the builder.
 - Search templates, create a workout, or edit/duplicate an existing template. Three templates are seeded from the existing workout examples on first use only; an intentionally empty saved library stays empty.
 - Edit the name, optional duration, and workout-level coach note. Add catalog/custom exercises, edit sets/reps/weight in pounds, instructions, exercise-level coach notes, and an optional alternative exercise name. Add/remove rows independently.
 - Keep **Save as reusable template** checked to save a plan for reuse. Select one or more demo clients to assign it, or turn off reusable storage to assign a one-off copy.
@@ -30,7 +30,7 @@ This is the explicitly agreed device-local prototype, not Firebase assignment sy
 
 - **Demo workout client** on Home selects the client's assignments, history, goals, photo gallery, messages and nutrition. The signed-in account stays the same.
 - Workout-level notes appear in the existing collapsible coach note. Exercise notes appear under Coach recommendation in View Details; the optional alternative has its own section.
-- The dashboard, workout route, and client quick-access Workout link use the same assignment source. Active session selection and route access are restricted to the selected demo client's assignment IDs. The original example workouts remain the fallback for demo client 1 only.
+- The dashboard, workout route and **Log exercise** action use the same assignment source. Active session selection and route access are restricted to the selected demo client's assignment IDs. The original example workouts belong to demo client 1 only.
 - Current and earlier assigned IDs remain resolvable after template deletion, so K2F-48 checkpoints continue to load.
 - The local library and preview selection persist in `keys2fitness:workout-library:v1` through AsyncStorage. Existing workout-session keys remain unchanged.
 - Authenticated coach ownership, real account-to-client mapping, cross-device sync, and Firebase rules are future integration work.

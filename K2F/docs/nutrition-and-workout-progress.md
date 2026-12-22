@@ -2,19 +2,18 @@
 
 Branch: `spencer/sprint-4/K2F-125-K2F-47/nutrition-workout-progress`, based on `683a8f0` from `origin/main`.
 
-## Saved foods and favorites
+## Saved foods
 
 On **Client → Home → Nutrition**, the white Daily Intake card shows calories, the remaining amount and the three macros. **View details** expands the breakdown in the same card. Tap **Hide details**, **Close nutrition details** or Android Back to collapse it. A missing target has no progress bar; an explicit zero still shows any amount above target.
 
-- Choose **Saved foods** or **Favorites** directly under the card, even when the count is zero. In **Add food**, a blue outline identifies the active [food filter](images/nutrition-food-filters.png). Switching collections clears the search, not the selected meal or date.
-- **Save food** keeps a serving without logging it. **Favorite** saves and stars it. Unstarring keeps it in Saved foods; **Remove** in Saved foods takes it out of both lists without deleting any diary entries.
-- Select a food to review its serving and meal. To keep the portion you actually log, select **Also save to my foods** before confirming. Canceling a draft doesn't log it or save that new portion. The form scrolls independently of [Save and Cancel above the keyboard](images/food-editor-keyboard.png).
+- Open **Saved foods** below Daily Intake or tap **+ Add food** beside a meal. Switch between [Recent, Saved foods and Catalog](images/nutrition-food-filters.png) to search by name. Switching lists clears the search and keeps the meal and date.
+- Tap **Save food** under a result to keep the displayed serving without logging it. The [button pulses green and reads Saved](images/food-button-feedback.png). **Remove** takes the serving out of [Saved foods](images/food-saved.png) and leaves diary entries intact.
+- Tap the food name to review the portion and meal. Select **Also save to my foods** to keep the portion you log. Canceling a draft discards the new portion.
+- In **Enter food manually**, tap **Carbohydrates** or **Fat**. The form scrolls to the active field and [keeps Save and Cancel above the keyboard](images/food-editor-keyboard.png).
 
-**Firebase handoff:** [`nutritionRepository.ts`](../src/nutrition/nutritionRepository.ts) owns `changeSavedFood`, `saveEntry` and `removeEntry`. Each saved record holds a serving and nutrient snapshot plus a favorite flag. It has no diary entry ID, date or meal. A future Firestore adapter can store these records under the authenticated client's UID, for example `users/{uid}/savedFoods/{savedFoodId}`, with owner-only access. The demo uses in-memory client IDs and resets on reload. It does not read or write a saved-food database.
+[`nutritionRepository.ts`](../src/nutrition/nutritionRepository.ts) keeps one list of servings and nutrients per demo client. A saved food has no diary entry ID, date or meal. The list resets on app reload. A future Firestore adapter should restrict each list to the authenticated owner.
 
-**Verification (December 7, 2026):** On Android at 320 dp with 1.5× text, 390 dp and 800 dp, Recent and Catalog showed plain labels and the active button exposed its selected state. Save and Cancel stayed above the keyboard in the food editor. Mobile Chromium checks covered both demo dashboards, opening empty Favorites, starring and reusing a serving, switching clients, and switching collections with a keyboard. All 270 Node tests, TypeScript, lint and the branding check on 33 screens passed. This pass did not exercise iOS or spoken screen readers.
-
-The review used the native Ponytail, Subtract Before You Add, Thermo-Nuclear Code Quality Review (two passes) and Unslop skills. Favorites uses the saved-food list rather than a second store. The two plain-label filters reuse the selected outline and focus handling of the shared button.
+In demo 1.0.15 the Android keyboard stayed below the active field and footer at 320 dp with 1.5× text, 390 dp and 800 dp. At 390 dp, switching from Carbohydrates to Fat kept both values visible. Mobile Chromium checks covered saving, logging a saved serving, removing it, discarding a draft and editing an existing entry with a simulated keyboard.
 
 ## What was already present
 
@@ -50,17 +49,17 @@ On Android, starting with 300 kcal, adding 12 tbsp of the oats fixture gave 525 
 
 [Nutrition target preview](images/nutrition-targets.png)
 
-### Sprint 5: meal subtotals, recent foods and favorites (K2F-310)
+### Sprint 5: meal subtotals, recent foods and saved foods (K2F-310)
 
 - **K2F-315:** Each meal shows its calorie subtotal for the displayed day. Empty meals show **No food logged.**, **0 cal total**, and **+ Add food**. Tap a logged food to change its meal; the entry keeps its ID and its nutrients.
-- **K2F-316:** Tap a meal's **+ Add food** to see the last ten distinct foods this client logged, newest additions first. **Favorite** saves the displayed serving. Find it under **Favorites**, even if the original entry is later edited or deleted. Tap its checked **Favorite** button to unstar it. All four collections support name search.
+- **K2F-316:** Tap a meal's **+ Add food** to see the last ten distinct foods this client logged, newest additions first. **Save food** keeps a copy of the serving even if you edit or delete the original diary entry.
 - **K2F-317:** Choose a food to review it for the selected date and meal. A sample food opens with its saved quantity and unit; changing its portion scales all four nutrients. A manual food opens with its serving and nutrient fields filled in. **Add to diary** saves a new entry. If you edited it, **Cancel** or **Back to food picker** asks whether to discard your changes. The meal subtotals and daily intake both use the same dated entries.
 
-Recent foods come from the client's diary in logging order, including backdated additions. A catalog ID identifies a sample food across portions. Manual foods with the same name stay separate when their servings or nutrients differ. Favorites store the food values and portion without the diary ID, date or meal. The in-memory repository retains each client's favorites and diary across navigation and resets when the app reloads. Cross-device history is outside this prototype.
+Recent foods come from the client's diary in logging order, including backdated additions. Saving a new portion of a catalog food updates its saved serving. Manual foods with the same name stay separate when their servings or nutrients differ.
 
-**Android verification:** At 390 dp, repeating yesterday's 12 tbsp of oats as 4 tbsp added 75 kcal to today's Lunch. Moving the copy to Snacks left today's intake at 375 kcal. Editing and deleting the copy left yesterday's 225 kcal entry and its saved favorite intact. Also checked same-name manual foods, Cancel, Back, empty lists for another client, and returning from Home. At 320 dp with 1.5× text and at 800 dp, repeated a manual favorite, added half a sample banana, and checked the meal subtotals. Run `npm run test:nutrition` for the model and repository checks.
+**Android verification:** At 390 dp, repeating yesterday's 12 tbsp of oats as 4 tbsp added 75 kcal to today's Lunch. Moving the copy to Snacks left today's intake at 375 kcal. Editing and deleting the copy left yesterday's 225 kcal entry intact. Checks also covered same-name manual foods, Cancel, Back, empty lists for another client and returning from Home. At 320 dp with 1.5× text and at 800 dp, checks covered reusing a manual food, adding half a sample banana and verifying meal subtotals. Run `npm run test:nutrition` for the model and repository checks.
 
-[Mobile web Lunch picker with a saved favorite](images/food-diary-recent-favorites.png)
+[Mobile web Lunch picker with a saved serving of Oatmeal](images/food-saved.png)
 
 ### Sprint 5: coach diary review (K2F-311)
 

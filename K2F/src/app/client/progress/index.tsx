@@ -1,11 +1,12 @@
 import { router } from "expo-router";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useRef } from "react";
+import { StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountWeightHistory } from "@/checkins/AccountWeightHistory";
 import { useCheckIns } from "@/checkins/checkInStore";
 import { sampleCheckInAsOf } from "@/checkins/mockCheckIns";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
-import { QuickCheckIn } from "@/components/CheckInHistory";
+import { CheckInHistory } from "@/components/CheckInHistory";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { TabScrollView } from "@/components/TabScrollView";
 import { ThemedBackground } from "@/components/ThemedBackground";
@@ -29,13 +30,18 @@ export default function Progress() {
   const checkIns = useCheckIns(clientId);
   const chartThrough = checkIns.reduce((latest, { date }) => date > latest ? date : latest, sampleCheckInAsOf);
   const userId = useAccountId();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const reveal = () => scroll.current?.scrollTo({ y: 0, animated: false });
+  const chart = <WeightProgressChart checkIns={checkIns} through={chartThrough} goal={activeWeightGoal(goals, localDateString())} />;
 
   return <ThemedBackground>
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top + spacing.sm, spacing.xl) }]}>
+      <TabScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top + spacing.sm, spacing.xl) }]}>
         <K2FBrand /><PageTitle style={styles.title}>Your Progress</PageTitle>
-        {!accounts && clientId === "1" && <QuickCheckIn />}
-        <WeightProgressChart checkIns={checkIns} through={chartThrough} goal={activeWeightGoal(goals, localDateString())} />
+        {accounts ? <>
+          <AccountWeightHistory key={userId ?? "signed-out"} userId={userId} reveal={reveal} {...accounts} />
+          {chart}
+        </> : clientId ? <CheckInHistory key={clientId} clientId={clientId} checkIns={checkIns} reveal={reveal}>{chart}</CheckInHistory>
+          : <Text style={textStyles.meta}>{history.status === "loading" ? "Loading check-ins…" : "Choose a demo client on Home to add a check-in."}</Text>}
         <ProgressPhotoSection client={history.client} loading={history.status === "loading"} />
         <View style={[styles.goals, isCompactLayout(width, fontScale) && styles.compactGoals]}>
           <Text accessibilityRole="header" style={textStyles.section}>Your goals</Text>
@@ -50,14 +56,12 @@ export default function Progress() {
           </ActionRow>
         </View>
         <WorkoutHistorySection history={history} />
-        {accounts && <AccountWeightHistory key={userId ?? "signed-out"} userId={userId} {...accounts} />}
       </TabScrollView>
-    </KeyboardAvoidingView>
   </ThemedBackground>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 }, content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg },
+  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg },
   title: { marginTop: spacing.sm },
   goals: { alignSelf: "stretch", backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, marginBottom: spacing.md, gap: spacing.sm },
   compactGoals: { padding: spacing.md },

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
@@ -49,9 +49,6 @@ function VideoReviewContent({ videoId, clientId }: { videoId: string; clientId?:
 
   return (
     <ThemedBackground>
-      {/* Keep the feedback box above the keyboard: Android shrinks the screen,
-          iOS lets the ScrollView add room and scroll to the box */}
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "android" ? "height" : undefined}>
         <ScrollView
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
@@ -120,15 +117,11 @@ function VideoReviewContent({ videoId, clientId }: { videoId: string; clientId?:
             </>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
     </ThemedBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
   content: {
     alignSelf: "center",
     gap: spacing.md,

@@ -5,7 +5,6 @@ import { useRef, useState, type ComponentRef } from "react";
 import {
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { AuthFormScreen, authFormStyles as styles } from "@/components/AuthFormScreen";
@@ -13,6 +12,7 @@ import { PageTitle } from "@/components/K2FBrand";
 
 import { WelcomeAnimation } from "@/components/DoorOpeningIntro";
 import { ActionButton } from "@/components/ActionButton";
+import { PulsePressable } from "@/components/PulsePressable";
 import { colors } from "@/theme";
 import { DemoLogin } from "@/components/DemoLogin";
 import { accounts, type AccountServices } from "@/lib/firebase";
@@ -142,9 +142,9 @@ function AccountLogin({ auth, db }: AccountServices) {
       {passwordError && <Text style={styles.errorText}>{passwordError}</Text>}
 
       <ActionButton label={isSubmitting ? "Logging in..." : "Log In"} onPress={handleSubmit} disabled={isSubmitting} />
-      <TouchableOpacity accessibilityRole="button" onPress={handleSignUp} style={styles.link}>
+      <PulsePressable onPress={handleSignUp} style={styles.link}>
         <Text style={styles.linkText}>Don&apos;t have an account? Sign up here</Text>
-      </TouchableOpacity>
+      </PulsePressable>
       <WelcomeAnimation />
     </AuthFormScreen>
   );

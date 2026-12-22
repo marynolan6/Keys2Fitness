@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { Text, View } from "react-native";
 import { spacing, textStyles } from "@/theme";
 import { ActionButton } from "./ActionButton";
@@ -7,6 +7,7 @@ import { WelcomeAnimation } from "./DoorOpeningIntro";
 import { PageTitle } from "./K2FBrand";
 
 export function DemoLogin() {
+  const router = useRouter();
   return <AuthFormScreen>
     <Text style={textStyles.eyebrow}>DEMO MODE</Text>
     <PageTitle style={authFormStyles.title}>Choose your role</PageTitle>

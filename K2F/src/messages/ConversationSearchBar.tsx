@@ -1,9 +1,11 @@
-import { useRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { useRef, type RefObject } from "react";
+import { StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
 import { colors, layout, radii, spacing, typography } from "@/theme";
 
 type ConversationSearchBarProps = {
+  inputRef?: RefObject<TextInputInstance | null>;
   query: string;
   onChangeQuery: (query: string) => void;
   // Clears or closes search, depending on the parent screen's behavior.
@@ -20,8 +22,10 @@ export function ConversationSearchBar({
   placeholder = "Search this conversation",
   accessibilityLabel = "Search messages",
   autoFocus = true,
+  inputRef: externalRef,
 }: ConversationSearchBarProps) {
-  const inputRef = useRef<TextInputInstance>(null);
+  const localRef = useRef<TextInputInstance>(null);
+  const inputRef = externalRef ?? localRef;
 
   return (
     <View style={styles.row}>
@@ -42,8 +46,7 @@ export function ConversationSearchBar({
           accessibilityLabel={accessibilityLabel}
         />
         {query.length > 0 && (
-          <Pressable
-            accessibilityRole="button"
+          <PulsePressable
             accessibilityLabel={onCancel ? "Clear conversation search" : "Clear client search"}
             onPress={() => {
               onChangeQuery("");
@@ -52,17 +55,16 @@ export function ConversationSearchBar({
             style={styles.clearButton}
           >
             <Text style={styles.clearText}>Clear</Text>
-          </Pressable>
+          </PulsePressable>
         )}
       </View>
-      {onCancel && <Pressable
-        accessibilityRole="button"
+      {onCancel && <PulsePressable
         accessibilityLabel="Close search"
         onPress={onCancel}
         style={styles.cancelButton}
       >
         <Text style={styles.cancelText}>Cancel</Text>
-      </Pressable>}
+      </PulsePressable>}
     </View>
   );
 }

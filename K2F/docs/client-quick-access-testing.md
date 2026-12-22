@@ -2,12 +2,18 @@
 
 ## Floating menu
 
-1. Choose **Client login** and tap **+**. Compare the [resting bar](images/floating-nav-android.png) with the [open menu](images/quick-access-android.png). The menu should settle 8 dp above the oval with Home selected. On a short screen, scroll to **Profile** and back. The gap and the red circle with the white × should stay in place.
-2. Choose **Workout**. In the demo, check that the active or assigned workout opens. Reopen the menu and tap the **Home** row above the tabs to return to the dashboard.
-3. Open **Nutrition**. Reopen the menu and check its selected row. Dismiss it and swipe up from the transparent corner of the oval. The final action should scroll above the bar.
-4. With the menu open, tap the **Messages** tab. Type a draft, tap **+**, then **×**. The keyboard should hide, Messages should be selected and the draft should remain.
+Choose **Client login** and tap **+**. Compare the [resting bar](images/floating-nav-android.png) with the [open menu](images/quick-access-android.png). The panel stops 8 dp above the bar. Tap **×**, the backdrop, Android Back or Escape on web to dismiss it.
 
-On the Android emulator, **Workout** opened Upper Body Strength and the Home row returned to the dashboard. The keyboard check preserved the draft. The [Android smoke test](../tests/tab-overlay-smoke.py) checked the bar position, the panel edges and the final Nutrition action. Mobile Chromium marked Workout and Nutrition as selected on their screens. Two rapid selections opened only the first destination, an empty Workout history. Back returned to Home. See the [shared size and dismissal checks](theme-standards.md#bottom-navigation).
+Hold **Log food** and compare its [brief tint](images/press-feedback.png) with the steady highlight on **+**. Release to open the picker. Press **Recent** again. Its selection border should stay in place as the fill fades.
+
+1. **Log food** opens today's food picker for the selected demo client. Choose a food, check the meal before saving and use the chevron to return to the picker. To log for a different date, open Nutrition on Home.
+2. **Log exercise** opens the active or assigned workout. Pick an exercise, then start or resume. If the timer is running, choosing an exercise opens its sets immediately. Closing the picker leaves a paused workout paused. With no current assignment, check the calendar.
+3. **Add check-in** opens [the Progress form](weight-progress-chart.md). Save a weight. Open Check-in history below the chart to edit or delete it. Check the latest weight on Profile.
+4. **Add goal** opens the goal form. Cancel and repeat while still on Your goals. Type a target, then try another action. Keep Editing preserves the target. Discard Changes continues to the selected action.
+5. Under **Profile**, change [Quick actions](images/quick-action-preferences.png). At least one stays enabled. Check the menu after restarting. Edit the profile name, switch tabs without saving, and return. The last saved name should appear in view mode.
+6. In **Messages**, type a multiline draft. Check [the draft and Send above the keyboard](images/message-keyboard.png). Dismiss the keyboard, open and close the menu, and check the draft again.
+
+Android checks covered repeated goal and check-in launches, shortcut persistence after restarting Expo Go, profile cancellation and the [floating bar smoke test](../tests/tab-overlay-smoke.py). Mobile Chromium checks covered check-in edits and deletion, a second demo client, workout start, pause, resume and completion, and the goal and food discard prompts. See the [shared size and dismissal checks](theme-standards.md#bottom-navigation).
 
 ## Original Sprint 3 results
 

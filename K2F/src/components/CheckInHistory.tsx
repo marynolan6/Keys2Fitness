@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import {
   buildCheckInRows,
+  type CheckIn,
   CheckInRow,
   groupCheckInsByMonth,
 } from "@/checkins/checkIn";
@@ -13,112 +14,75 @@ import {
   localDateString,
   sampleCheckInFromValues,
 } from "@/checkins/checkInForm";
-import { addCheckIn, deleteCheckIn, updateCheckIn, useCheckIns } from "@/checkins/checkInStore";
+import { addCheckIn, deleteCheckIn, updateCheckIn } from "@/checkins/checkInStore";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { CheckInForm } from "@/components/CheckInForm";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import { GoalNoDataNotice } from "@/components/GoalStatusBanner";
 import { formatMeasurement, formatShortGoalDate, formatSignedMeasurement } from "@/goals/goal";
-import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { colors, layout, radii, spacing, typography } from "@/theme";
 
-const COLLAPSED_COUNT = 4;
+type RowAction = { kind: "form"; entry?: CheckIn } | { id: string; kind: "confirm-delete" } | null;
 
-// Keep the editor above the chart: a new date can change the chart's height during confirmation.
-export function QuickCheckIn() {
-  const [adding, setAdding] = useState(false);
-  return <View style={styles.quick}>
-    {adding ? <NewCheckIn close={() => setAdding(false)} /> : <ActionButton label="Add check-in" onPress={() => setAdding(true)} />}
-  </View>;
-}
-
-function NewCheckIn({ close }: { close: () => void }) {
-  const { saved, confirmSave } = useSaveConfirmation(close);
-  const today = localDateString();
-  return <CheckInForm initialDraft={emptyCheckInDraft(today)} today={today} isEditing={false} saved={saved}
-    onSave={values => { addCheckIn(sampleCheckInFromValues(values)); confirmSave(); }} onCancel={close} />;
-}
-
-// Only one thing at a time: adding a check-in, or editing / confirming deletion of one row.
-type RowAction = { kind: "add" } | { id: string; kind: "edit" | "confirm-delete" } | null;
-
-export function CheckInHistory() {
-  const checkIns = useCheckIns();
+export function CheckInHistory({ clientId, checkIns, reveal, children }: {
+  clientId: string; checkIns: readonly CheckIn[]; reveal: () => void; children: ReactNode;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [action, setAction] = useState<RowAction>(null);
   const { saved, confirmSave } = useSaveConfirmation(() => setAction(null));
-  const rows = buildCheckInRows(checkIns);
-  // A new weigh-in on Progress can push an open Profile editor past the collapsed limit.
-  const activeRow = action && action.kind !== "add" ? rows.findIndex(row => row.checkIn.id === action.id) : -1;
-  const visibleRows = expanded ? rows : rows.slice(0, Math.max(COLLAPSED_COUNT, activeRow + 1));
-  const months = groupCheckInsByMonth(visibleRows);
+  function edit(entry?: CheckIn) {
+    reveal();
+    if (!saved) setAction({ kind: "form", entry });
+  }
+  useQuickAction(() => edit(), !saved);
+  const entry = action?.kind === "form" ? action.entry : undefined;
+  const today = localDateString();
 
-  return (
+  // Keep the form above the chart: saving a new date can change the chart's height.
+  return <>
+    <View style={styles.quick}>
+      {action?.kind === "form" ? <CheckInForm key={entry?.id ?? "new"} isEditing={!!entry} today={today}
+        initialDraft={entry ? draftFromSampleCheckIn(entry) : emptyCheckInDraft(today)} saved={saved}
+        onCancel={() => setAction(null)} onSave={values => {
+          if (entry) updateCheckIn(clientId, applyToSampleCheckIn(entry, values));
+          else addCheckIn(clientId, sampleCheckInFromValues(values));
+          confirmSave();
+        }} /> : <ActionButton label="Add check-in" disabled={!!action} onPress={() => edit()} />}
+    </View>
+    {children}
     <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text style={textStyles.section} accessibilityRole="header">
-          Check-in history
-        </Text>
-        {!action && (
-          <ActionButton inline label="Add check-in" onPress={() => setAction({ kind: "add" })} />
-        )}
-      </View>
-      <Text style={textStyles.meta}>
-        {rows.length === 0
-          ? "Your progress check-ins"
-          : `${rows.length} check-in${rows.length === 1 ? "" : "s"} · newest first`}
-      </Text>
-
-      {action?.kind === "add" && <NewCheckIn close={() => setAction(null)} />}
-
-      {rows.length === 0 ? (
+      <ActionButton label={`Check-in history (${checkIns.length})`} secondary expanded={expanded}
+        disabled={action?.kind === "confirm-delete"} onPress={() => setExpanded(!expanded)} />
+      {expanded && (checkIns.length === 0 ? (
         <GoalNoDataNotice
           title="No check-ins yet"
           body="Each time you or your coach record a check-in, it will be listed here with your weight and measurements."
         />
       ) : (
-        months.map((month) => (
+        groupCheckInsByMonth(buildCheckInRows(checkIns)).map((month) => (
           <View key={month.title} style={styles.month}>
             <Text style={styles.monthTitle}>{month.title}</Text>
-            {month.rows.map((row) =>
-              action?.kind === "edit" && action.id === row.checkIn.id ? (
-                <CheckInForm
-                  key={row.checkIn.id}
-                  initialDraft={draftFromSampleCheckIn(row.checkIn)}
-                  today={localDateString()}
-                  isEditing
-                  saved={saved}
-                  onSave={(values) => {
-                    updateCheckIn(applyToSampleCheckIn(row.checkIn, values));
-                    confirmSave();
-                  }}
-                  onCancel={() => setAction(null)}
-                />
-              ) : (
+            {month.rows.map((row) => (
                 <CheckInListItem
                   key={row.checkIn.id}
                   row={row}
                   canEdit={!action}
                   confirmingDelete={action?.kind === "confirm-delete" && action.id === row.checkIn.id}
-                  onEdit={() => setAction({ id: row.checkIn.id, kind: "edit" })}
+                  onEdit={() => edit(row.checkIn)}
                   onAskDelete={() => setAction({ id: row.checkIn.id, kind: "confirm-delete" })}
                   onCancelDelete={() => setAction(null)}
                   onConfirmDelete={() => {
-                    deleteCheckIn(row.checkIn.id);
+                    deleteCheckIn(clientId, row.checkIn.id);
                     setAction(null);
                   }}
                 />
-              ),
-            )}
+            ))}
           </View>
         ))
-      )}
-
-      {!action && rows.length > COLLAPSED_COUNT && (
-        <ActionButton label={expanded ? "Show fewer" : `Show all ${rows.length} check-ins`} secondary expanded={expanded}
-          onPress={() => setExpanded(!expanded)} style={styles.month} />
-      )}
+      ))}
     </View>
-  );
+  </>;
 }
 
 type CheckInListItemProps = {
@@ -214,14 +178,8 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.card,
-    padding: spacing.lg,
-  },
-  headerRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    justifyContent: "space-between",
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
   month: {
     marginTop: spacing.md,
@@ -252,9 +210,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.control,
     borderWidth: 1,
-    height: CHIP_SIZE,
+    minHeight: CHIP_SIZE,
     justifyContent: "center",
-    width: CHIP_SIZE,
+    minWidth: CHIP_SIZE,
   },
   dateChipLatest: {
     backgroundColor: colors.primaryDark,
@@ -280,6 +238,7 @@ const styles = StyleSheet.create({
   weightRow: {
     alignItems: "center",
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing.sm,
   },
   weight: {

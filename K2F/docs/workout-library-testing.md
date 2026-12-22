@@ -2,7 +2,9 @@
 
 Branch: `spencer/sprint-4/K2F-35/workout-library`
 
-Open **Coach → + → Workout Library**. The **All** filter includes reusable templates and the individual workouts assigned to demo clients on this device. The type filters narrow the view, and search matches workout/template names, exercise names, or the recipient's name on assigned workouts. Entering from a client's **Choose from workout library** action starts with Templates and preselects that client for assignment.
+Open **Workout Library** below the tiles on coach Home. The **All** filter includes reusable templates and the individual workouts assigned to demo clients on this device. The type filters narrow the view, and search matches workout/template names, exercise names, or the recipient's name on assigned workouts. Entering from a client's **Choose from workout library** action starts with Templates and preselects that client for assignment.
+
+The coach **Create workout** shortcut opens [Templates](images/workout-templates.png) at the top of the list with a clear search. Select a template or tap **Create workout** in the library to build a new plan.
 
 | Work item | Coverage |
 | --- | --- |

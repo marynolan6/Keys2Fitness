@@ -1,8 +1,7 @@
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useNavigation, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   Alert,
-  Pressable,
   StyleSheet,
   Switch,
   Text,
@@ -16,6 +15,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut } from "firebase/auth";
 import { accounts } from "@/lib/firebase";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { PulsePressable } from "@/components/PulsePressable";
+import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
@@ -28,17 +29,16 @@ export default function CoachProfile() {
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
 
-  const [editing, setEditing] = useState(false);
-  const [displayName, setDisplayName] = useState("First Last");
-  const [email, setEmail] = useState("coach@example.com");
-  const [specialty, setSpecialty] = useState("Strength and conditioning");
-  const [bio, setBio] = useState("Helping clients build sustainable habits and confidence.");
-  const [profileVisible, setProfileVisible] = useState(true);
-  const [clientNotifications, setClientNotifications] = useState(true);
-
-  const cancelEditing = () => {
-    setEditing(false);
-  };
+  const navigation = useNavigation();
+  const [profile, setProfile] = useState({
+    displayName: "First Last", email: "coach@example.com", specialty: "Strength and conditioning",
+    bio: "Helping clients build sustainable habits and confidence.", profileVisible: true, clientNotifications: true,
+  });
+  const [draft, setDraft] = useState<typeof profile | null>(null);
+  const cancelEditing = () => setDraft(null);
+  useEffect(() => navigation.addListener("blur", cancelEditing), [navigation]);
+  const { saved, confirmSave } = useSaveConfirmation(cancelEditing);
+  const { displayName, email, specialty, bio, profileVisible, clientNotifications } = draft ?? profile;
 
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -92,35 +92,35 @@ export default function CoachProfile() {
                 <Text style={styles.cardTitle}>Profile information</Text>
                 <Text style={styles.cardSummary}>Keep your coaching details current and personal.</Text>
               </View>
-              {!editing && (
-                <ActionButton inline={!compact} label="Edit" onPress={() => setEditing(true)} />
+              {!draft && (
+                <ActionButton inline={!compact} label="Edit" disabled={saved} onPress={() => setDraft(profile)} />
               )}
             </View>
 
-            {editing ? (
+            {draft ? (
               <>
-                <Field label="Display name" value={displayName} onChangeText={setDisplayName} />
-                <Field label="Email address" value={email} keyboardType="email-address" onChangeText={setEmail} />
-                <Field label="Coaching specialty" value={specialty} onChangeText={setSpecialty} />
-                <Field label="Bio" value={bio} multiline onChangeText={setBio} />
+                <Field label="Display name" value={displayName} disabled={saved} onChangeText={displayName => setDraft({ ...draft, displayName })} />
+                <Field label="Email address" value={email} disabled={saved} keyboardType="email-address" onChangeText={email => setDraft({ ...draft, email })} />
+                <Field label="Coaching specialty" value={specialty} disabled={saved} onChangeText={specialty => setDraft({ ...draft, specialty })} />
+                <Field label="Bio" value={bio} disabled={saved} multiline onChangeText={bio => setDraft({ ...draft, bio })} />
 
                 <Text style={styles.preferenceHeading}>Profile customization</Text>
                 <PreferenceRow
                   label="Visible to clients"
                   description="Allow assigned clients to view your coach profile."
                   value={profileVisible}
-                  onValueChange={setProfileVisible}
+                  disabled={saved} onValueChange={profileVisible => setDraft({ ...draft, profileVisible })}
                 />
                 <PreferenceRow
                   label="Client notifications"
                   description="Receive notifications about client activity and messages."
                   value={clientNotifications}
-                  onValueChange={setClientNotifications}
+                  disabled={saved} onValueChange={clientNotifications => setDraft({ ...draft, clientNotifications })}
                 />
 
                 <ActionRow style={styles.actionRow}>
-                  <ActionButton label="Cancel" secondary onPress={cancelEditing} />
-                  <ActionButton label="Save changes" onPress={() => setEditing(false)} />
+                  <ActionButton label="Cancel" secondary disabled={saved} onPress={cancelEditing} />
+                  <ActionButton label="Save changes" success={saved} onPress={() => { setProfile(draft); confirmSave(); }} />
                 </ActionRow>
               </>
             ) : (
@@ -152,12 +152,13 @@ export default function CoachProfile() {
   );
 }
 
-function Field({ label, value, multiline = false, keyboardType = "default", onChangeText }: { label: string; value: string; multiline?: boolean; keyboardType?: "default" | "email-address"; onChangeText: (value: string) => void }) {
+function Field({ label, value, disabled, multiline = false, keyboardType = "default", onChangeText }: { label: string; value: string; disabled: boolean; multiline?: boolean; keyboardType?: "default" | "email-address"; onChangeText: (value: string) => void }) {
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        editable={!disabled}
         autoCapitalize={keyboardType === "email-address" ? "none" : "sentences"}
         keyboardType={keyboardType}
         multiline={multiline}
@@ -169,14 +170,14 @@ function Field({ label, value, multiline = false, keyboardType = "default", onCh
   );
 }
 
-function PreferenceRow({ label, description, value, onValueChange }: { label: string; description: string; value: boolean; onValueChange: (value: boolean) => void }) {
+function PreferenceRow({ label, description, value, disabled, onValueChange }: { label: string; description: string; value: boolean; disabled: boolean; onValueChange: (value: boolean) => void }) {
   return (
     <View style={styles.preferenceRow}>
       <View style={styles.preferenceCopy}>
         <Text style={styles.preferenceLabel}>{label}</Text>
         <Text style={styles.preferenceDescription}>{description}</Text>
       </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onValueChange} trackColor={{ false: colors.border, true: colors.primary }} thumbColor={colors.surface} />
+      <Switch accessibilityLabel={label} disabled={disabled} value={value} onValueChange={onValueChange} trackColor={{ false: colors.border, true: colors.primary }} thumbColor={colors.surface} />
     </View>
   );
 }
@@ -187,10 +188,10 @@ function ProfileValue({ label, value }: { label: string; value: string }) {
 
 function ProfileLink({ label, description, onPress }: { label: string; description: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.profileLink, pressed && styles.pressed]}>
+    <PulsePressable onPress={onPress} style={styles.profileLink}>
       <View style={styles.preferenceCopy}><Text style={styles.preferenceLabel}>{label}</Text><Text style={styles.preferenceDescription}>{description}</Text></View>
       <Text style={styles.chevron}>›</Text>
-    </Pressable>
+    </PulsePressable>
   );
 }
 
@@ -227,6 +228,5 @@ const styles = StyleSheet.create({
   valueText: { color: colors.text, fontSize: typography.body, fontWeight: "700", marginTop: spacing.xs },
   profileLink: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: spacing.md, marginTop: spacing.md, paddingTop: spacing.md },
   chevron: { color: colors.primaryDark, fontSize: 30, lineHeight: 30 },
-  pressed: { opacity: 0.75 },
   logoutButton: { marginTop: spacing.md },
 });

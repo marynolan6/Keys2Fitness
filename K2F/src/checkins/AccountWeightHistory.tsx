@@ -1,29 +1,27 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { addDoc, collection, deleteDoc, deleteField, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, deleteField, doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import type { AccountServices } from "@/lib/firebase";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { CheckInForm } from "@/components/CheckInForm";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
+import { useQuickAction } from "@/hooks/useQuickAction";
+import { useAccountWeights } from "./useAccountWeights";
 import { colors, radii, spacing, textStyles } from "@/theme";
 import { formatShortGoalDate, formatMeasurement, formatSignedMeasurement } from "@/goals/goal";
-import { CHECK_IN_MEASUREMENTS, draftFromCheckIn, emptyCheckInDraft, localDateString, readStoredCheckIn, type CheckInDraft,
+import { CHECK_IN_MEASUREMENTS, draftFromCheckIn, emptyCheckInDraft, localDateString, type CheckInDraft,
   type CheckInValues, type StoredCheckIn } from "./checkInForm";
 
-export function AccountWeightHistory({ userId, auth, db }: AccountServices & { userId: string | null | undefined }) {
-  const [entries, setEntries] = useState<StoredCheckIn[] | null>(null);
+export function AccountWeightHistory({ userId, auth, db, reveal }: AccountServices & { userId: string | null | undefined; reveal: () => void }) {
+  const { entries, error: loadError } = useAccountWeights(userId);
   const [error, setError] = useState("");
   const [action, setAction] = useState<{ kind: "form"; id?: string; draft: CheckInDraft } | { kind: "delete"; id: string; date: string } | null>(null);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const { saved, confirmSave } = useSaveConfirmation(() => setAction(null));
-  useEffect(() => {
-    if (!userId) return;
-    return onSnapshot(query(collection(db, "users", userId, "weightEntries"), orderBy("date", "desc"), limit(5)),
-      (snapshot) => { setEntries(snapshot.docs.flatMap((item) => readStoredCheckIn(item.id, item.data()) ?? [])); setError(""); },
-      () => setError("Unable to load your weight history."));
-  }, [db, userId]);
+  useQuickAction(() => userId ? edit() : reveal(), userId !== undefined && !saving && !saved);
   function edit(entry?: StoredCheckIn) {
+    reveal();
     setFormError(""); setAction(entry ? { kind: "form", id: entry.id, draft: draftFromCheckIn(entry.date, entry.weightLb, entry.measurementsIn) }
       : { kind: "form", draft: emptyCheckInDraft(localDateString()) });
   }
@@ -52,10 +50,10 @@ export function AccountWeightHistory({ userId, auth, db }: AccountServices & { u
   }
   return <View style={styles.card}>
     <View style={styles.row}><Text accessibilityRole="header" style={textStyles.section}>{userId ? "Weight history" : "Your measurements"}</Text>
-      {userId && !action && <ActionButton inline label="Add" secondary accessibilityLabel="Add check-in" onPress={() => edit()} />}
+      {userId && !action && <ActionButton inline label="Add check-in" onPress={() => edit()} />}
     </View>
     {userId && <Text style={textStyles.meta}>Saved to your signed-in account.</Text>}
-    {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+    {!!(loadError || error) && <Text accessibilityRole="alert" style={styles.error}>{loadError || error}</Text>}
     {action?.kind === "form" && <CheckInForm key={action.id ?? "new"} initialDraft={action.draft} today={localDateString()} isEditing={!!action.id} saving={saving}
       saved={saved} saveError={formError} onSave={save} onCancel={() => setAction(null)} />}
     {action?.kind === "delete" && <>
@@ -66,7 +64,7 @@ export function AccountWeightHistory({ userId, auth, db }: AccountServices & { u
       </ActionRow>
     </>}
     {userId === null ? <Text style={textStyles.meta}>Sign in to see your saved weight history.</Text>
-      : !entries ? !error && <ActivityIndicator accessibilityLabel="Loading weight history" color={colors.primaryDark} />
+      : !entries ? !loadError && <ActivityIndicator accessibilityLabel="Loading weight history" color={colors.primaryDark} />
       : !entries.length ? <Text style={textStyles.meta}>No weight history yet. Add a measurement to start tracking.</Text> : entries.map((entry, index) => {
         const previous = entries[index + 1];
         const measurements = CHECK_IN_MEASUREMENTS.flatMap(({ key, label }) => entry.measurementsIn[key] === undefined ? [] : `${label}: ${formatMeasurement(entry.measurementsIn[key], "in")}`);
@@ -76,7 +74,7 @@ export function AccountWeightHistory({ userId, auth, db }: AccountServices & { u
           {previous && <Text style={textStyles.meta}>{formatSignedMeasurement(entry.weightLb - previous.weightLb, "lb")}</Text>}
           {!action && <ActionRow>
             <ActionButton label="Edit" secondary accessibilityLabel={`Edit measurement for ${entry.date}`} onPress={() => edit(entry)} />
-            <ActionButton label="Delete" danger accessibilityLabel={`Delete measurement for ${entry.date}`} onPress={() => setAction({ kind: "delete", id: entry.id, date: entry.date })} />
+          <ActionButton label="Delete" danger accessibilityLabel={`Delete measurement for ${entry.date}`} onPress={() => { reveal(); setAction({ kind: "delete", id: entry.id, date: entry.date }); }} />
           </ActionRow>}
         </View>;
       })}
@@ -84,7 +82,7 @@ export function AccountWeightHistory({ userId, auth, db }: AccountServices & { u
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, marginTop: spacing.md, gap: spacing.sm },
+  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, marginBottom: spacing.md, gap: spacing.sm },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   entry: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: spacing.sm, gap: spacing.xs },
   error: { ...textStyles.meta, color: colors.danger },

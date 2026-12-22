@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
 import type { MessageSearchResult } from "@/messages/messageSearch";
 import { VideoMessageCard } from "./VideoMessageCard";
@@ -31,13 +32,9 @@ export function MessageSearchResults({ query, results, videos, onClearQuery }: M
         <Text style={styles.emptyBody}>
           Nothing in your conversation with your coach mentions “{trimmed}”. Check the spelling or try a shorter word.
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onClearQuery}
-          style={({ pressed }) => [styles.clearButton, pressed && styles.clearButtonPressed]}
-        >
+        <PulsePressable onPress={onClearQuery} style={styles.clearButton}>
           <Text style={styles.clearButtonText}>Clear search</Text>
-        </Pressable>
+        </PulsePressable>
       </View>
     );
   }
@@ -153,11 +150,8 @@ const styles = StyleSheet.create({
     minHeight: layout.minTouchTarget,
     paddingHorizontal: spacing.lg,
   },
-  clearButtonPressed: {
-    opacity: 0.8,
-  },
   clearButtonText: {
-    color: colors.primaryDark,
+    color: colors.primaryDeep,
     fontSize: typography.label,
     fontWeight: "700",
   },

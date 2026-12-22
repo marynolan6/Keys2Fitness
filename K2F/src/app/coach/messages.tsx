@@ -1,18 +1,20 @@
 // K2F-97: Coach-facing message list
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import {
-  Pressable,
   StyleSheet,
   Text,
+  type TextInputInstance,
   View,
 } from "react-native";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
+import { PulsePressable } from "@/components/PulsePressable";
 import { MessagingHeader } from "@/messages/MessageFeatures";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
+import { useQuickAction } from "@/hooks/useQuickAction";
 
 // K2F-97: Import all clients so the coach can see everyone,
 // including clients who haven't sent messages yet.
@@ -27,6 +29,8 @@ export default function CoachMessages() {
   const router = useRouter();
   const coachMessages = useMessages();
   const [query, setQuery] = useState("");
+  const search = useRef<TextInputInstance>(null);
+  useQuickAction(() => search.current?.focus());
 
   // Build the conversation list from all clients,
   // instead of only clients who already have messages.
@@ -55,6 +59,7 @@ export default function CoachMessages() {
     <ThemedBackground>
       <MessagingHeader title="Messages" backLabel="Back from coach inbox" onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")}>
         <ConversationSearchBar
+          inputRef={search}
           query={query}
           onChangeQuery={setQuery}
           placeholder="Search clients by name"
@@ -72,11 +77,10 @@ export default function CoachMessages() {
           </View>
         ) : conversations.map(
           ({ client, latestMessage, unreadCount }) => (
-            <Pressable
+            <PulsePressable
               key={client.id}
-              accessibilityRole="button"
               accessibilityLabel={`Open conversation with ${client.name}`}
-              style={({ pressed }) => [styles.messageCard, pressed && styles.pressed]}
+              style={styles.messageCard}
 
               // K2F-282: Open the selected client's conversation.
               // Pass the client ID so the correct messages appear.
@@ -128,7 +132,7 @@ export default function CoachMessages() {
                   {unreadCount === 1 ? "message" : "messages"}
                 </Text>
               ) : null}
-            </Pressable>
+            </PulsePressable>
           )
         )}
       </TabScrollView>
@@ -142,7 +146,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
   },
-  pressed: { backgroundColor: colors.surfaceMuted },
   messageCard: {
     backgroundColor: colors.surface,
     borderRadius: radii.card,

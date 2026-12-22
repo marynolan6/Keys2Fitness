@@ -85,7 +85,7 @@ The browser checks used mobile Chromium and disposable demo data. The Android ch
 
 | Reproducible check | Result |
 | --- | --- |
-| Enter `0x10`, then `0` or a decimal in a nutrient field. Add, move or delete a meal entry. | Plain nonnegative decimals pass validation. Changing meals preserves the daily total. The model tests cover favorites, empty days, missing targets and other clients' totals. |
+| Enter `0x10`, then `0` or a decimal in a nutrient field. Add, move or delete a meal entry. | Plain nonnegative decimals pass validation. Changing meals preserves the daily total. The model tests cover saved foods, empty days, missing targets and other clients' totals. |
 | Add a 167.5 lb check-in in Profile, edit it to 169 lb, then delete it. | Profile previously kept showing 150.4 lb. The tile and chart now use the new reading and return to the previous one after deletion. Same-day readings use insertion order. |
 | Inspect a goal's progress bar, change chart range, then switch to a client with no readings. | The goal exposes its percentage to the browser accessibility tree. Changing range collapses the readings list. Empty charts and PRs show no invented measurement. A new PR goal also appeared on Home. |
 | Cancel a photo preview, reject a mismatched file, then choose two valid photos in reverse date order. | The comparison put the earlier photo on the left at 320, 390 and 800 CSS px. Back returned to the gallery. Switching to Jordan showed his empty gallery. |

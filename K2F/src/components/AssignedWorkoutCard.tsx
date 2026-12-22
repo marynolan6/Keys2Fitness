@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
 import { ActionFace } from "@/components/ActionButton";
-import { colors, radii, spacing, textStyles, typography } from "@/theme";
+import { actionColors, colors, radii, spacing, textStyles, typography } from "@/theme";
 import type { AssignedWorkout } from "@/workouts/workout";
 import { countLabel } from "@/workouts/workoutLabels";
 import { getWorkoutCardLabels, type WorkoutSession } from "@/workouts/workoutSessionModel";
@@ -32,18 +33,20 @@ export function AssignedWorkoutCard({ workout, onOpen, session = null }: Props) 
   ].filter(Boolean).join(" · ");
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PulsePressable
       accessibilityLabel={`${labels.action}: ${workout.title}. ${labels.status}. ${summary}`}
       accessibilityHint={labels.continuing ? "Continues your saved workout progress" : "Opens the assigned workout details"}
       onPress={() => onOpen(workout.id, labels.continuing)}
-      style={({ pressed }) => [styles.card, styles.featured, pressed && styles.pressed]}
+      pressColor={actionColors.primary.pressed}
+      style={[styles.card, styles.featured]}
     >
-      <Text style={styles.status}>{labels.status}</Text>
-      <Text style={textStyles.page}>{workout.title}</Text>
-      <Text style={styles.summary}>{summary}</Text>
-      <View style={styles.action}><ActionFace label={`${labels.action} →`} /></View>
-    </Pressable>
+      {tint => <>
+        <Text style={styles.status}>{labels.status}</Text>
+        <Text style={textStyles.page}>{workout.title}</Text>
+        <Text style={styles.summary}>{summary}</Text>
+        <ActionFace style={styles.action} label={`${labels.action} →`}>{tint}</ActionFace>
+      </>}
+    </PulsePressable>
   );
 }
 
@@ -56,10 +59,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
-  pressed: { backgroundColor: colors.surfaceMuted },
   status: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "700" },
   featured: { borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark },
   title: textStyles.section,
   summary: { color: colors.textMuted, fontSize: typography.body },
-  action: { marginTop: spacing.sm },
+  action: { marginTop: spacing.sm + spacing.xs },
 });

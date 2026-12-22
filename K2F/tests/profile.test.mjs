@@ -2,6 +2,28 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { defaultProfile, normalizeProfile, restoreProfile, validateProfile } from "../src/profile/profile.ts";
+import { quickActions, restoreShortcuts, selectedActions, shortcutRequest } from "../src/profile/quickActions.ts";
+
+test("saved shortcuts ignore duplicates, removed actions and actions for the other role", () => {
+  const stored = ["goal", "message", null, "food", "goal", "retired"];
+  assert.deepEqual(restoreShortcuts("client", stored), ["food", "goal"]);
+  assert.deepEqual(restoreShortcuts("coach", stored), ["message"]);
+  for (const invalid of [null, "food", [], ["message"]]) {
+    assert.deepEqual(restoreShortcuts("client", invalid), ["food", "exercise", "checkIn", "goal"]);
+  }
+});
+
+test("launcher actions use the selected menu order and only accept known action IDs", () => {
+  const items = selectedActions("client", ["checkIn", "message", "food", "food"]);
+  assert.deepEqual(items.map(item => item.label), ["Log food", "Add check-in"]);
+  assert.deepEqual(selectedActions("coach", ["food", "checkIn"]), []);
+  for (const [role, actions] of Object.entries(quickActions)) {
+    for (const { id } of actions) assert.deepEqual(shortcutRequest(id), { role, id });
+  }
+  for (const invalid of [null, "", "Log food", "/client/home", "__proto__", { id: "food" }]) {
+    assert.equal(shortcutRequest(invalid), null);
+  }
+});
 
 test("rejects invalid profile fields and accepts valid imperial measurements", () => {
   assert.deepEqual(validateProfile(defaultProfile), {});

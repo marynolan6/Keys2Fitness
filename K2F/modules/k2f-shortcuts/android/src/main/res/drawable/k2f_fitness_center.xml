@@ -1,0 +1,5 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="32" android:viewportHeight="32">
+  <group android:rotation="-45" android:pivotX="16" android:pivotY="16">
+    <path android:fillColor="@color/k2f_shortcut" android:pathData="M3,12h3v8H3zM7,9h3v14H7zM10,14.5h12v3H10zM22,9h3v14h-3zM26,12h3v8h-3z"/>
+  </group>
+</vector>

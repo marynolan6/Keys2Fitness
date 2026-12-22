@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { ActionButton } from "@/components/ActionButton";
 import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { useLocalDay } from "@/hooks/useLocalDay";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import type { ClientNutrition } from "@/nutrition/nutritionRepository";
 import { colors, radii, spacing, textStyles } from "@/theme";
 import { calendarDateLabel } from "@/utils/calendarDate";
@@ -21,21 +22,18 @@ export default function DailyNutritionSummary({ diary, initialDate, saveEntry, d
   const [date, setDate] = useState(() => diaryDateOrToday(initialDate, today));
   const [editor, setEditor] = useState<{ meal: Meal; entry?: FoodEntry; list?: FoodFilter["list"] } | null>(null);
   const [feedback, setFeedback] = useState("");
+  useQuickAction(() => {
+    setDate(today);
+    setFeedback("");
+    setEditor({ meal: "Breakfast" });
+  });
   const day = getDailyNutrition(diary.entries, date);
   const context = `${clientName} · ${calendarDateLabel(date)}`;
   return <View style={{ gap: spacing.md }}>
     <DiaryDayNavigator date={date} today={today} onChange={(next) => { setDate(next); setFeedback(""); }} />
     <NutritionProgress totals={day.totals} goals={diary.plan.targets} context={context} />
-    <View style={local.library}>
-      <Text accessibilityRole="header" style={textStyles.label}>Your food library</Text>
-      <Text style={textStyles.meta}>Saved servings stay here for this demo session.</Text>
-      <ActionRow>
-        <ActionButton secondary label={`Saved foods (${diary.savedFoods.length})`}
-          onPress={() => setEditor({ meal: "Breakfast", list: "Saved foods" })} />
-        <ActionButton secondary label={`Favorites (${diary.savedFoods.filter(item => item.favorite).length})`}
-          onPress={() => setEditor({ meal: "Breakfast", list: "Favorites" })} />
-      </ActionRow>
-    </View>
+    <ActionButton secondary label={`Saved foods (${diary.savedFoods.length})`}
+      onPress={() => setEditor({ meal: "Breakfast", list: "Saved foods" })} />
     {!editor && !!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
     <DailyMealLog day={day} actions={{ search: () => setEditor({ meal: "Breakfast", list: "Sample catalog" }),
       add: (meal) => setEditor({ meal }), edit: (entry) => setEditor({ meal: entry.meal, entry }) }} />
@@ -52,6 +50,5 @@ export default function DailyNutritionSummary({ diary, initialDate, saveEntry, d
 }
 
 const local = StyleSheet.create({
-  library: { gap: spacing.sm },
   tip: { padding: spacing.md, gap: spacing.xs, borderRadius: radii.card, backgroundColor: colors.lake },
 });

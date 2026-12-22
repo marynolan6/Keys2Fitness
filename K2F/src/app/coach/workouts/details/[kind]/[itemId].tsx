@@ -6,8 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCoachClientsState } from "@/clients/clientStore";
 import { ExerciseRecommendationEditor } from "@/components/ExerciseRecommendationEditor";
 import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
-import { BackButton } from "@/components/BackButton";
-import { K2FBrand, PageTitle } from "@/components/K2FBrand";
+import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
@@ -34,8 +33,7 @@ export default function WorkoutLibraryDetailsScreen() {
 
   return <ThemedBackground><TabScrollView key={`${kind}:${itemId}`} style={styles.screen} keyboardShouldPersistTaps="handled"
     contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
-    <K2FBrand coach />
-    <BackButton accessibilityLabel={from === "calendar" ? "Back to workout calendar" : "Back to workout library"} onPress={back} />
+    <SectionMasthead coach backLabel={from === "calendar" ? "Back to workout calendar" : "Back to workout library"} onBack={back} />
     {state.status !== "ready" ? <><PageTitle>Workout details</PageTitle>
       <WorkoutLibraryLoadStatus state={state} retry={() => { void workoutLibrary.load(); }} /></> :
       item ? <WorkoutLibraryDetails item={item} clientId={clientId} onRemoved={back} /> : <View style={styles.card}>

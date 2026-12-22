@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SymbolView } from "expo-symbols";
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
 import { colors, layout, radii, spacing, typography } from "@/theme";
 import { Expandable } from "@/components/Expandable";
@@ -32,18 +33,18 @@ export function WorkoutCoachNoteCard({ note, sessionLabel, style, collapsible = 
       accessibilityLabel={collapsible ? undefined : `Note from your coach for ${sessionLabel}. ${byline}. ${note.text}`}
     >
       {collapsible ? <>
-        <Pressable accessibilityRole="button"
+        <PulsePressable
           accessibilityLabel={`${expanded ? "Collapse" : "Expand"} coach's note`}
           accessibilityHint={`Note for ${sessionLabel}`}
           aria-expanded={expanded}
           onPress={() => setExpanded((current) => !current)}
-          style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
+          style={styles.toggle}>
           <Text style={[styles.heading, styles.eyebrow]}>COACH&apos;S NOTE</Text>
           <SymbolView name={expanded
             ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
             : { ios: "chevron.down", android: "expand_more", web: "expand_more" }}
             size={spacing.lg} tintColor={colors.primaryDark} />
-        </Pressable>
+        </PulsePressable>
         <Expandable expanded={expanded}>{details}</Expandable>
       </> : <>
         <Text style={styles.eyebrow}>COACH&apos;S NOTE</Text>
@@ -58,7 +59,6 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: "row", alignItems: "center", gap: spacing.md,
     minHeight: layout.minTouchTarget, borderRadius: radii.control },
   heading: { flex: 1 },
-  pressed: { backgroundColor: colors.surfaceMuted },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

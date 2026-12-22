@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -26,11 +27,11 @@ export function DemoWorkoutClientPicker({ context = "workout" }: { context?: "wo
           <Text style={styles.muted}>Preview this client&apos;s sample workouts, history, messages and nutrition.</Text>
           <ScrollView contentContainerStyle={styles.field}>
             {loadStatus !== "ready" && <Text style={styles.error}>Demo clients are not available right now.</Text>}
-            {loadStatus === "ready" && clients.map((client) => <Pressable key={client.id} accessibilityRole="radio"
+            {loadStatus === "ready" && clients.map((client) => <PulsePressable key={client.id} accessibilityRole="radio"
               accessibilityLabel={`Preview ${context === "nutrition" ? "nutrition" : "workouts"} for ${client.name}`} accessibilityState={{ selected: client.id === state.data.previewClientId, disabled: busy }}
-              disabled={busy} onPress={() => { void preview.choose(client.id); }} style={({ pressed }) => [styles.catalogRow, pressed && styles.pressed]}>
+              disabled={busy} onPress={() => { void preview.choose(client.id); }} style={styles.catalogRow}>
               <Text style={styles.label}>{client.name}</Text>
-            </Pressable>)}
+            </PulsePressable>)}
           </ScrollView>
           {preview.state.status === "error" && <Text accessibilityRole="alert" style={styles.error}>{preview.state.message}</Text>}
           <BuilderButton label="Close demo client picker" secondary disabled={busy} onPress={() => preview.dispatch({ type: "close" })} />

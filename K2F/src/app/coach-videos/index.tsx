@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
@@ -49,12 +50,11 @@ function VideoRow({ video }: { video: VideoSubmission }) {
   const date = formatVideoDate(isPending ? video.submittedAt : video.reviewedAt ?? video.submittedAt);
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PulsePressable
       accessibilityLabel={`${video.clientName}, ${video.title}, ${isPending ? `awaiting review, submitted ${date}` : `reviewed ${date}`}`}
       accessibilityHint={isPending ? "Opens the video to review" : "Opens the video and your feedback"}
       onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: video.id } })}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={styles.card}
     >
       <ClientAvatar name={video.clientName} />
       <View style={styles.cardText}>
@@ -63,7 +63,7 @@ function VideoRow({ video }: { video: VideoSubmission }) {
         <Text style={textStyles.meta}>{isPending ? `Submitted ${date}` : `Reviewed ${date}`}</Text>
       </View>
       <SymbolView name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }} size={spacing.md} tintColor={colors.primaryDark} />
-    </Pressable>
+    </PulsePressable>
   );
 }
 
@@ -85,9 +85,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: layout.minTouchTarget,
     padding: spacing.md,
-  },
-  pressed: {
-    backgroundColor: colors.surfaceMuted,
   },
   cardText: {
     flex: 1,

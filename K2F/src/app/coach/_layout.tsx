@@ -1,9 +1,9 @@
 import { Tabs } from "expo-router";
-import { AppTabBar } from "@/components/AppTabBar";
+import { AppTabs } from "@/components/AppTabBar";
 
 export default function CoachLayout() {
   return (
-    <Tabs backBehavior="history" screenOptions={{ headerShown: false }} tabBar={(props) => <AppTabBar {...props} role="coach" />}>
+    <AppTabs role="coach">
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="client_list" options={{ title: "Client List" }} />
       <Tabs.Screen name="messages" options={{ title: "Messages" }} />
@@ -12,6 +12,6 @@ export default function CoachLayout() {
       {/* AppTabBar filters these out visually; keep them navigable. */}
       <Tabs.Screen name="subscreens/preferences" options={{ title: "Preferences" }} />
       <Tabs.Screen name="subscreens/settings" options={{ title: "Account settings" }} />
-    </Tabs>
+    </AppTabs>
   );
 }

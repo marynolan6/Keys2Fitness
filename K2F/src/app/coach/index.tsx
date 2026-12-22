@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
 import { getActiveClients } from "@/clients/mockClients";
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { CoachDashboardPanel, type CoachPanel } from "@/components/CoachDashboardPanel";
 import { DashboardGreeting } from "@/components/DashboardGreeting";
 import { DashboardGrid } from "@/components/DashboardGrid";
@@ -42,7 +42,7 @@ export default function CoachHome() {
     activities.length ? `${count(activities.length, "workout")} in the last 7 days` : "No workouts in the last 7 days.";
 
   return <ThemedBackground variant="home">
-    <TabScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
+    <TabScrollView overScrollMode="never" bounces={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
       <K2FBrand coach />
       <DashboardGreeting name={name} />
       <View style={styles.inbox}>
@@ -65,6 +65,10 @@ export default function CoachHome() {
           onPress: loadStatus === "error" ? reloadCoachClients : () => setPanel("clients") },
         { id: "activity", title: "Client Activity", summary: activitySummary, action: "View recent activity", onPress: () => setPanel("activity") },
       ]} />
+      <ActionRow>
+        <ActionButton label="Workout Library" secondary onPress={() => router.navigate("/coach/workouts")} />
+        <ActionButton label="Check-ins" secondary onPress={() => router.push("/coach-checkins")} />
+      </ActionRow>
     </TabScrollView>
     {panel && <CoachDashboardPanel panel={panel} clients={activeClients} messages={messages} activities={activities}
       activitySummary={activitySummary} onClose={() => setPanel(null)} onClient={(clientId) => router.push(panel === "messages"

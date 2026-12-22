@@ -10,6 +10,7 @@ Use the shared blue/white palette, screen gradient, typography, spacing, radii, 
 - **Make states match behavior.** Show press feedback, preserve visible keyboard focus, and give each control an accessible role and action label. If an action is unavailable, distinguish it visually, disable activation, and expose the disabled state to assistive technology. Check the default, pressed, and disabled states at narrow width with large text.
 - Use [`ActionButton`](../src/components/ActionButton.tsx) for primary, secondary and destructive actions. Keep the visible fill at least 40 dp high and the tap area at least 48 dp high. Let both grow for larger text. A single full-width action uses an oval inset 8 dp on each side. Use `ActionFace` inside a card that already handles the press.
 - Wrap related buttons in `ActionRow`. Buttons on the same line share the available width, with 12 dp corners and an 8 dp gap. If a button needs a line of its own, it fills the row as an oval. Use `inline` for a short action beside other content, such as **Edit** in a profile header. It gets 12 dp corners and a minimum width of 72 dp. Back and selection controls keep their outlines.
+- The workout timer sets `paired` on `ActionRow` from the session state. [Resume and its companion button](images/workout-paused.png) use 12 dp corners from the first frame, even when large text puts them on separate lines. A single timer action stays oval.
 
 [Android examples: assignment, profile and goal actions](images/action-rows.png). At 390 and 800 dp, the assignment and goal shortcuts fit side by side. At 320 dp with 1.5× text, both pairs stacked. The shorter **Edit** and **Delete** actions still fit together on a goal.
 
@@ -21,14 +22,19 @@ On Android, both date buttons measured 50 × 50 dp at 320 dp with 1.5× text, 39
 
 [See the check-in confirmation, coach's note and quick access on Android](images/motion-and-actions.png).
 
-- Give immediate press feedback. Use `success` and [`useSaveConfirmation`](../src/hooks/useSaveConfirmation.ts) only after a write succeeds. A check and **Saved** replace the action for 900 ms. The form blocks repeat taps. On failure, keep the draft and show the error. Never wait for an animation to log a set or send a message.
+- Keep the original `ActionButton` label in place for layout. Pass `saving` while the write is pending and `success` with [`useSaveConfirmation`](../src/hooks/useSaveConfirmation.ts) after it succeeds. **Saving…** and **Saved** must not resize either button or change how the row wraps. Pulse the green fill for 460 ms. Show **Saved** for 900 ms without a checkmark and block repeat taps. On failure, keep the draft and show the error.
+- In the [food picker](images/food-button-feedback.png), **Save food** pulses green. Keep the disabled **Saved** label after the pulse. Offer **Remove** in Saved foods.
+- On [Your goals](images/goal-save.png), show the same confirmation for Save goal and Update goal before closing the editor.
+- Use [`PulsePressable`](../src/components/PulsePressable.tsx) for menu rows, Back, tappable cards and custom controls. `ActionButton` already uses it. On press or pointer entry, the [fill fades back over 340 ms](images/press-feedback.png). Use `colors.pressTint` on light backgrounds and the matching pressed color on filled buttons. Keep the tint inside the visible shape, even when the touch target is larger. Do not add a box, animate the border or move the label.
+- Keep keyboard focus and selected filters visible. Disabled controls skip the pulse. With reduced motion on, show a steady tint while pressed. The four bottom tabs and the center + or × always use a steady pressed color.
 - Use [`Expandable`](../src/components/Expandable.tsx) for a coach's note, optional measurements, nutrition details and template actions. Leave the control in place and reveal the content below it. The panel measures the full content at the current width. Opening takes 230 ms and closing takes 170 ms. A second tap can reverse the transition.
-- Keep progress labels current while a changed bar catches up over 150 ms. The quick-access button rotates 45 degrees and turns red as the panel rises. Use the same progress value for the panel, backdrop and button.
-- [`MotionProvider`](../src/components/Motion.tsx) follows the system setting, including changes while the app is open. Import `Modal` from that module for sheets and dialogs. With reduced motion on, show the resulting state without a slide, rotation or pulse. Keep the text, color and checkmark.
+- Keep progress labels current while a changed bar catches up over 150 ms.
+- The quick-access menu opens over 300 ms, slowing as it settles above the oval. It closes in 170 ms. Use one progress value for the panel, backdrop and button so the plus rotates 45 degrees and turns red as the panel rises.
+- [`MotionProvider`](../src/components/Motion.tsx) follows the system setting, including changes while the app is open. Import `Modal` from that module for sheets and dialogs. With reduced motion on, skip the slide, rotation or pulse. Keep the text, color and workout completion checks.
 
 ## Back buttons
 
-Use the same compact [`BackButton`](../src/components/BackButton.tsx) on client and coach screens and detail sheets. Its outline fits the platform chevron and visible **Back** label with 8 dp of padding on each side. The label scales, the touch target stays at least 48 × 48 dp, and `ActionButton` supplies press feedback and keyboard focus. On branded detail pages, `SectionMasthead` places Back on the leading edge below the brand and above the title. In Messaging, keep Back at the leading edge of the fixed header so scrolling, search and typing never move it offscreen.
+Use the shared [`BackButton`](../src/components/BackButton.tsx) on client and coach screens and detail sheets. Show only the chevron. Give the button a contextual Back label for screen readers and a touch target of at least 48 × 48 dp. `SectionMasthead` places it beside the brand. `SheetHeading` places it beside the sheet title. In Messaging, keep it at the leading edge of the fixed header so scrolling, search and typing never move it offscreen.
 
 ```tsx
 <SectionMasthead coach backLabel="Back from video review" onBack={goBack} />
@@ -40,7 +46,13 @@ The caller owns navigation. Return to the entry screen with the same client or l
 
 [Client chat](images/client-messages.png) · [Coach inbox and conversation](images/coach-messages.png) · [Coach video review masthead](images/video-review-back.png)
 
-On Android, the Back button in each Messaging header measured 80 × 48 dp at 390 and 800 dp wide. At 320 dp with 1.5× text it grew to 98 × 48 dp. Its bounds stayed fixed while scrolling and while the keyboard was open.
+## Keyboard and forms
+
+Keep the header and composer outside the scrolling conversation in [`MessageThread`](../src/messages/MessageThread.tsx). The [draft and Send button](images/message-keyboard.png) sit above the keyboard. Hide the tab bar and remove its scroll clearance while typing. Restore the bar when the keyboard closes. Use [`KeyboardViewport`](../src/components/KeyboardViewport.tsx) for Android and mobile web, and automatic keyboard insets for iOS forms. In the [food editor](images/food-editor-keyboard.png), keep the footer above the keyboard and scroll the active input into view when focus or layout changes.
+
+Leaving Profile has the same effect as Cancel for unsaved edits. The [Quick actions switches](images/quick-action-preferences.png) save separately when toggled. For a goal, check-in, food or workout draft, preserve the choice to keep editing or discard changes when navigating away.
+
+On Android, the Messaging chevron measured 48 × 48 dp at 390 and 800 dp and at 320 dp with 1.5× text. The draft and Send stayed above the keyboard. Mobile Chromium checks at the same widths simulated the keyboard by reducing the visual viewport height.
 
 ## Required screen branding
 
@@ -52,7 +64,7 @@ Every new or modified client and coach tab, section, and detail screen must show
 - **Messaging exception:** the Messages tabs and individual conversations show the list title or participant name instead of a brand row. Redirects have no screen content, and task dialogs do not repeat their parent screen's header. Keep the brand out of the bottom tab bar.
 - **Dashboards:** use `DashboardGreeting` with the device's local clock: morning before noon, afternoon until 6 pm, evening until midnight. Use the signed-in coach's first name or `Coach`. The client keeps its selected demo/profile name. Both roles use `DashboardGrid` for four equal-height shortcuts. Stack them on compact or large-text layouts without truncating counts or actions.
 - **Client Home layout preview:** put today's scheduled workout first and the current goal second. Keep Recent messages, Nutrition, Workout calendar and Workout history in the shortcut grid below the goal. Preserve Continue for an unfinished workout and keep the demo client picker below the shortcuts. [Preview the layout](images/client-home-layout-preview.png).
-- **Coach Home:** lead with the form-check inbox and its **Review oldest video** action. Keep the four shortcut tiles below it on phones and tablets. **Video reviews** shows how many client videos still need feedback and opens the full queue, even at zero. **Recent Messages** counts unread messages. Check-ins and Workout Library are in the **+** menu.
+- **Coach Home:** lead with the form-check inbox and its **Review oldest video** action. Keep the four shortcut tiles below it on phones and tablets. **Video reviews** shows how many client videos still need feedback and opens the full queue, even at zero. **Recent Messages** counts unread messages. Place Workout Library and Check-ins below the tiles.
 - Change sizing in [`src/theme.ts`](../src/theme.ts), not in individual screens.
 
 ### Check on every code change
@@ -74,31 +86,35 @@ Client and coach use one bottom navigation design. Both tab layouts render [`App
 **Plus inside the floating oval.** Android: [Resting bars](images/floating-nav-android.png) · [Open menus](images/quick-access-android.png) · [Original design comparison](images/floating-nav-both-roles.png).
 
 - The bar is a white oval with a subtle border and shadow. At 390 dp it is 358 dp wide and 72 dp high. Its dark-blue, 56 dp plus sits between tabs two and three with 8 dp above and below. Keep the whole button inside the oval.
-- The active icon and label are blue; other tabs use `navigation.inactiveTint`. A press uses dark-blue ink on a muted background. The highlight clears on release.
+- The active icon and label are blue; other tabs use `navigation.inactiveTint`. A press uses dark-blue ink on a muted oval. The highlight clears on release.
 - Four visible tabs, retaining the existing role-specific icon symbols and order.
 - Overlay the oval on the full-height tab screen. Content stays visible and scrollable above, beside, and below it. Only the oval has a background and shadow. Leave 16 dp on each side plus the safe-area insets, and at least 24 dp below the bar and 4 dp clear of the bottom safe area. Center it on tablets at a maximum width of 600 dp.
 - Use [`TabScrollView`](../src/components/TabScrollView.tsx) for a tab screen's main scroll view. The bar reports its measured height, including the bottom inset, to Expo Router. Apply that clearance at the end of the scrollable content so the last action can move above the oval. Use the same height to position pinned controls such as the message composer. Nested lists, modal sheets, and screens outside tabs do not need the bar inset.
 - Use `navigation` in `src/theme.ts` for the oval, button, badge and shadows. All five controls have targets of at least 48 × 48 dp. Keep keyboard focus in visual order, including the center button.
 - Anchor icon counters at the top right, with the badge extending 8 dp past the icon's right edge. Wider counts grow to the left.
 - When the oval is too narrow for one-line captions at the user's text size, show icons and keep the full accessible tab names. The scrollable quick-access menu also provides full-size labels.
-- Show extra destinations only in the menu, not as additional bottom tabs. Preferences and Account settings remain associated with the coach Profile tab.
-- Slide the panel up from the oval and stop `spacing.sm` (8 dp) above it. Round all four corners with `radii.card`. Cap its width at `navigation.menuMaxWidth` (288 dp) and leave at least 36 dp clear at each end. Keep the bar's position, outline, shadow and touch area the same throughout. Skip the animation when reduced motion is on.
-- Center each icon and label together. Highlight the current destination and expose its selected state. Only the list scrolls. The plus becomes a white × on a red circle in the same spot. Tap it or the backdrop, press Android Back or press Escape on web to dismiss. The four tabs still work while the menu is open.
+- Keep destinations reachable through Home or Profile when someone removes a shortcut. Preferences and Account settings remain associated with the coach Profile tab.
+- Keep one bar mounted in the screen's window. Moving it into a modal makes it blink on Android. Slide the panel up from the oval and stop `spacing.sm` (8 dp) above it. Round all four corners with `radii.card`. Cap its width at `navigation.menuMaxWidth` (288 dp) and leave at least 36 dp clear at each end. Keep the bar's position, outline, shadow and touch area the same throughout. Skip the animation when reduced motion is on.
+- Center each action icon and label together. Only the active tab has a selected state. Only the list scrolls. The plus becomes a white × on a red circle in the same spot. Tap it or the backdrop, press Android Back or press Escape on web to dismiss. The four tabs still work while the menu is open.
 
 ### Role destinations
 
 | Role | Visible tabs | Quick-access items |
 | --- | --- | --- |
-| Client | Home, Progress, Messages, Profile | Home, Workout, Workout calendar, Workout history, Nutrition, Messages, Progress, Profile |
-| Coach | Home, Client List, Messages, Profile | Home, Workout Library, Workout calendar, Check-ins, Video reviews, Messages, Profile, Preferences, Account settings |
+| Client | Home, Progress, Messages, Profile | Log food, Log exercise, Add check-in, Add goal |
+| Coach | Home, Client List, Messages, Profile | Create workout, Message a client, Review next video, Review check-ins |
 
-Nutrition opens the daily nutrition screen. Client Workout opens the active or assigned workout for the preview client. Check-ins and Video reviews are root-stack destinations; Android Back returns to the coach screen.
+All four actions start enabled. Keep at least one. Choices persist on this device separately for each role and signed-in account. Clients choose them on Profile. Coaches open Preferences on Profile. Each launch opens the relevant task even if its screen is already open.
+
+The [app icon shortcuts](images/home-screen-shortcuts.png) use the same action list and launch handlers as the + menu. The operating system controls the order, appearance and number of visible shortcuts. Send only action IDs, titles and icons to the launcher. Resolve the current workout, client or pending video inside the app.
 
 **Floating menu checks:** On the Android emulator, the bar and center button kept the same bounds for both roles at 320 dp with 1.5× text, 390 dp, about 411 dp at 420 dpi, and 800 dp. At 390 dp, the 286 dp panel sat 8 dp above the 358 dp bar. Mobile Chromium checks covered tapping the gap to dismiss, Escape, focus returning to the plus and reduced motion. See the [client](client-quick-access-testing.md) and [coach](coach-quick-access-testing.md) walkthroughs.
 
+Record the transition as well as checking the final layout. In demo 1.0.12, the bar briefly disappeared or moved up even though its final position was correct. After the fix, the bar stayed in place across 235 recorded Android frames over three open and close cycles per role. The [Android smoke test](../tests/tab-overlay-smoke.py) checks that the menu stays in the same window and that Back closes it before any expanded nutrition details.
+
 On the 390 dp Android emulator, the spacing adjustment moved both the one-digit client badge and two-digit coach badge 4 dp left and the bar 4 dp down. Both badges fit on one line at 320 dp with 1.5× text and at 800 dp. Opening Messages cleared the client's unread badge.
 
-[Before and after: scrolling Nutrition past the oval](images/floating-nav-scroll-through.png). On a 390 × 844 mobile web viewport, the old footer clipped the page at 732 px. The scroll view now extends to 844 px. On Android, a swipe starting in the curved corner scrolled the diary, while tapping the white surface over a hidden **Add food** button did not activate it. Checked the last client and coach actions at 320 dp with 1.5× text, 390 dp, and 800 dp. At 390 dp the composer stayed above the bar with the keyboard open. The workout note shortcut and the final exercise actions also cleared the oval. To repeat the diary check with Expo Go, run `python3 -B tests/tab-overlay-smoke.py --base-url exp://YOUR-METRO-HOST:PORT` from `K2F/`.
+[Before and after: scrolling Nutrition past the oval](images/floating-nav-scroll-through.png). On a 390 × 844 mobile web viewport, the old footer clipped the page at 732 px. The scroll view now extends to 844 px. On Android, a swipe starting in the curved corner scrolled the diary, while tapping the white surface over a hidden **Add food** button did not activate it. The workout note shortcut and the final exercise actions also cleared the oval. To repeat the diary check with Expo Go, run `python3 -B tests/tab-overlay-smoke.py --base-url exp://YOUR-METRO-HOST:PORT` from `K2F/`.
 
 ## Local design candidate: 1.0.5
 

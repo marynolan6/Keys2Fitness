@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BackButton } from "@/components/BackButton";
+import { StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { BuilderButton, BuilderField, builderStyles } from "@/components/WorkoutBuilderControls";
 import { foodEntryErrors, meals, nutrientLabels, nutrients, type FoodEntry, type FoodValues, type Meal } from "@/utils/nutrition";
 import { colors, layout, radii, spacing, typography } from "@/theme";
@@ -40,10 +40,10 @@ export function FoodEntryEditor({ initialMeal, entry, initialList = "Recent", da
   const controls = <>
     <Text style={builderStyles.label}>Meal</Text>
     <View style={styles.meals} accessibilityRole="radiogroup" accessibilityLabel="Meal">
-      {meals.map((choice) => <Pressable accessibilityRole="radio" accessibilityLabel={choice} aria-checked={choice === meal} key={choice}
-        onPress={() => setMeal(choice)} style={({ pressed }) => [styles.meal, choice === meal && styles.selected, pressed && builderStyles.pressed]}>
+      {meals.map((choice) => <PulsePressable accessibilityRole="radio" accessibilityLabel={choice} aria-checked={choice === meal} key={choice}
+        pressColor={choice === meal ? colors.primaryDeep : undefined} onPress={() => setMeal(choice)} style={[styles.meal, choice === meal && styles.selected]}>
         <Text style={[styles.mealText, choice === meal && styles.selectedText]}>{choice}</Text>
-      </Pressable>)}
+      </PulsePressable>)}
     </View>
     <BuilderButton label="Also save to my foods" selected={saveToLibrary} onPress={() => setSaveToLibrary(!saveToLibrary)} />
     {entry && <BuilderButton label={`Delete ${entry.name}`} secondary onPress={() => { setConfirmDelete(true); setWriteError(""); }} />}
@@ -72,14 +72,13 @@ function ManualFoodEditor({ food, context, selectionChanged, onBack, onClose, on
       calories: Number(form.calories), protein: Number(form.protein), carbs: Number(form.carbs), fats: Number(form.fats) });
   }
   if (guard.confirmation || deleteReview) return <>{guard.confirmation || deleteReview}</>;
-  const back = () => guard.leave(onBack ?? onClose);
-  return <NutritionDialog title={!onBack ? "Edit food" : food ? "Log food again" : "Add food"} closeLabel="Cancel" onClose={() => guard.leave(onClose)} onBack={back}
+  return <NutritionDialog title={!onBack ? "Edit food" : food ? "Log food again" : "Add food"} closeLabel="Cancel" onClose={() => guard.leave(onClose)}
+    onBack={onBack && (() => guard.leave(onBack))}
     message={(attempted && Object.values(errors)[0]) || writeError}
     primary={{ label: !onBack ? "Save changes" : food ? "Add to diary" : "Save food", onPress: saveManual }}>
     {dirty && <UnsavedLabel />}
-    {onBack && <BackButton accessibilityLabel="Back to food picker" onPress={back} />}
     <Text style={builderStyles.muted}>{context}</Text>
-    {food && onBack && <Text style={builderStyles.muted}>These values are for the saved serving. Adjust them if your serving is different.</Text>}
+    {food && onBack && <Text style={builderStyles.muted}>Adjust the serving and nutrition values if your portion is different.</Text>}
     <BuilderField label="Food name" value={form.name} error={attempted ? errors.name : undefined} onChange={(value) => field("name", value)} />
     <BuilderField label="Serving" value={form.serving} error={attempted ? errors.serving : undefined} onChange={(value) => field("serving", value)} />
     {nutrients.map((key) => <BuilderField key={key} label={`${nutrientLabels[key].label} (${nutrientLabels[key].unit})`}
@@ -92,6 +91,6 @@ const styles = StyleSheet.create({
   meals: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   meal: { minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, paddingHorizontal: spacing.sm, justifyContent: "center", borderRadius: radii.control, backgroundColor: colors.surfaceMuted },
   selected: { backgroundColor: colors.primaryDark },
-  mealText: { color: colors.primaryDark, fontSize: typography.label },
+  mealText: { color: colors.primaryDeep, fontSize: typography.label },
   selectedText: { color: colors.surface, fontWeight: "600" },
 });

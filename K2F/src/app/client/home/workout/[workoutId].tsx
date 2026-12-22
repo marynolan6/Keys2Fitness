@@ -1,7 +1,6 @@
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { ConfirmationPulse } from "@/components/ConfirmationPulse";
-import { BackButton } from "@/components/BackButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
@@ -15,12 +14,14 @@ import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { WorkoutProgressIndicator } from "@/components/WorkoutProgressIndicator";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getWorkoutCardLabels } from "@/workouts/workoutSessionModel";
 import { elapsedWorkoutTime, formatWorkoutTime } from "@/workouts/workoutTimer";
 import { useWorkoutSession } from "@/hooks/useWorkoutSession";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import type { WorkoutTimerAction } from "@/workouts/workoutSessionService";
 
 import { getWorkoutCoachNote } from "@/workouts/coachNote";
@@ -45,9 +46,8 @@ export default function WorkoutDetails() {
 
     if (!workout) {
       return (
-        <BrandedPage underNativeHeader title="Workout unavailable">
+        <BrandedPage underNativeHeader title="Workout unavailable" back={{ label: "Back to dashboard", onPress: () => router.dismissTo("/client/home") }}>
           <Text style={styles.subtitle}>This workout could not be found.</Text>
-          <BackButton accessibilityLabel="Back to dashboard" onPress={() => router.dismissTo("/client/home")} />
         </BrandedPage>
       );
     }
@@ -55,7 +55,8 @@ export default function WorkoutDetails() {
     return <WorkoutContent key={workout.id} workout={workout} resumeRequest={resume} />;
 }
 
-type WorkoutOverlay = { kind: "details" | "sets" | "alternatives"; exerciseId: string } | { kind: "note" | "finish" | "end" };
+type WorkoutOverlay = { kind: "details" | "sets" | "alternatives"; exerciseId: string }
+  | { kind: "log"; choice?: string } | { kind: "note" | "finish" | "end" };
 
 function WorkoutContent({ workout, resumeRequest }: { workout: AssignedWorkout; resumeRequest?: string }) {
     const { width, fontScale } = useWindowDimensions();
@@ -65,19 +66,24 @@ function WorkoutContent({ workout, resumeRequest }: { workout: AssignedWorkout; 
     const { exercises, timer, outcome, now, isLoadingSession, isSavingSession, sessionLoadFailed,
       sessionError, progressSaveError, sessionDisabled, toggleExercise } = session;
     const [overlay, setOverlay] = useState<WorkoutOverlay | null>(null);
+    useQuickAction(() => setOverlay({ kind: "log" }), session.state.status === "ready");
     const [noteScrolledAway, setNoteScrolledAway] = useState(false);
     const noteCardBottom = useRef<number | null>(null);
     const selectedExercise = overlay && "exerciseId" in overlay
       ? exercises.find((exercise) => exercise.id === overlay.exerciseId) ?? null : null;
     const confirmation = overlay?.kind === "finish" || overlay?.kind === "end" ? overlay.kind : null;
     const isPaused = timer.status === "paused";
-    async function changeSession(action: WorkoutTimerAction) {
-      if (await session.changeSession(action)) setOverlay(null);
+    async function changeSession(action: WorkoutTimerAction, exerciseId?: string) {
+      if (await session.changeSession(action)) setOverlay(exerciseId ? { kind: "sets", exerciseId } : null);
     }
+    // An ended log can have different exercises than the coach's next prescription.
+    const choices = timer.status === "ended" ? workout.exercises : exercises;
+    const startLabel = isPaused ? "Resume" : timer.status === "ended" ? "Start New Workout" : "Start Workout";
 
     const summary = getWorkoutProgress(exercises);
     const showFinish = summary.isComplete && (isPaused || timer.status === "running");
-    const stackTimer = compact || ((showFinish || isPaused) && width < layout.maxContentWidth);
+    const pairedActions = showFinish || isPaused;
+    const stackTimer = compact || (pairedActions && width < layout.maxContentWidth);
     const coachNote = getWorkoutCoachNote(workout);
     const sessionLabel = [workout.title, workout.scheduleLabel].filter(Boolean).join(" · ");
     const noteStatusText = [
@@ -107,7 +113,6 @@ if (sessionLoadFailed) {
 return (
     <ThemedBackground>
       <View style={styles.pinnedProgress}><K2FBrand /><WorkoutProgressIndicator progress={summary} /></View>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <TabScrollView
         contentContainerStyle={styles.content}
         bottomSpacing={coachNote ? layout.minTouchTarget + spacing.lg + spacing.md : spacing.md}
@@ -145,12 +150,12 @@ return (
                 {formatWorkoutTime(elapsedWorkoutTime(timer, now))}
               </Text>
             </View>
-            <ActionRow style={!stackTimer && styles.sessionActions}>
+            <ActionRow paired={pairedActions} style={!stackTimer && styles.sessionActions}>
               {timer.status === "ended" ? (
-                <ActionButton label="Start New Workout" disabled={isSavingSession} onPress={() => changeSession("start")} />
+                <ActionButton label={startLabel} disabled={isSavingSession} onPress={() => changeSession("start")} />
               ) : <>
                 <ActionButton disabled={isSavingSession} secondary={timer.status === "running" || summary.isComplete}
-                  label={isSavingSession ? "Saving..." : timer.status === "ready" ? "Start Workout" : isPaused ? "Resume" : "Ⅱ Pause Workout"}
+                  label={isSavingSession ? "Saving..." : timer.status === "running" ? "Ⅱ Pause Workout" : startLabel}
                   onPress={() => changeSession(timer.status === "ready" ? "start" : isPaused ? "resume" : "pause")} />
                 {showFinish ?
                   <ActionButton label="Finish Workout" disabled={isSavingSession} onPress={() => setOverlay({ kind: "finish" })} /> :
@@ -191,7 +196,7 @@ return (
                   {exercise.actualSets?.filter((set) => set.completed ?? exercise.completed).length ?? 0} of {countLabel(exercise.actualSets?.length ?? 0, "set")} confirmed
                 </Text>}
               </View>
-              <Pressable
+              <PulsePressable
                 accessibilityRole="checkbox"
                 accessibilityLabel={`${name} completed`}
                 aria-checked={exercise.completed}
@@ -199,14 +204,11 @@ return (
                 accessibilityState={{ checked: exercise.completed, disabled: sessionDisabled || exercise.actualSets?.length === 0 }}
                 onPress={() => toggleExercise(exercise.id)}
                 accessibilityHint="Checks or unchecks every set. Checking accepts suggested values for any empty fields on unconfirmed sets."
-                style={({ pressed }) => [
-                  styles.checkbox,
-                  exercise.completed && styles.checkboxCompleted,
-                  pressed && styles.buttonPressed,
-                ]}
+                pressColor={exercise.completed ? colors.achievedDeep : undefined}
+                style={[styles.checkbox, exercise.completed && styles.checkboxCompleted]}
               >
                 {exercise.completed && <ConfirmationPulse><Text style={styles.checkmark}>✓</Text></ConfirmationPulse>}
-              </Pressable>
+              </PulsePressable>
             </View>
             {timer.status !== "ready" && <RecordedSets exercise={exercise} preview={timer.status !== "ended"} />}
 
@@ -223,7 +225,6 @@ return (
           );
         })}
       </TabScrollView>
-      </KeyboardAvoidingView>
       {coachNote && noteScrolledAway && !overlay && (
         <CoachNoteButton onPress={() => setOverlay({ kind: "note" })} />
       )}
@@ -248,10 +249,21 @@ return (
       />
       <ExerciseSetsModal
         exercise={overlay?.kind === "sets" ? selectedExercise : null}
+        picker={overlay?.kind === "log" && <>
+          <Text style={styles.exerciseName}>{workout.title}</Text>
+          <Text style={styles.sessionMessage}>{choices.length ? "Choose an exercise to log sets." : "No exercises assigned."}</Text>
+          {choices.map(exercise => <ActionButton key={exercise.id} label={performedExerciseName(exercise)}
+            disabled={isSavingSession} selected={overlay.choice === exercise.id}
+            onPress={() => setOverlay(timer.status === "running" ? { kind: "sets", exerciseId: exercise.id }
+              : { kind: "log", choice: exercise.id })} />)}
+          {timer.status !== "running" && <ActionButton label={startLabel} disabled={!overlay.choice || isSavingSession}
+            onPress={() => changeSession(isPaused ? "resume" : "start", overlay.choice)} />}
+          {!!sessionError && <Text accessibilityRole="alert" style={styles.sessionMessage}>{sessionError}</Text>}
+        </>}
         status={timer.status}
         progress={summary}
         disabled={sessionDisabled}
-        onClose={() => setOverlay(null)}
+        onClose={() => { if (!isSavingSession) setOverlay(null); }}
         onChange={(setId, field, value) => {
           if (selectedExercise) session.updateSet(selectedExercise.id, setId, field, value);
         }}
@@ -293,7 +305,6 @@ return (
 
 const styles = StyleSheet.create({
   pinnedProgress: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
-  screen: { flex: 1 },
   timerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   timerRowCompact: { flexDirection: "column", alignItems: "stretch", gap: spacing.sm },
   timerSummary: { flex: 1, gap: spacing.xs },
@@ -400,5 +411,4 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   buttonRow: { marginTop: spacing.md },
-  buttonPressed: { opacity: 0.75 },
 });

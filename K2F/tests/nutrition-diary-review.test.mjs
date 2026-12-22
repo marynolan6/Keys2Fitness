@@ -54,7 +54,7 @@ test("roster search selects the check-ins for that ID, including a client with n
   assert.deepEqual(getCoachClientCheckIns("missing"), []);
 });
 
-test("each nutrition target round-trips independently without changing the reviewed day, tip, favorites or other client", () => {
+test("each nutrition target round-trips independently without changing the reviewed day, tip, saved foods or other client", () => {
   const repo = repository(), before = repo.getState(), initial = before.alex;
   const expected = { ...initial.plan.targets };
   for (const [key, text, value] of [["protein", ".5", 0.5], ["carbs", "40.", 40], ["calories", "0", 0], ["fats", " ", null]]) {

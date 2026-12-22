@@ -1,14 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { useCallback, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useCallback } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { MessagingHeader } from "@/messages/MessageFeatures";
@@ -20,9 +12,8 @@ import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 // K2F-282: Find the selected client's profile using their ID.
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
-import { actionColors, colors, layout, radii, spacing, typography } from "@/theme";
-
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { actionColors, colors, radii, spacing, typography } from "@/theme";
+import { MessageThread } from "@/messages/MessageThread";
 
 export default function CoachConversation() {
   const { clientId, from } = useLocalSearchParams<{ clientId: string; from?: string }>();
@@ -31,12 +22,9 @@ export default function CoachConversation() {
 
 function Conversation({ clientId, from }: { clientId: string; from?: string }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const backLabel = from === "profile" ? "Back to client profile" : from === "dashboard" ? "Back to coach home" : "Back to Messages";
   const messages = useMessages();
   const videos = useVideoSubmissions();
-  const scrollViewRef = useRef<ScrollViewInstance>(null);
-  const lastScrolledId = useRef<string | undefined>(undefined);
 
   // K2F-282: Retrieve the client selected from the Messages list.
   // Each client has a unique ID, so profiles won't get mixed up.
@@ -49,24 +37,12 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
 
   return (
     <ThemedBackground>
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={insets.top}
-      >
-      <MessagingHeader title={selectedClient?.name ?? "Client unavailable"} avatar={!!selectedClient} subtitle={selectedClient?.goal}
+      <MessageThread header={
+        <MessagingHeader title={selectedClient?.name ?? "Client unavailable"} avatar={!!selectedClient} subtitle={selectedClient?.goal}
         backLabel={backLabel} onBack={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
           pathname: "/coach-client/[clientId]", params: { clientId },
-        } : from === "dashboard" ? "/coach" : "/coach/messages")} />
-      <ScrollView
-        ref={scrollViewRef}
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => {
-          const id = orderedMessages.at(-1)?.id;
-          if (id !== lastScrolledId.current) { lastScrolledId.current = id; scrollViewRef.current?.scrollToEnd({ animated: true }); }
-        }}
-      >
+        } : from === "dashboard" ? "/coach" : "/coach/messages")} />}
+        composer={selectedClient && <MessageComposer client={selectedClient} role="coach" />}>
         {/* K2F-282: Display a message when the client has no
             conversation history yet.
         */}
@@ -125,29 +101,13 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
             </View>
           );
         })}
-      </ScrollView>
-      {selectedClient && <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <MessageComposer client={selectedClient} role="coach" />
-      </View>}
-      </KeyboardAvoidingView>
+      </MessageThread>
     </ThemedBackground>
   );
 }
 
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  container: {
-    flexGrow: 1,
-    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
-    padding: spacing.lg,
-  },
-  composer: {
-    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.sm,
-  },
-
   timestamp: {
     color: colors.textMuted,
     fontSize: typography.label,
