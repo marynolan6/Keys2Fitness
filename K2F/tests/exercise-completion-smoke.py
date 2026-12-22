@@ -48,8 +48,7 @@ def main():
     assert checkbox.get("enabled") == "false", "Paused checkbox must be disabled"
     tap(checkbox)
     assert_summary("All exercises complete")
-    tap(matching(snapshot(), "Open quick access menu")[0])
-    tap(matching(wait_for("Close quick access menu"), "Home")[0])
+    tap(matching(snapshot(), "Home")[0])
     # Reenter through the actual dashboard card, creating a new workout view.
     tap(scroll_to("Continue workout →"))
     wait_for("Upper Body Strength")

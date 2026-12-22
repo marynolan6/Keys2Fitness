@@ -1,6 +1,6 @@
 import { router, useIsFocused, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
 import { ActionButton } from "@/components/ActionButton";
@@ -45,9 +45,9 @@ export function CoachNutritionScreen({ view }: { view: ViewName }) {
   }
   const day = client && data && view !== "goals" ? getDailyNutrition(data.entries, date) : undefined;
 
-  return <ThemedBackground><KeyboardAvoidingView style={styles.screen} enabled={view === "goals"} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+  return <ThemedBackground>
     <ScrollView key={clientId} style={{ marginTop: insets.top }} contentContainerStyle={[styles.content, wide && styles.wide, { paddingBottom: insets.bottom + spacing.lg }]}
-      stickyHeaderIndices={day ? [1] : undefined} keyboardShouldPersistTaps="handled">
+      stickyHeaderIndices={day ? [1] : undefined} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={styles.section}>
         <SectionMasthead coach backLabel={!client && loadStatus === "ready" ? "Back to client list" : `Back to ${backLabel}`} onBack={back} />
         <PageTitle>{client ? `${titles[view]} for ${client.name}` : titles[view]}</PageTitle>
@@ -87,7 +87,7 @@ export function CoachNutritionScreen({ view }: { view: ViewName }) {
           {focused && <ClientPreview key={client.id} clientId={client.id} name={client.name} date={date} />}
         </>}
     </ScrollView>
-  </KeyboardAvoidingView></ThemedBackground>;
+  </ThemedBackground>;
 }
 
 function ClientPreview({ clientId, name, date }: { clientId: string; name: string; date: string }) {
@@ -111,7 +111,6 @@ function ClientPreview({ clientId, name, date }: { clientId: string; name: strin
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.md, gap: spacing.md },
   wide: { maxWidth: layout.workspaceWidth }, section: { gap: spacing.md }, columns: { flexDirection: "row", alignItems: "flex-start" },
   column: { flex: 1, minWidth: 0 }, sticky: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border },

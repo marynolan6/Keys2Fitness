@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClientAvatar } from "@/components/ClientAvatar";
@@ -27,14 +28,14 @@ export function CoachDashboardPanel({ panel, clients, messages, activities, acti
         <ScrollView contentContainerStyle={styles.list}>
           {!rows.length && <Text style={styles.body}>{panel === "activity" ? activitySummary : panel === "clients" ? "No active clients yet." : "No unread client messages."}</Text>}
           {rows.map(({ id, clientId, name, detail, time }) => (
-            <Pressable key={id} accessibilityRole="button" accessibilityLabel={panel === "messages" ? `Open conversation with ${name}: ${detail}` : undefined}
-              onPress={() => { onClose(); onClient(clientId); }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+            <PulsePressable key={id} accessibilityLabel={panel === "messages" ? `Open conversation with ${name}: ${detail}` : undefined}
+              onPress={() => { onClose(); onClient(clientId); }} style={styles.row}>
               <ClientAvatar name={name} size={layout.minTouchTarget} />
               <View style={styles.copy}>
                 <Text style={styles.name}>{name}</Text><Text style={styles.body}>{detail}</Text>
                 {time ? <Text style={styles.meta}>{time}</Text> : null}
               </View>
-            </Pressable>
+            </PulsePressable>
           ))}
         </ScrollView>
         <ActionButton label="Close" secondary onPress={onClose} />
@@ -59,5 +60,4 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: typography.body, fontWeight: "700" },
   body: { color: colors.textMuted, fontSize: typography.body },
   meta: { color: colors.textMuted, fontSize: typography.caption },
-  pressed: { opacity: 0.75 },
 });

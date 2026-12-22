@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -36,17 +37,17 @@ export function PrescriptionStepper({ label, exerciseName, value, onChange, min,
   return <View style={builderStyles.stepperField}>
     <Text style={builderStyles.label}>{label}</Text>
     <View style={builderStyles.stepper}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${label} for ${exerciseName}`} disabled={disabled}
-        onPress={() => adjust(-step)} style={({ pressed }) => [builderStyles.stepButton, pressed && builderStyles.pressed]}>
+      <PulsePressable accessibilityLabel={`Decrease ${label} for ${exerciseName}`} disabled={disabled}
+        onPress={() => adjust(-step)} style={builderStyles.stepButton}>
         <Text style={builderStyles.stepText}>−</Text>
-      </Pressable>
+      </PulsePressable>
       <TextInput accessibilityLabel={`${label} for ${exerciseName}`} value={value} onChangeText={onChange}
         keyboardType={step === 1 ? "number-pad" : "decimal-pad"} editable={!disabled}
         style={[builderStyles.stepInput, error && builderStyles.invalid]} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${label} for ${exerciseName}`} disabled={disabled}
-        onPress={() => adjust(step)} style={({ pressed }) => [builderStyles.stepButton, pressed && builderStyles.pressed]}>
+      <PulsePressable accessibilityLabel={`Increase ${label} for ${exerciseName}`} disabled={disabled}
+        onPress={() => adjust(step)} style={builderStyles.stepButton}>
         <Text style={builderStyles.stepText}>+</Text>
-      </Pressable>
+      </PulsePressable>
     </View>
     {error && <Text accessibilityRole="alert" style={builderStyles.error}>{error}</Text>}
   </View>;
@@ -64,10 +65,10 @@ export function ClientAssignmentPicker({ clients, loadStatus, selected, onChange
   if (!clients.length) return <Text style={builderStyles.muted}>No clients available to assign yet. You can still save a template.</Text>;
   return <View style={builderStyles.field}>{clients.map((client) => {
     const checked = selected.includes(client.id);
-    return <Pressable key={client.id} accessibilityRole="checkbox" accessibilityLabel={`Assign to ${client.name}`}
+    return <PulsePressable key={client.id} accessibilityRole="checkbox" accessibilityLabel={`Assign to ${client.name}`}
       accessibilityState={{ checked, disabled }} disabled={disabled}
       onPress={() => onChange(checked ? selected.filter((id) => id !== client.id) : [...selected, client.id])}
-      style={({ pressed }) => [builderStyles.clientRow, checked && builderStyles.selected, pressed && builderStyles.pressed]}>
+      style={[builderStyles.clientRow, checked && builderStyles.selected]}>
       <View style={[builderStyles.checkbox, checked && builderStyles.checkboxChecked]}>
         {checked && <Text style={builderStyles.check}>✓</Text>}
       </View>
@@ -76,7 +77,7 @@ export function ClientAssignmentPicker({ clients, loadStatus, selected, onChange
         <Text style={builderStyles.label}>{client.name}</Text>
         <Text style={builderStyles.muted}>{client.status === "inactive" ? "Inactive client" : client.goal}</Text>
       </View>
-    </Pressable>;
+    </PulsePressable>;
   })}</View>;
 }
 
@@ -89,17 +90,18 @@ export function ExercisePicker({ title, onSelect, onClose, catalog = exerciseCat
   const query = search.trim().toLowerCase();
   const results = catalog.filter((exercise) => exercise.name.toLowerCase().includes(query));
   return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={builderStyles.screen}>
     <View style={[builderStyles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
       <View accessibilityViewIsModal style={builderStyles.modal}>
         <Text accessibilityRole="header" style={builderStyles.heading}>{title}</Text>
-        <BuilderField label={allowCustom ? "Search exercises or enter a custom name" : "Search lifts"} value={search} onChange={setSearch} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={builderStyles.field}>
-          {results.map((exercise) => <Pressable key={exercise.name} accessibilityRole="button"
+          <BuilderField label={allowCustom ? "Search exercises or enter a custom name" : "Search lifts"} value={search} onChange={setSearch} />
+          {results.map((exercise) => <PulsePressable key={exercise.name}
             accessibilityLabel={`Choose ${exercise.name}`} onPress={() => onSelect(exercise)}
-            style={({ pressed }) => [builderStyles.catalogRow, pressed && builderStyles.pressed]}>
+            style={builderStyles.catalogRow}>
             <Text style={builderStyles.label}>{exercise.name}</Text>
             <Text style={builderStyles.muted}>{exercise.instructions}</Text>
-          </Pressable>)}
+          </PulsePressable>)}
           {allowCustom && query.length > 0 && !catalog.some((exercise) => exercise.name.toLowerCase() === query) &&
             <BuilderButton label={`Use custom exercise: ${search.trim()}`} secondary
               onPress={() => onSelect({ name: search.trim(), instructions: "" })} />}
@@ -108,6 +110,7 @@ export function ExercisePicker({ title, onSelect, onClose, catalog = exerciseCat
         <BuilderButton label="Close exercise picker" secondary onPress={onClose} />
       </View>
     </View>
+    </KeyboardAvoidingView>
   </Modal>;
 }
 
@@ -131,7 +134,6 @@ export const builderStyles = StyleSheet.create({
     color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, padding: spacing.sm },
   multiline: { minHeight: layout.minTouchTarget * 2 },
   invalid: { borderColor: colors.danger },
-  pressed: { opacity: 0.75 },
   disabled: { opacity: 0.5 },
   selected: { backgroundColor: colors.surfaceMuted },
   clientRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm,
@@ -142,8 +144,8 @@ export const builderStyles = StyleSheet.create({
   check: { color: colors.surface, fontSize: typography.body },
   stepperField: { gap: spacing.xs, flexGrow: 1 },
   stepper: { flexDirection: "row", backgroundColor: colors.surfaceMuted, borderRadius: radii.control, alignItems: "center" },
-  stepButton: { minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget, alignItems: "center", justifyContent: "center" },
-  stepText: { color: colors.primaryDark, fontSize: typography.heading },
+  stepButton: { minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: radii.control },
+  stepText: { color: colors.primaryDeep, fontSize: typography.heading },
   stepInput: { flex: 1, minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget, textAlign: "center",
     color: colors.text, fontSize: typography.body, borderWidth: 1, borderColor: colors.border, borderRadius: radii.control },
   overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing.md },

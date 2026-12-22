@@ -23,7 +23,7 @@ export function ProgressEmptyState({ profileDetails, onMessageCoach }: ProgressE
         No progress recorded yet
       </Text>
       <Text style={styles.body}>
-        Your stats and check-in history will appear here after your first check-in with your coach.
+        Your latest weight will appear here after your first check-in. Open Progress to see your history.
       </Text>
 
       <View style={styles.trackedBox}>
@@ -43,8 +43,7 @@ export function ProgressEmptyState({ profileDetails, onMessageCoach }: ProgressE
         </Text>
       )}
 
-      <ActionButton label="Book your first check-in" onPress={onMessageCoach} style={styles.primaryButton} />
-      <Text style={styles.hint}>Opens Messages so you can arrange it with your coach.</Text>
+      <ActionButton label="Message your coach" onPress={onMessageCoach} style={styles.primaryButton} />
     </View>
   );
 }
@@ -110,10 +109,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   primaryButton: { marginTop: spacing.md },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 12,
-    marginTop: spacing.xs,
-    textAlign: "center",
-  },
 });

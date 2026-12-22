@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useQuickAction } from "@/hooks/useQuickAction";
+import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
+import { Keyboard, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
 import type { CheckIn } from "@/checkins/checkIn";
 import { localDateString } from "@/checkins/checkInForm";
@@ -29,21 +32,27 @@ import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography
 type GoalAction = { kind: "add" } | { id: string; kind: "edit" | "confirm-delete" } | null;
 
 // K2F-130: the client's goals (sample data) with create, edit and delete.
-export function GoalManager({ clientId, clientName, goals, checkIns, records, initiallyAdding }: {
+export function GoalManager({ clientId, clientName, goals, checkIns, records, initiallyAdding, reveal }: {
+  reveal: () => void;
   clientId: string; clientName: string; goals: readonly FitnessGoal[]; checkIns: readonly CheckIn[]; records?: LiftRecords; initiallyAdding: boolean;
 }) {
   const [action, setAction] = useState<GoalAction>(initiallyAdding ? { kind: "add" } : null);
   const [feedback, setFeedback] = useState("");
+  const { saved, confirmSave } = useSaveConfirmation(() => {
+    setAction(null);
+    setFeedback(`Goal saved for ${clientName}.`);
+    reveal();
+  });
   const leave = useGuardedNavigation();
   const open = (next: GoalAction) => leave(() => { setFeedback(""); setAction(next); });
+  useQuickAction(() => { reveal(); open({ kind: "add" }); }, !saved);
   const { width, fontScale } = useWindowDimensions();
 
   const save = (values: GoalValues, previous?: FitnessGoal) => {
     const goal = buildGoal(previous?.id ?? newGoalId(), values, checkIns, localDateString(), previous, records);
     if (previous) updateGoal(clientId, goal);
     else addGoal(clientId, goal);
-    setFeedback(`Goal saved for ${clientName}.`);
-    setAction(null);
+    confirmSave();
   };
 
   return (
@@ -51,13 +60,13 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
       <View style={styles.headerRow}>
         <Text style={textStyles.meta}>Demo goals for {clientName} · reset on reload.</Text>
         {action?.kind !== "add" && (
-          <ActionButton inline label="Add goal" onPress={() => open({ kind: "add" })} />
+          <ActionButton inline label="Add goal" disabled={saved} onPress={() => open({ kind: "add" })} />
         )}
       </View>
 
       {!!feedback && <Text accessibilityLiveRegion="polite" style={textStyles.label}>{feedback}</Text>}
       {action?.kind === "add" && (
-        <GoalForm initialDraft={emptyGoalDraft()} records={records} onSave={(values) => save(values)} onCancel={() => setAction(null)} />
+        <GoalForm initialDraft={emptyGoalDraft()} records={records} saved={saved} onSave={save} onCancel={() => setAction(null)} />
       )}
 
       {goals.length === 0 && action?.kind !== "add" ? (
@@ -69,7 +78,7 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
           <GoalForm
             key={goal.id}
             initialDraft={draftFromGoal(goal)}
-            previous={goal} records={records}
+            previous={goal} records={records} saved={saved}
             onSave={(values) => save(values, goal)}
             onCancel={() => setAction(null)}
           />
@@ -157,18 +166,19 @@ function GoalRow({ goal, recordsUnavailable, confirmingDelete, onEdit, onAskDele
 
 type GoalFormProps = {
   initialDraft: GoalDraft;
+  saved: boolean;
   previous?: FitnessGoal; records?: LiftRecords;
   onSave: (values: GoalValues) => void;
   onCancel: () => void;
 };
 
-function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFormProps) {
+function GoalForm({ initialDraft, previous, records, saved, onSave, onCancel }: GoalFormProps) {
   const [draft, setDraft] = useState(initialDraft);
   const [errors, setErrors] = useState<Partial<Record<GoalField, string>>>({});
   const info = goalTypeInfo(draft.type);
   const [pickingLift, setPickingLift] = useState(false);
   const dirty = useDraftChanged([draft.type, draft.lift ?? "", draft.targetValue, draft.targetDate]);
-  const guard = useUnsavedChanges(dirty, onCancel);
+  const guard = useUnsavedChanges(dirty && !saved, onCancel, saved);
 
   const update = (field: GoalField) => (text: string) => {
     setDraft((current) => ({ ...current, [field]: text }));
@@ -176,21 +186,24 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
   };
 
   const submit = () => {
+    if (saved) return;
     const result = validateGoal(draft, localDateString(), records, previous);
-    if (result.ok) onSave(result.values);
-    else setErrors(result.errors);
+    if (!result.ok) { setErrors(result.errors); return; }
+    Keyboard.dismiss();
+    onSave(result.values);
   };
 
   return (
     <View style={styles.form}>
       <Text style={styles.label} nativeID="goal-type-label">Goal type</Text>
-      {dirty && <UnsavedLabel />}
+      {dirty && (saved ? <Text style={textStyles.label}>Goal saved</Text> : <UnsavedLabel />)}
       <View style={styles.typeRow} accessibilityRole="radiogroup" accessibilityLabelledBy="goal-type-label">
         {GOAL_TYPES.map(({ type, label }) => {
           const selected = draft.type === type;
           return (
-            <Pressable
+            <PulsePressable
               key={type}
+              disabled={saved}
               accessibilityRole="radio"
               accessibilityLabel={label} aria-checked={selected}
               onPress={() => {
@@ -198,17 +211,18 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
                 setDraft((current) => ({ type, targetValue: "", targetDate: current.targetDate }));
                 setErrors({});
               }}
-              style={({ pressed }) => [styles.typeOption, selected && styles.typeOptionSelected, pressed && styles.pressed]}
+              pressColor={selected ? colors.primaryDeep : undefined}
+              style={[styles.typeOption, selected && styles.typeOptionSelected]}
             >
               <Text style={[styles.typeOptionText, selected && styles.typeOptionTextSelected]}>{label}</Text>
-            </Pressable>
+            </PulsePressable>
           );
         })}
       </View>
 
       {draft.type === "lift-pr" && <>
         <Text style={textStyles.meta}>Track your heaviest confirmed set for one lift.</Text>
-        <ActionButton secondary label={draft.lift ?? "Choose a lift"} accessibilityLabel={draft.lift ? `Change lift: ${draft.lift}` : "Choose a lift"}
+        <ActionButton secondary disabled={saved} label={draft.lift ?? "Choose a lift"} accessibilityLabel={draft.lift ? `Change lift: ${draft.lift}` : "Choose a lift"}
           onPress={() => { Keyboard.dismiss(); setPickingLift(true); }} />
         {!!errors.lift && <Text style={styles.error} accessibilityRole="alert">{errors.lift}</Text>}
         {pickingLift && <ExercisePicker title="Choose a lift" catalog={liftCatalog} allowCustom={false} onClose={() => setPickingLift(false)}
@@ -217,6 +231,7 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
       <Field
         label={draft.type === "lift-pr" ? "Target PR (lb)" : `Target ${info.label.toLowerCase()} (${info.displayUnit})`}
         value={draft.targetValue}
+        disabled={saved}
         error={errors.targetValue}
         placeholder={info.displayUnit === "lb" ? "e.g. 150" : "e.g. 30"}
         keyboardType="decimal-pad"
@@ -226,6 +241,7 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
         label="Target date"
         hint="YYYY-MM-DD"
         value={draft.targetDate}
+        disabled={saved}
         error={errors.targetDate}
         keyboardType="numbers-and-punctuation"
         onChangeText={update("targetDate")}
@@ -235,8 +251,8 @@ function GoalForm({ initialDraft, previous, records, onSave, onCancel }: GoalFor
         <Text style={styles.summary} accessibilityRole="alert">Nothing was saved. Fix the fields marked in red.</Text>
       ) : null}
       <ActionRow>
-        <ActionButton label="Cancel" secondary onPress={() => guard.leave(onCancel)} />
-        <ActionButton label={previous ? "Update goal" : "Save goal"} disabled={draft.type === "lift-pr" && !records} onPress={submit} />
+        <ActionButton label="Cancel" secondary disabled={saved} onPress={() => guard.leave(onCancel)} />
+        <ActionButton label={previous ? "Update goal" : "Save goal"} success={saved} disabled={draft.type === "lift-pr" && !records} onPress={submit} />
       </ActionRow>
       {draft.type === "lift-pr" && !records && <Text style={textStyles.meta}>Workout history must load before you can save a PR goal.</Text>}
       {guard.confirmation}
@@ -251,11 +267,11 @@ type FieldProps = {
   error?: string;
   placeholder?: string;
   keyboardType: "decimal-pad" | "numbers-and-punctuation";
-  autoFocus?: boolean;
+  disabled: boolean;
   onChangeText: (text: string) => void;
 };
 
-function Field({ label, hint, value, error, placeholder, keyboardType, autoFocus, onChangeText }: FieldProps) {
+function Field({ label, hint, value, error, placeholder, keyboardType, disabled, onChangeText }: FieldProps) {
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -263,7 +279,7 @@ function Field({ label, hint, value, error, placeholder, keyboardType, autoFocus
         accessibilityLabel={hint ? `${label}, ${hint}` : label}
         accessibilityHint={error}
         aria-invalid={!!error}
-        autoFocus={autoFocus}
+        editable={!disabled}
         keyboardType={keyboardType}
         onChangeText={onChangeText}
         placeholder={placeholder ?? hint}
@@ -337,9 +353,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: typography.label,
     fontWeight: "600",
-  },
-  pressed: {
-    opacity: 0.8,
   },
   form: {
     backgroundColor: colors.surfaceMuted,

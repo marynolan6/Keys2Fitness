@@ -3,7 +3,6 @@ import {
   FlatList,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -18,10 +17,10 @@ import {
 
 // Reuse the existing Keys2Fitness gradient
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { K2FBrand, PageTitle } from "@/components/K2FBrand";
+import { PulsePressable } from "@/components/PulsePressable";
+import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { coachCheckIns } from "@/checkins/coachCheckIns";
 import { CoachCheckInDetails } from "@/components/CoachClientCheckInSummary";
-import { BackButton } from "@/components/BackButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
@@ -41,9 +40,7 @@ export default function RecentCheckIns() {
         // Header displayed above the list
         ListHeaderComponent={
           <View style={styles.header}>
-            <K2FBrand coach />
-            {/* Return to the coach dashboard */}
-            <BackButton accessibilityLabel="Back to coach home" onPress={() => router.dismissTo("/coach")} />
+            <SectionMasthead coach backLabel="Back to coach home" onBack={() => router.dismissTo("/coach")} />
 
             <PageTitle>Recent Check-ins</PageTitle>
             <Text style={styles.subtitle}>
@@ -53,9 +50,8 @@ export default function RecentCheckIns() {
         }
 
         renderItem={({ item, index }) => (
-            <TouchableOpacity
+            <PulsePressable
                 style={styles.card}
-                accessibilityRole="button"
                 accessibilityLabel={`View ${item.clientName}'s progress`}
                 onPress={() => {
                 // K2F-264: Open the selected client's progress
@@ -86,7 +82,7 @@ export default function RecentCheckIns() {
 
             <CoachCheckInDetails entry={item} />
 
-            </TouchableOpacity>
+            </PulsePressable>
         )}
 
         // Show this message when no check-ins exist

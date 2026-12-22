@@ -5,13 +5,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCoachClients } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { K2FBrand, PageTitle } from "@/components/K2FBrand";
+import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { ExerciseRecommendationEditor } from "@/components/ExerciseRecommendationEditor";
 import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
 import { ActionRow } from "@/components/ActionButton";
-import { BackButton } from "@/components/BackButton";
 import { getCoachTip } from "@/workouts/coachTips";
 import { getWorkoutCoachNote } from "@/workouts/coachNote";
 import { assignmentForDisplay } from "@/workouts/workoutAssignmentLookup";
@@ -39,8 +38,7 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
 
   return <ThemedBackground><ScrollView style={styles.screen} contentContainerStyle={[styles.content,
     { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]}>
-    <K2FBrand coach />
-    <BackButton accessibilityLabel="Back to client profile" onPress={() => router.dismissTo({ pathname: "/coach-client/[clientId]", params: { clientId } })} />
+    <SectionMasthead coach backLabel="Back to client profile" onBack={() => router.dismissTo({ pathname: "/coach-client/[clientId]", params: { clientId } })} />
     <PageTitle style={styles.title}>{client ? `Workouts for ${client.name}` : "Client unavailable"}</PageTitle>
     <Text style={styles.muted}>Local prototype · assigned workout copies and coach notes on this device.</Text>
     {client && <>

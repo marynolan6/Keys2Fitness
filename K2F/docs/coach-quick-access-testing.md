@@ -2,18 +2,24 @@
 
 ## Floating menu
 
-1. Choose **Coach login** and tap **+**. Compare the [open menus](images/quick-access-android.png). The coach gets **Workout Library** in the list and **Client List** on the bar. On a short screen, scroll to **Account settings**. The 8 dp gap, the × and all four tabs should stay in place.
-2. Close with **×**, the backdrop, Android Back or Escape on web. Reopen and choose **Check-ins**. Back should restore the bar. Repeat with **Video reviews**.
-3. With the menu open, tap the **Messages** tab. Type a client name, tap **+**, then **×**. The keyboard should hide, Messages should be selected and the search should keep its text.
-4. In **Workout Library**, start a new workout and enter a name. Choose **Check-ins** from the menu, then **Keep Editing**. Check the name. Reopen the menu, tap the **Messages** tab and choose **Discard Changes**. The inbox should open.
+Choose **Coach login** and tap **+**. Compare the [open menus](images/quick-access-android.png). Close with **×**, the backdrop, Android Back or Escape on web.
+
+Hold **Message a client** for half a second. The [light blue tint](images/press-feedback.png) should fade while you hold, with no extra outline. Release to open the inbox. Turn on reduced motion and repeat the press. The tint should now stay until release. On web, use Tab to check that keyboard focus remains visible.
+
+1. **Create workout** opens [Workout Library with Templates selected](images/workout-templates.png). Choose Assigned workouts, search for a name and dismiss the keyboard. Repeat the shortcut. Check that Templates is selected, the search is clear and the list starts at the top. Tap **Create workout** in the library to open the builder. Enter a name and try the shortcut again. **Keep Editing** preserves the name. **Discard Changes** returns to Templates.
+2. **Message a client** focuses the recipient search. Type a name, open a conversation, and send a message. The header chevron returns to the filtered inbox.
+3. **Review next video** opens the oldest pending submission. After the final review, the same action opens the queue with no videos waiting.
+4. Open **Profile**, then **Preferences**. Change the [Quick actions](images/quick-action-preferences.png) and reopen the menu. Check that the client role has its own selection.
 
 The Android emulator checks covered scrolling, dismissal, Check-ins and search text. Mobile Chromium checks covered Video reviews, Escape, keyboard focus and both draft choices. See the [shared navigation standard and tested sizes](theme-standards.md#bottom-navigation) and the [client walkthrough](client-quick-access-testing.md#floating-menu). Physical devices, iOS and spoken screen-reader output remain untested.
 
-Keep menu-only routes registered. `AppTabBar` filters the visible tabs by icon. In this Expo Router version `href: null` redirects away from the destination.
+Keep the extra routes registered. `AppTabBar` filters the visible tabs by icon. In this Expo Router version `href: null` redirects away from the destination.
 
 ## Coach dashboard and video reviews
 
-The [coach dashboard](images/coach-dashboard.png) has one scrolling page: the form-check inbox followed by Video reviews, Recent Messages, Active Clients and Client Activity. The separate notifications feed in demo 1.0.10 has been removed. Check-ins and Workout Library are available from the **+** menu.
+The [coach dashboard](images/coach-dashboard.png) has one scrolling page. Below the form-check inbox are Video reviews, Recent Messages, Active Clients and Client Activity. Scroll past the tiles for **Workout Library** and **Check-ins**. The library also links to the workout calendar.
+
+In demo 1.0.15, swipe past either end, open and close the + menu, then switch to Profile and return. The dashboard should stop at each end without stretching. On the API 37 emulator at 440 dpi, the tiles stayed within the scroll limits during the repeated swipes that triggered a bounce in 1.0.14. At 320 dp with 1.5× text, 390 dp and 800 dp, the bottom actions kept their position after returning from Profile.
 
 To check it with fresh demo data:
 

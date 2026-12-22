@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { colors, layout, radii, spacing, textStyles } from "@/theme";
 import { findConversationVideo, formatVideoDate, type VideoSubmission } from "@/videoReviews/videoReview";
 import { ChatVideoSheet } from "./ChatVideoSheet";
@@ -17,16 +18,16 @@ export function VideoMessageCard({ message, submissions, onReview }: { message: 
   const timestamp = `${formatVideoDate(message.createdAt)} · ${new Date(message.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
   const own = message.senderType === (onReview ? "coach" : "client");
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={demo ? `Open coach demo: ${video.title}` : `${onReview ? "Review video" : "Open video and feedback"}: ${video.title}. ${status}`}
+    <PulsePressable accessibilityLabel={demo ? `Open coach demo: ${video.title}` : `${onReview ? "Review video" : "Open video and feedback"}: ${video.title}. ${status}`}
       accessibilityHint={`${timestamp}${caption ? `. ${caption}` : ""}`}
       onPress={() => { Keyboard.dismiss(); if (review && onReview) onReview(review.id); else setOpen(true); }}
-      style={({ pressed }) => [styles.card, own && styles.own, pressed && styles.pressed]}>
+      style={[styles.card, own && styles.own]}>
       <Text style={textStyles.eyebrow}>{demo ? "Coach demo" : review?.isSample ? "Sample workout video" : "Workout video"}</Text>
       <Text style={textStyles.label}>{video.title}</Text>
       {!!caption && <Text style={textStyles.body}>{caption}</Text>}
       <Text style={textStyles.meta}>{status ? `${status} · ` : ""}{timestamp}</Text>
       <Text style={styles.link}>{demo ? "View demo" : onReview ? "Open review" : "View video and feedback"}</Text>
-    </Pressable>
+    </PulsePressable>
     {open && <ChatVideoSheet title={demo ? "Coach demo" : "Video and feedback"} name={video.title} uri={video.uri} backLabel="Back to conversation" onClose={() => setOpen(false)}>
       <Text style={textStyles.meta}>{message.sender} · {timestamp}{review?.isSample ? " · Sample clip" : ""}</Text>
       {!!caption && <Text style={textStyles.body}>{caption}</Text>}
@@ -44,6 +45,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs, borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radii.button, backgroundColor: colors.surface },
   own: { alignSelf: "flex-end", backgroundColor: colors.surfaceMuted },
   link: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
-  pressed: { backgroundColor: colors.border },
   feedback: { gap: spacing.sm },
 });

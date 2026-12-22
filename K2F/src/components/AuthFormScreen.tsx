@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { K2FBrand } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
@@ -8,14 +8,12 @@ import { colors, layout, radii, spacing, textStyles, typography } from "@/theme"
 export function AuthFormScreen({ children }: PropsWithChildren) {
   return <ThemedBackground variant="welcome">
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <View style={styles.column}>
             <K2FBrand variant="welcome" />
             <View style={styles.card}>{children}</View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
     </SafeAreaView>
   </ThemedBackground>;
 }

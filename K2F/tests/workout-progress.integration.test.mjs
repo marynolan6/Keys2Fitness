@@ -1,12 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { registerWorkoutTypes, memoryStorage } from "./helpers/workout-test-support.mjs";
+import { registerWorkoutTypes, memoryStorage, legacySession } from "./helpers/workout-test-support.mjs";
 const hooks = registerWorkoutTypes();
 const { createWorkoutSessionStore } = await import("../src/workouts/workoutSessionStore.ts");
 const { createWorkoutSessionService } = await import("../src/workouts/workoutSessionService.ts");
 const { workoutSessionReducer, initialWorkoutSessionState } = await import("../src/workouts/workoutSessionReducer.ts");
 const { getWorkoutProgress } = await import("../src/workouts/workoutProgress.ts");
 hooks.deregister();
+
+test("choosing an exercise leaves a paused attempt untouched until Resume, even after a plan edit", async () => {
+  const { storage, writes } = memoryStorage();
+  const service = createWorkoutSessionService(createWorkoutSessionStore(storage), () => 70000);
+  const { paused, ...checkpoint } = legacySession();
+  await service.checkpoint(checkpoint);
+  const workout = { id: checkpoint.workoutId, title: "Edited plan", status: "current", exercises: [] };
+  const opened = await service.openWorkout(workout);
+  assert.equal(opened.timer.status, "paused");
+  assert.equal(opened.exercises[0].name, "Bench Press");
+  assert.equal(writes.length, 1);
+  const resumed = await service.changeSession(workout, opened, "resume");
+  assert.equal(resumed.timer.status, "running");
+  assert.equal(resumed.timer.elapsedMs, checkpoint.timer.elapsedMs);
+  assert.deepEqual(resumed.exercises[0].actualSets, checkpoint.exercises[0].actualSets);
+});
 
 test("progress follows sets/exercises immediately, reopens correctly, reverses edits, and completes only after every required item", async () => {
   const { storage } = memoryStorage();

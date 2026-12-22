@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { useRef, useState } from "react";
+import { ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,6 +13,7 @@ import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutAssignmentConfirmation } from "@/components/WorkoutAssignmentConfirmation";
 import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
 import { useWorkoutAssignment } from "@/hooks/useWorkoutAssignment";
+import { useQuickAction } from "@/hooks/useQuickAction";
 import { BuilderButton, BuilderField, ClientAssignmentPicker, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { WorkoutLibraryItemLink, WorkoutLibraryLoadStatus } from "@/components/WorkoutLibraryControls";
 import { isCompactLayout, spacing } from "@/theme";
@@ -47,6 +48,12 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
   const assignment = useWorkoutAssignment();
   const review = assignment.state.status === "review" || assignment.state.status === "saving" ? assignment.state : null;
   const busy = working || review !== null;
+  const scroll = useRef<ScrollViewInstance>(null);
+  useQuickAction(() => {
+    setFilter("template");
+    setSearch("");
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, !busy);
   const contents = scopeWorkoutLibrary(state.data, clientId);
   const { templates, assignments } = contents;
   const assigned = assignment.state.status === "saved" && assignment.state.assignments.every((savedCopy) => state.data.assignments.some((a) => a.id === savedCopy.id)) ? assignment.state : null;
@@ -75,7 +82,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
     finally { setBusy(false); }
   }
 
-  return <ThemedBackground><TabScrollView style={styles.screen} keyboardShouldPersistTaps="handled"
+  return <ThemedBackground><TabScrollView ref={scroll} style={styles.screen} keyboardShouldPersistTaps="handled"
     contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}>
     <K2FBrand coach />
     <PageTitle>Workout Library</PageTitle>

@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 
 import { ExerciseVideoSection } from "@/components/ExerciseVideo";
@@ -28,14 +29,13 @@ export function ExerciseDetailsModal({ exercise, onClose }: ExerciseDetailsModal
         <View style={styles.modalCard}>
           <View style={styles.header}>
             <Text style={styles.eyebrow}>Exercise details</Text>
-            <Pressable
+            <PulsePressable
               accessibilityLabel="Close exercise details"
-              accessibilityRole="button"
               onPress={onClose}
-              style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
+              style={styles.closeButton}
             >
               <Text style={styles.closeButtonText}>Close</Text>
-            </Pressable>
+            </PulsePressable>
           </View>
 
           {exercise && (
@@ -239,8 +239,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.button,
     gap: spacing.sm,
     padding: spacing.md,
-  },
-  pressed: {
-    opacity: 0.7,
   },
 });

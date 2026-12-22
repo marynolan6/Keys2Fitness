@@ -39,7 +39,7 @@ All 26 logic tests pass. New coverage includes all dashboard states, mismatched 
 
 Full Expo lint reports the existing 33 errors and 2 warnings in login, client progress, coach check-ins, root index, and DoorOpeningIntro. No new navigation/workout lint failures were reported.
 
-The older exercise-completion smoke script is updated to use the quick-access Home link and the automatically resuming Continue action. It was not rerun as a full acceptance suite.
+The exercise-completion smoke script uses the Home tab and the automatically resuming Continue action. The [Log exercise shortcut](client-quick-access-testing.md#floating-menu) lets the client choose an exercise before resuming.
 
 ## Android verification
 

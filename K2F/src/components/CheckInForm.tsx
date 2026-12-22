@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { SymbolView } from "expo-symbols";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Keyboard, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { Expandable } from "@/components/Expandable";
+import { useDraftChanged, useUnsavedChanges } from "@/forms/UnsavedChanges";
 
 import {
   CHECK_IN_MEASUREMENTS,
@@ -32,6 +34,8 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saved, sav
   const [errors, setErrors] = useState<Partial<Record<CheckInField, string>>>({});
   const [showMeasurements, setShowMeasurements] = useState(() => CHECK_IN_MEASUREMENTS.some(({ key }) => !!initialDraft[key]));
   const busy = saving || saved;
+  const dirty = useDraftChanged(draft);
+  const guard = useUnsavedChanges(dirty && !saved, onCancel, busy);
 
   const update = (field: CheckInField) => (text: string) => {
     setDraft((current) => ({ ...current, [field]: text }));
@@ -60,13 +64,13 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saved, sav
           placeholder="e.g. 165.5" keyboardType="decimal-pad" autoFocus={!isEditing && !compact} />
       </View>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={showMeasurements ? "Hide measurements" : "Body measurements (optional)"}
+      <PulsePressable accessibilityLabel={showMeasurements ? "Hide measurements" : "Body measurements (optional)"}
         aria-expanded={showMeasurements} disabled={busy} onPress={() => setShowMeasurements(!showMeasurements)}
-        style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
+        style={styles.toggle}>
         <Text style={styles.measurements}>Body measurements (optional)</Text>
         <SymbolView name={showMeasurements ? { ios: "minus", android: "remove", web: "remove" } : { ios: "plus", android: "add", web: "add" }}
           size={spacing.lg} tintColor={colors.primaryDark} aria-hidden accessible={false} />
-      </Pressable>
+      </PulsePressable>
       <Expandable expanded={showMeasurements}><View style={[styles.row, compact && styles.stacked]}>
         {CHECK_IN_MEASUREMENTS.map(({ key, label }) => (
           <Field key={key} compact={compact} disabled={busy} label={`${label} (in)`} value={draft[key]} error={errors[key]} onChangeText={update(key)}
@@ -80,9 +84,9 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saved, sav
       {saveError ? <Text style={styles.error} accessibilityLiveRegion="polite">{saveError}</Text> : null}
       <ActionRow>
         <ActionButton label="Cancel" secondary disabled={busy} onPress={onCancel} />
-        <ActionButton label={saved ? "Saved" : saving ? "Saving…" : isEditing ? "Update check-in" : "Save check-in"}
-          success={saved} disabled={busy} onPress={submit} />
+        <ActionButton label={isEditing ? "Update check-in" : "Save check-in"} saving={saving} success={saved} onPress={submit} />
       </ActionRow>
+      {guard.confirmation}
     </View>
   );
 }
@@ -176,5 +180,4 @@ const styles = StyleSheet.create({
   },
   toggle: { minHeight: layout.minTouchTarget, flexDirection: "row", alignItems: "center", gap: spacing.sm, borderRadius: radii.control },
   measurements: { ...textStyles.label, color: colors.textMuted, flex: 1 },
-  pressed: { backgroundColor: colors.surfaceMuted },
 });

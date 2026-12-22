@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { BackButton } from "@/components/BackButton";
 import { ActionRow } from "@/components/ActionButton";
 import { BuilderButton, BuilderField, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { catalogPortion, portionLabel, type CatalogFood } from "@/nutrition/foodCatalog";
@@ -20,12 +19,11 @@ export function PortionEditor({ food, portion, context, selectionChanged, onBack
   const dirty = selectionChanged || unit !== portion.unit || quantity !== String(portion.quantity);
   const guard = useUnsavedChanges(dirty, onClose);
   if (guard.confirmation || deleteReview) return <>{guard.confirmation || deleteReview}</>;
-  const back = () => guard.leave(onBack ?? onClose);
-  return <NutritionDialog title={onBack ? "Choose portion" : "Edit portion"} closeLabel="Cancel" onClose={() => guard.leave(onClose)} onBack={back}
+  return <NutritionDialog title={onBack ? "Choose portion" : "Edit portion"} closeLabel="Cancel" onClose={() => guard.leave(onClose)}
+    onBack={onBack && (() => guard.leave(onBack))}
     message={"error" in result ? result.error : writeError} primary={{ label: onBack ? "Add to diary" : "Save changes", disabled: "error" in result,
       onPress: () => { if ("values" in result) onSave(result.values); } }}>
     {dirty && <UnsavedLabel />}
-    {onBack && <BackButton accessibilityLabel="Back to food picker" onPress={back} />}
     <Text style={styles.muted}>{context}</Text>
     <Text accessibilityRole="header" style={styles.heading}>{food.name}</Text>
     <Text style={styles.muted}>Sample values · Per {portionLabel(reference.amount, reference.unit)}: {nutritionLine(food.reference)}</Text>

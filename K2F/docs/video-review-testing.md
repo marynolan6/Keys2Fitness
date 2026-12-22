@@ -1,7 +1,6 @@
 # Coach video review queue (K2F-58 / K2F-265, 266, 267)
 
-The coach opens **Video reviews** from the quick-access menu (the plus button) to see client
-videos waiting for feedback, play one, and send feedback that marks it reviewed.
+Open **Video reviews** on coach Home for the full queue. Choose **Review next video** in the **+** menu to open the oldest pending submission. Sending feedback marks it reviewed.
 
 The queue starts with three pending samples and one reviewed sample from
 `src/videoReviews/mockVideoSubmissions.ts`. They use the same labeled CC0 clip. Clients can also
@@ -50,7 +49,7 @@ Tested coach demonstration sending and client playback at the same three Android
 
 ## Manual checks
 
-1. Coach home, plus button, **Video reviews**. "Awaiting review (3)" lists Spencer and Alex Morgan,
+1. On coach Home, tap **Video reviews**. "Awaiting review (3)" lists Spencer and Alex Morgan,
    oldest first, each with exercise, submitted date, note (if any) and an "Awaiting review" badge.
    "Reviewed (1)" below has a green check badge.
 2. Open a waiting video. Play video starts it and switches to Pause video. After the clip ends,

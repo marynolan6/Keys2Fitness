@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Animated, BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, BackHandler, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { ActionButton } from "@/components/ActionButton";
 import { useAnimatedPercent } from "@/components/Motion";
 import { Expandable } from "@/components/Expandable";
@@ -22,9 +23,9 @@ export default function NutritionProgress({ totals, goals, context }: { totals: 
   const macros = `Protein ${amount(totals.protein)} g · Carbs ${amount(totals.carbs)} g · Fat ${amount(totals.fats)} g`;
   const { percent, remaining } = compareNutrition(totals.calories, goals.calories);
   return <View style={styles.card}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Daily targets & intake" aria-expanded={expanded}
+    <PulsePressable accessibilityLabel="Daily targets & intake" aria-expanded={expanded}
       accessibilityHint={`${calories}. ${macros}. ${expanded ? "Hides" : "Shows"} the full breakdown.`} onPress={() => setExpanded(!expanded)}
-      style={({ pressed }) => [styles.summary, pressed && styles.pressed]}>
+      style={styles.summary}>
       <View style={styles.values}><Text style={textStyles.eyebrow}>DAILY INTAKE</Text><Text style={styles.details}>{expanded ? "Hide details" : "View details ›"}</Text></View>
       <View style={styles.energy}>
         <Text style={styles.bigNumber}>{amount(totals.calories)}</Text>
@@ -35,7 +36,7 @@ export default function NutritionProgress({ totals, goals, context }: { totals: 
         `${Math.abs(remaining) < 0.1 ? "<0.1" : amount(Math.abs(remaining))} cal ${remaining < 0 ? "above target" : "remaining"}`}</Text>
       <View style={styles.macroRow}>{([['Protein', totals.protein], ['Carbs', totals.carbs], ['Fat', totals.fats]] as const).map(([name, value]) =>
         <View key={name} style={styles.macro}><Text style={textStyles.meta}>{name}</Text><Text style={textStyles.label}>{amount(value)} g</Text></View>)}</View>
-    </Pressable>
+    </PulsePressable>
     <Expandable expanded={expanded}><View style={styles.breakdown}>
       <Text style={styles.caption}>{context}</Text>
       <DailyTargetBreakdown totals={totals} goals={goals} />
@@ -81,7 +82,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radii.card },
   summary: { borderRadius: radii.card, minHeight: layout.minTouchTarget, padding: spacing.md, gap: spacing.sm },
   breakdown: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
-  pressed: { backgroundColor: colors.backgroundMiddle },
   details: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
   energy: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "baseline" },
   bigNumber: { ...textStyles.page, fontVariant: ["tabular-nums"], maxWidth: "100%" },

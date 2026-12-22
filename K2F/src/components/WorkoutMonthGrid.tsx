@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { actionColors, colors, layout, radii, spacing, textStyles, typography } from "@/theme";
@@ -41,12 +42,12 @@ export function WorkoutMonthGrid({ month, today, assignments, onMonth, onDay }: 
         {weeks.map((week, index) => <View key={index} style={styles.week}>{week.map((cell, column) => {
           if (!cell) return <View key={column} style={styles.space} />;
           const current = cell.day === today;
-          return <Pressable key={column} accessibilityRole="button" onPress={() => onDay(cell.day)}
+          return <PulsePressable key={column} pressColor={current ? actionColors.primary.pressed : undefined} onPress={() => onDay(cell.day)}
             accessibilityLabel={`${calendarDateLabel(cell.day)}${current ? ", today" : ""}, ${cell.count} assigned ${cell.count === 1 ? "workout" : "workouts"}`}
-            accessibilityHint="Opens this day's workout list" style={({ pressed }) => [styles.day, current && styles.today, pressed && (current ? styles.todayPressed : styles.pressed)]}>
+            accessibilityHint="Opens this day's workout list" style={[styles.day, current && styles.today]}>
             <Text style={[textStyles.label, current && styles.todayInk]}>{cell.number}</Text>
             <View style={[styles.marker, cell.count > 0 && (current ? styles.todayMarker : styles.assignedMarker)]} />
-          </Pressable>;
+          </PulsePressable>;
         })}</View>)}
       </View>
     </ScrollView>
@@ -63,7 +64,6 @@ const styles = StyleSheet.create({
   space: { width: `${100 / 7}%` }, day: { width: `${100 / 7}%`, alignItems: "center", justifyContent: "center", minHeight: layout.minTouchTarget,
     paddingVertical: spacing.xs, borderRadius: radii.control, gap: spacing.xs },
   today: { backgroundColor: actionColors.primary.fill }, todayInk: { color: actionColors.primary.ink },
-  pressed: { backgroundColor: actionColors.secondary.fill }, todayPressed: { backgroundColor: actionColors.primary.pressed },
   marker: { height: spacing.xs, width: spacing.md, borderRadius: spacing.xs },
   assignedMarker: { backgroundColor: colors.primaryDeep }, todayMarker: { backgroundColor: actionColors.primary.ink },
   legend: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.md },

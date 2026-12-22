@@ -49,7 +49,7 @@ function AccountWeightEditor({ userId, auth, db, onClose }: AccountTargetProps &
   }
   const cancel = () => { if (!saving) onClose(); };
   return <MediaSheet title="Account weight target" onClose={cancel} footer={<ActionRow>
-    <ActionButton label={saving ? "Saving…" : "Save account target"} disabled={!draft || saving} onPress={save} />
+    <ActionButton label="Save account target" saving={saving} disabled={!draft} onPress={save} />
     <ActionButton label="Cancel" secondary disabled={saving} onPress={cancel} />
   </ActionRow>}>
     <Text style={styles.muted}>Saved to your signed-in account.</Text>

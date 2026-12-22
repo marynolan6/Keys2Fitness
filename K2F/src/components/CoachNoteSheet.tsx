@@ -4,7 +4,7 @@ import { Modal } from "@/components/Motion";
 import { ActionButton } from "@/components/ActionButton";
 
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
-import { BackButton } from "@/components/BackButton";
+import { SheetHeading } from "@/components/BackButton";
 import { colors, layout, radii, spacing, typography } from "@/theme";
 import type { WorkoutCoachNote } from "@/workouts/coachNote";
 
@@ -29,13 +29,13 @@ export function CoachNoteSheet({ note, sessionLabel, visible, statusText, onClos
           onPress={onClose}
         />
         <View accessibilityViewIsModal style={styles.sheet}>
+          <View style={styles.header}><SheetHeading backLabel="Back to workout" onBack={onClose}>Workout</SheetHeading></View>
           <ScrollView contentContainerStyle={styles.content}>
             <WorkoutCoachNoteCard note={note} sessionLabel={sessionLabel} style={styles.card} />
             <Text accessibilityLiveRegion="polite" style={styles.status}>
               {statusText}
             </Text>
           </ScrollView>
-          <View style={styles.footer}><BackButton accessibilityLabel="Back to workout" onPress={onClose} /></View>
         </View>
       </View>
     </Modal>
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     textAlign: "center",
   },
-  footer: { paddingHorizontal: spacing.lg },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   fab: {
     position: "absolute",
     right: spacing.md,

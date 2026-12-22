@@ -19,6 +19,23 @@ function repository(entries = []) {
   return createNutritionRepository({ a: { plan, entries, savedFoods: [] }, b: { plan, entries: [], savedFoods: [] } });
 }
 
+test("saving and removing a serving are idempotent and leave the diary and other servings intact", () => {
+  const repo = repository([row(soup, "lunch")]);
+  const before = repo.getState();
+  const other = { ...soup, serving: "2 cups", calories: 260 };
+  repo.changeSavedFood("a", soup, "save");
+  repo.changeSavedFood("a", other, "save");
+  repo.changeSavedFood("a", soup, "save");
+  assert.deepEqual(repo.getState().a.savedFoods, [other, soup]);
+  repo.changeSavedFood("a", soup, "remove");
+  const after = repo.getState();
+  repo.changeSavedFood("a", soup, "remove");
+  assert.equal(repo.getState(), after);
+  assert.deepEqual(after.a.savedFoods, [other]);
+  assert.equal(after.a.entries, before.a.entries);
+  assert.equal(after.b, before.b);
+});
+
 test("recents use the latest logged portion, keep same-name recipes distinct, and carry no diary identity", () => {
   const different = { ...soup, protein: 6, carbs: 22 };
   const renamed = { ...soup, name: " BEAN  soup ", serving: "1 Cup" };
@@ -31,26 +48,24 @@ test("recents use the latest logged portion, keep same-name recipes distinct, an
   assert.deepEqual(sampleServings, foodCatalog.map((food) => catalogPortion(food, String(food.measures[0].amount), food.measures[0].unit).values));
 });
 
-test("only the last ten distinct foods appear in Recent; older favorites survive source edits and deletion", () => {
+test("only the last ten distinct foods appear in Recent; saved servings survive source edits and deletion", () => {
   const old = row(oatsPortion("12", "tbsp"), "old", yesterday);
   const repo = repository([old]);
   const before = repo.getState();
-  repo.changeSavedFood("a", old, "favorite");
+  repo.changeSavedFood("a", old, "save");
   const saved = repo.getState();
-  assert.deepEqual(saved.a.savedFoods, [{ food: oatsPortion("12", "tbsp"), favorite: true }]);
-  assert.notEqual(saved.a.savedFoods[0].food.catalogPortion, old.catalogPortion);
+  assert.deepEqual(saved.a.savedFoods, [oatsPortion("12", "tbsp")]);
+  assert.notEqual(saved.a.savedFoods[0].catalogPortion, old.catalogPortion);
   assert.equal(saved.a.entries, before.a.entries);
   assert.equal(saved.a.plan, before.a.plan);
-  repo.changeSavedFood("a", oatsPortion("1", "cup"), "favorite");
+  repo.changeSavedFood("a", old, "save");
   assert.equal(repo.getState(), saved);
   repo.saveEntry("a", row(oatsPortion("4", "tbsp"), "old", yesterday), true);
   const otherFoods = Array.from({ length: 11 }, (_, i) => row({ ...soup, name: `Food ${i}` }, `food-${i}`));
   otherFoods.forEach(entry => repo.saveEntry("a", entry));
   assert.deepEqual(recentFoods(repo.getState().a.entries).map((food) => food.name), otherFoods.slice(1).reverse().map((food) => food.name));
   repo.removeEntry("a", "old");
-  assert.deepEqual(repo.getState().a.savedFoods, [{ food: oatsPortion("12", "tbsp"), favorite: true }]);
-  repo.changeSavedFood("a", old, "unfavorite");
-  assert.deepEqual(repo.getState().a.savedFoods, [{ food: oatsPortion("12", "tbsp"), favorite: false }]);
+  assert.deepEqual(repo.getState().a.savedFoods, [oatsPortion("12", "tbsp")]);
   repo.changeSavedFood("a", old, "remove");
   assert.deepEqual(repo.getState().a.savedFoods, []);
   assert.equal(repo.getState().a.entries.length, 11);
@@ -64,8 +79,8 @@ test("repeating, editing, moving and deleting reconcile all macros and meal subt
   const day = () => getDailyNutrition(repo.getState().a.entries, today);
   const save = (entry, edit = false) => repo.saveEntry("a", entry, edit);
   const [sample, manual] = recentFoods(repo.getState().a.entries);
-  repo.changeSavedFood("a", manual, "favorite");
-  const repeat = row(repo.getState().a.savedFoods[0].food, "repeat-manual", today, "Breakfast");
+  repo.changeSavedFood("a", manual, "save");
+  const repeat = row(repo.getState().a.savedFoods[0], "repeat-manual", today, "Breakfast");
   save(repeat); save(repeat);
   assert.equal(day().count, 1);
   assert.deepEqual(day().mealCalories, { Breakfast: 130, Lunch: 0, Dinner: 0, Snacks: 0 });
@@ -85,12 +100,12 @@ test("repeating, editing, moving and deleting reconcile all macros and meal subt
   assert.deepEqual(day().mealCalories, { Breakfast: 0, Lunch: 0, Dinner: 0, Snacks: 75 });
   assert.deepEqual(day().totals, { calories: 75, protein: 2.5, carbs: 13.5, fats: 1.5 });
   assert.deepEqual(getDailyNutrition(repo.getState().a.entries, yesterday), old);
-  assert.deepEqual(repo.getState().a.savedFoods, [{ food: soup, favorite: true }]);
+  assert.deepEqual(repo.getState().a.savedFoods, [soup]);
   assert.deepEqual(repo.getState().b.savedFoods, []);
   assert.deepEqual(recentFoods(repo.getState().b.entries), []);
 });
 
-test("saving the entered portion and logging it publish together; retry, unstar and removal leave the diary intact", () => {
+test("logging and saving a new portion publish together and update the existing saved serving", () => {
   const repo = repository();
   const food = row(oatsPortion("4", "tbsp"), "lunch");
   let updates = 0;
@@ -98,11 +113,10 @@ test("saving the entered portion and logging it publish together; retry, unstar 
   repo.saveEntry("a", food, false, true);
   repo.saveEntry("a", food, false, true);
   assert.equal(updates, 1);
-  assert.deepEqual(repo.getState().a.savedFoods, [{ food: oatsPortion("4", "tbsp"), favorite: false }]);
-  repo.changeSavedFood("a", food, "favorite");
+  assert.deepEqual(repo.getState().a.savedFoods, [oatsPortion("4", "tbsp")]);
   repo.saveEntry("a", row(oatsPortion("8", "tbsp"), "snack", today, "Snacks"), false, true);
-  assert.equal(repo.getState().a.savedFoods[0].favorite, true);
-  assert.deepEqual(repo.getState().a.savedFoods[0].food, oatsPortion("8", "tbsp"));
+  assert.equal(updates, 2);
+  assert.deepEqual(repo.getState().a.savedFoods, [oatsPortion("8", "tbsp")]);
   repo.changeSavedFood("a", food, "remove");
   assert.equal(repo.getState().a.savedFoods.length, 0);
   assert.equal(getDailyNutrition(repo.getState().a.entries, today).totals.calories, 225);

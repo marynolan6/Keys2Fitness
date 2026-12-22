@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
 import { colors, isCompactLayout, layout, radii, spacing, typography } from "@/theme";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
@@ -48,7 +49,7 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
               <Text accessibilityRole="header" style={styles.setNumber}>Set {index + 1}</Text>
               <Text style={styles.hint}>{set.completed ? "Completed" : "Not complete"}</Text>
             </View>
-            <Pressable accessibilityRole="checkbox"
+            <PulsePressable accessibilityRole="checkbox" pressColor={set.completed ? colors.primaryDeep : undefined}
               accessibilityLabel={`${name}, set ${index + 1} completed`}
               accessibilityHint={set.completed ? "Uncheck to reopen this set. Your values stay in the log." : "Confirms this set using your entries or the suggested values."}
               aria-checked={!!set.completed} accessibilityState={{ checked: !!set.completed, disabled }} disabled={disabled}
@@ -56,9 +57,9 @@ export function ExerciseSetEntries({ exercise, disabled, onChange, onAdd, onRemo
                 setErrors((current) => ({ ...current, [`${set.id}:actualReps`]: "", [`${set.id}:actualWeightLb`]: "" }));
                 onToggle(set.id);
               }}
-              style={({ pressed }) => [styles.checkbox, set.completed && styles.checkboxCompleted, pressed && styles.pressed]}>
+              style={[styles.checkbox, set.completed && styles.checkboxCompleted]}>
               {set.completed && <ConfirmationPulse><Text style={styles.checkmark}>✓</Text></ConfirmationPulse>}
-            </Pressable>
+            </PulsePressable>
           </View>
           <View style={[styles.fields, compact && styles.fieldsCompact]}>
             {(["actualReps", "actualWeightLb"] as const).map((field) => {
@@ -118,5 +119,4 @@ const styles = StyleSheet.create({
   inputDisabled: { backgroundColor: colors.surfaceMuted },
   inputError: { borderColor: colors.danger },
   error: { color: colors.danger, fontSize: typography.label },
-  pressed: { opacity: 0.75 },
 });

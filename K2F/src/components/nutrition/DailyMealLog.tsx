@@ -1,5 +1,6 @@
 import { SymbolView } from "expo-symbols";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { meals, nutrientLabels, nutritionAmount, type getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
@@ -52,17 +53,17 @@ function FoodRow({ entry, compact, onEdit }: { entry: FoodEntry; compact: boolea
       {onEdit && <Text style={styles.editLink}>Edit</Text>}
     </View>
   </>;
-  return onEdit ? <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${entry.name}`} accessibilityHint={detail}
-    onPress={() => onEdit(entry)} style={({ pressed }) => [row, pressed && styles.pressed]}>{content}</Pressable>
+  return onEdit ? <PulsePressable accessibilityLabel={`Edit ${entry.name}`} accessibilityHint={detail}
+    onPress={() => onEdit(entry)} style={row}>{content}</PulsePressable>
     : <View style={row} accessible accessibilityLabel={`${entry.name}. ${detail}`}>{content}</View>;
 }
 
 function Action({ label, name = label, onPress }: {
   label: string; name?: string; onPress: () => void;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+  return <PulsePressable accessibilityLabel={name} onPress={onPress} style={styles.button}>
     <Text style={styles.buttonText}>{label}</Text>
-  </Pressable>;
+  </PulsePressable>;
 }
 
 const styles = StyleSheet.create({
@@ -84,5 +85,4 @@ const styles = StyleSheet.create({
   button: { minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, justifyContent: "center", alignItems: "center", padding: spacing.sm,
     backgroundColor: colors.surface, borderColor: colors.primaryDark, borderWidth: 1, borderRadius: radii.control },
   buttonText: { color: colors.primaryDeep, fontSize: typography.label, fontWeight: "600", textAlign: "center" },
-  pressed: { backgroundColor: colors.surfaceMuted },
 });

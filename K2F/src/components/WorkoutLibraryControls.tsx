@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { SymbolView } from "expo-symbols";
 
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
@@ -25,9 +26,9 @@ export function WorkoutLibraryItemLink({ kind, title, summary, metadata, onPress
   kind: WorkoutLibraryItemKind; title: string; summary: string; metadata?: string;
   onPress: () => void; disabled: boolean;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`View ${kind} details for ${title}${metadata ? `, ${metadata}` : ""}`}
+  return <PulsePressable accessibilityLabel={`View ${kind} details for ${title}${metadata ? `, ${metadata}` : ""}`}
     accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [itemStyles.row, pressed && styles.selected, disabled && styles.disabled]}>
+    style={[itemStyles.row, disabled && styles.disabled]}>
     <View style={itemStyles.copy}>
       <Text style={itemStyles.kind}>{libraryItemLabels[kind]}</Text>
       <Text style={textStyles.section}>{title}</Text>
@@ -35,7 +36,7 @@ export function WorkoutLibraryItemLink({ kind, title, summary, metadata, onPress
       {metadata && <Text style={textStyles.meta}>{metadata}</Text>}
     </View>
     <SymbolView name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }} size={spacing.lg} tintColor={colors.primaryDeep} />
-  </Pressable>;
+  </PulsePressable>;
 }
 
 const itemStyles = StyleSheet.create({

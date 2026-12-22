@@ -1,8 +1,8 @@
 import { useState, useSyncExternalStore } from "react";
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import type { CoachClient } from "@/clients/mockClients";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
-import { BackButton } from "@/components/BackButton";
 import { MediaSheet } from "@/components/MediaSheet";
 import { CalendarDayPicker } from "@/components/WorkoutDateField";
 import { useMediaDraft } from "@/hooks/useMediaDraft";
@@ -46,22 +46,21 @@ function ClientGallery({ client }: { client: CoachClient }) {
       <View style={styles.grid}>{photos.map((photo) => {
         const checked = selected.includes(photo.id), disabled = !checked && selected.length === 2;
         const day = calendarDateLabel(photo.date);
-        return <Pressable key={photo.id} accessibilityRole="checkbox" aria-checked={checked} disabled={disabled}
+        return <PulsePressable key={photo.id} accessibilityRole="checkbox" aria-checked={checked} disabled={disabled}
           accessibilityLabel={`${checked ? "Deselect" : "Select"} ${photo.name}, ${day}`} onPress={() => setSelected((ids) => togglePhoto(ids, photo.id))}
-          style={({ pressed }) => [styles.tile, compact ? styles.compactTile : styles.gridTile, checked && styles.checked, pressed && styles.pressed]}>
+          style={[styles.tile, compact ? styles.compactTile : styles.gridTile, checked && styles.checked]}>
           <PhotoImage photo={photo} style={compact ? styles.thumb : styles.gridImage} />
           <View style={styles.tileText}>
             <Text style={textStyles.label}>{day}</Text><Text numberOfLines={2} style={textStyles.meta}>{photo.name}</Text>
             <Text style={disabled ? textStyles.meta : styles.select}>{checked ? "Selected" : disabled ? "Not selected" : "Select"}</Text>
           </View>
-        </Pressable>;
+        </PulsePressable>;
       })}</View>
       <ActionButton label="Compare photos" disabled={pair.length !== 2} onPress={() => setComparing(true)} />
     </>}
     {draft.file && <PhotoPreview key={draft.file.id} file={draft.file} clientName={client.name} error={draft.error}
       onReplace={draft.choose} onCancel={draft.discard} onSave={(photo) => { photoGallery.save(client.id, photo); draft.accept(); }} />}
-    {comparing && pair.length === 2 && <MediaSheet title="Photo comparison" onClose={() => setComparing(false)}
-      footer={<BackButton accessibilityLabel="Back to photo gallery" onPress={() => setComparing(false)} />}>
+    {comparing && pair.length === 2 && <MediaSheet title="Photo comparison" onClose={() => setComparing(false)} backLabel="Back to photo gallery">
       <Text style={textStyles.meta}>{client.name} · in date order</Text>
       <View style={styles.pair}>{pair.map((photo, index) => <View key={photo.id} style={styles.column}>
         <Text style={textStyles.label}>{pair[0].date === pair[1].date ? `Photo ${index + 1}` : index === 0 ? "Earlier" : "Later"}</Text>
@@ -109,7 +108,7 @@ const styles = StyleSheet.create({
   tile: { minHeight: layout.minTouchTarget, gap: spacing.sm, padding: spacing.sm, borderRadius: radii.control, borderWidth: 1, borderColor: colors.controlBorder },
   compactTile: { width: "100%", flexDirection: "row", alignItems: "center" }, gridTile: { width: "48%" },
   tileText: { flex: 1, minWidth: 0, gap: spacing.xs }, checked: { backgroundColor: colors.surfaceMuted, borderColor: colors.primaryDeep },
-  pressed: { backgroundColor: colors.border }, select: { ...textStyles.label, color: colors.primaryDeep },
+  select: { ...textStyles.label, color: colors.primaryDeep },
   pair: { flexDirection: "row", gap: spacing.sm },
   column: { flex: 1, minWidth: 0, gap: spacing.sm }, frame: { overflow: "hidden", justifyContent: "center", backgroundColor: colors.backgroundMiddle, borderRadius: radii.control },
   thumb: { width: layout.minTouchTarget + spacing.lg, aspectRatio: 1 }, gridImage: { width: "100%", aspectRatio: 1.5 },

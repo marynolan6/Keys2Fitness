@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { ActionButton } from "@/components/ActionButton";
 
 import { GoalProgressBar } from "@/components/GoalProgressBar";
@@ -48,13 +49,13 @@ export function CurrentGoalCard({
     <View style={styles.card}>
       <View style={[styles.headerRow, compact && styles.compactRow]}>
         <Text style={styles.cardTitle}>Your current goal</Text>
-        <Pressable
+        <PulsePressable
           accessibilityRole="link"
           onPress={onViewProgress}
-          style={({ pressed }) => [styles.viewProgress, pressed && styles.emptyButtonPressed]}
+          style={styles.viewProgress}
         >
           <Text style={styles.link}>View progress</Text>
-        </Pressable>
+        </PulsePressable>
       </View>
 
       <Text style={styles.goalTitle}>{goal.title}</Text>
@@ -198,7 +199,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   emptyButton: { marginTop: spacing.md },
-  emptyButtonPressed: {
-    opacity: 0.8,
-  },
 });

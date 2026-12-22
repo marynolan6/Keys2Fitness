@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PulsePressable } from './PulsePressable';
 import { useReducedMotion } from './Motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from './ActionButton';
@@ -17,10 +18,9 @@ function WelcomeReplay() {
   const [playing, setPlaying] = useState(false);
   const insets = useSafeAreaInsets();
   return <>
-    <Pressable accessibilityRole="button" onPress={() => setPlaying(true)}
-      style={({ pressed }) => [styles.replay, pressed && { backgroundColor: colors.surfaceMuted }]}>
+    <PulsePressable onPress={() => setPlaying(true)} style={styles.replay}>
       <Text style={styles.replayText}>Play welcome animation</Text>
-    </Pressable>
+    </PulsePressable>
     {playing && <Modal onRequestClose={() => setPlaying(false)}>
       <View accessibilityViewIsModal style={{ flex: 1, paddingBottom: insets.bottom + spacing.md, paddingHorizontal: spacing.md }}>
         <View aria-hidden style={{ flex: 1 }}><DoorOpeningIntro onComplete={() => setPlaying(false)} /></View>
