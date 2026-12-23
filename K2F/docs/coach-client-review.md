@@ -8,7 +8,9 @@ Open **Coach → Client List**, search by first or last name, and select a clien
 | **Nutrition overview** (K2F-230) | Compare the selected day's logged intake with the client's current targets. Use the date arrows for another day. An empty diary says **No food logged for this day**; a missing target has no progress bar. **View food diary** opens the existing read-only meal review for the same client and date. **Preview nutrition as [name]** opens the matching client view. |
 | **Review progress** (K2F-231) | Read the client's fitness goal and check-ins, newest first. Each check-in shows its date, weight in pounds, workouts completed out of scheduled workouts, and optional notes. Clients without check-ins have an explicit empty state. The review links to nutrition and goals. Opening progress from **Recent Check-ins** retains that return path. |
 
-[Search the client roster](images/coach-client-search.png) · [Preview the three coach screens](images/coach-client-reviews.png)
+[Search the client roster](images/coach-client-search.png) · [Preview the three coach screens](images/coach-client-reviews.png) · [Recent check-ins](images/check-in-history.png)
+
+In **Recent Check-ins**, look for Alex Morgan's October 25 entry. Open it and check that Progress shows the same weight, workout count and missing note. Back returns to the list. The two Spencer entries have different dates so they can be distinguished when reading the list aloud.
 
 ## Repeat the walkthrough
 

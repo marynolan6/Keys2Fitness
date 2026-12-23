@@ -3,7 +3,10 @@ import { StyleSheet, Text, View } from "react-native";
 import { useCallback } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { MessagingHeader } from "@/messages/MessageFeatures";
+import { MessagingHeader, NewMessagesDivider } from "@/messages/MessageFeatures";
+import { MessageTimestamp } from "@/messages/MessageTimestamp";
+import { startsMessageGroup } from "@/messages/messageTime";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { getThreadMessages, markThreadRead, useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 import { MessageComposer } from "@/messages/MessageComposer";
@@ -31,8 +34,7 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
   const selectedClient = getClientById(clientId);
   useFocusEffect(useCallback(() => { if (selectedClient) markThreadRead(clientId, "coach"); }, [clientId, selectedClient]));
 
-  const oneHour = 30 * 60 * 1000;
-
+  const today = useLocalDay();
   const orderedMessages = selectedClient ? getThreadMessages(messages, clientId) : [];
 
   return (
@@ -57,30 +59,15 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
         {orderedMessages.map((item, index) => {
           const previousMessage = orderedMessages[index - 1];
 
-          const showTimestamp =
-            !previousMessage ||
-            new Date(item.createdAt).getTime() -
-            new Date(previousMessage.createdAt).getTime() >
-            oneHour;
+          const showTimestamp = startsMessageGroup(item.createdAt, previousMessage?.createdAt);
 
           const showNewMessages =
             isUnreadFor(item, "coach") && (!previousMessage || !isUnreadFor(previousMessage, "coach"));
 
           return (
             <View key={item.id}>
-              {showNewMessages && (
-                <View style={styles.newMessagesRow}>
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.newMessagesText}>
-                    New messages
-                  </Text>
-                  <View style={styles.dividerLine} />
-                </View>
-              )}
-
-              {showTimestamp && (
-                <Text style={styles.timestamp}>{new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</Text>
-              )}
+              {showNewMessages && <NewMessagesDivider />}
+              {showTimestamp && <MessageTimestamp createdAt={item.createdAt} today={today} />}
 
               {item.attachment ? <VideoMessageCard message={item} submissions={videos}
                 onReview={(videoId) => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId, clientId } })} /> : <View
@@ -108,13 +95,6 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
 
 
 const styles = StyleSheet.create({
-  timestamp: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    marginBottom: spacing.xs,
-    marginTop: spacing.md,
-    textAlign: "center",
-  },
   messageBubble: {
     alignSelf: "flex-start",
     backgroundColor: colors.surface,
@@ -133,23 +113,6 @@ const styles = StyleSheet.create({
   },
   coachMessage: {
     color: actionColors.primary.ink,
-  },
-  newMessagesRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-    marginTop: spacing.md,
-  },
-  dividerLine: {
-    backgroundColor: colors.textMuted,
-    flex: 1,
-    height: 1,
-  },
-  newMessagesText: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    fontWeight: "700",
   },
   // Container displayed when there are no messages.
   emptyConversation: {

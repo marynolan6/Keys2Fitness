@@ -28,11 +28,12 @@ Capture the changed screen in the running app with demo data. Keep the existing 
 | [Paused workout](workout-paused.png) | Android: Resume and End Workout share the same rounded corners below the paused timer. |
 | [Exercise details](exercise-details.png) | The Bench Press prescription, instructions, and labeled sample demonstration. |
 | [Workout history: empty](workout-history-empty.png) · [populated](workout-history-list.png) | Spencer's history before logging and after completing Upper Body Strength. |
-| [Client messages](client-messages.png) · [Coach inbox and conversation](coach-messages.png) | Back stays at the upper left next to the title. The coach can return to the filtered inbox; the client can search the chat. |
+| [Client messages](client-messages.png) · [Coach inbox and conversation](coach-messages.png) | The coach inbox shows the latest message date and unread count. The conversation shows the date and time of older message groups. Back returns to the filtered inbox. |
 | [Typing in both roles](message-keyboard.png) | Android: the conversation, draft and Send button above the keyboard. The floating tabs return when the keyboard closes. |
 | [Workout video messages](workout-video-messages.png) | The client previews the MDN CC0 flower clip before sending it and opens the submission while it awaits review. |
 | [Video review Back button](video-review-back.png) | The chevron beside the coach brand on Spencer's Bench Press review. |
 | [Weight chart](weight-progress-chart.png) | Six weight check-ins with All time selected. |
+| [Client history and coach review](check-in-history.png) | Mobile web: the expanded client history pairs each measurement with its change. The coach's separate sample feed links dated entries to client progress. |
 | [Compact goal summary](progress-card-spacing.png) · [Lift PR detail](lift-pr-goal.png) | A weight goal on Progress and a Bench Press goal with a 135 lb confirmed best and a 165 lb target. |
 | [Goal confirmation](goal-save.png) | Save goal turns green and reads Saved for 900 ms before the editor closes. |
 | [Progress photo comparison](progress-photo-comparison.png) | Mobile web: two illustrated fixtures selected through the photo picker and compared by date. |

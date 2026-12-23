@@ -19,6 +19,31 @@ test("sample check-ins are listed newest first", () => {
   assert.equal(dates[0], "2026-10-03");
 });
 
+test("editing only a date keeps the original readings, including fractional pounds and inches", () => {
+  const entered = { date: "2026-10-09", weightLb: 158.75, measurementsIn: { waistIn: 33.25, hipsIn: 36.125 } };
+  const sample = { id: "new", ...sampleCheckInFromValues(entered) };
+  const draft = draftFromSampleCheckIn(sample);
+  assert.deepEqual(validateCheckIn(draft, today).values, entered);
+  for (const original of [sample, ...getCheckIns("1")]) {
+    const values = validateCheckIn({ ...draftFromSampleCheckIn(original), date: today }, today).values;
+    const updated = applyToSampleCheckIn(original, values);
+    assert.equal(updated.date, today);
+    assert.equal(updated.weightKg, original.weightKg);
+    assert.deepEqual(updated.measurements, original.measurements);
+    assert.deepEqual(draftFromSampleCheckIn(updated), { ...draftFromSampleCheckIn(original), date: today });
+    const repeated = applyToSampleCheckIn(updated, { ...values, date: original.date });
+    assert.equal(repeated.weightKg, original.weightKg);
+    assert.deepEqual(repeated.measurements, original.measurements);
+  }
+});
+
+test("even a whole number of kilograms reopens with the exact pounds entered", () => {
+  const entered = { date: today, weightLb: 154.3234, measurementsIn: {} };
+  const sample = { id: "precise", ...sampleCheckInFromValues(entered) };
+  assert.equal(sample.weightKg, 70);
+  assert.equal(draftFromSampleCheckIn(sample).weight, "154.3234");
+});
+
 test("editing a sample check-in shows its values in lb and inches and keeps its id and note", () => {
   const original = getCheckIns("1").find((checkIn) => checkIn.id === "c1");
   const draft = draftFromSampleCheckIn(original);
@@ -33,6 +58,8 @@ test("editing a sample check-in shows its values in lb and inches and keeps its 
   assert.equal(edited.date, "2026-10-10");
   assert.equal(draftFromSampleCheckIn(edited).weight, "150");
   assert.deepEqual(Object.keys(edited.measurements).sort(), ["armCm", "waistCm"]);
+  assert.equal(edited.measurements.armCm, original.measurements.armCm);
+  assert.equal(edited.measurements.waistCm, original.measurements.waistCm);
   assert.equal(newestFirst()[0], "2026-10-10"); // re-sorted after the date change
 });
 

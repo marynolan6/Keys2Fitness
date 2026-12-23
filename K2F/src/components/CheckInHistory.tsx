@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import {
   buildCheckInRows,
   type CheckIn,
-  CheckInRow,
+  type CheckInRow,
   groupCheckInsByMonth,
 } from "@/checkins/checkIn";
 import {
@@ -20,8 +20,9 @@ import { CheckInForm } from "@/components/CheckInForm";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import { GoalNoDataNotice } from "@/components/GoalStatusBanner";
-import { formatMeasurement, formatShortGoalDate, formatSignedMeasurement } from "@/goals/goal";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { formatMeasurement, formatSignedMeasurement } from "@/goals/goal";
+import { calendarDateLabel } from "@/utils/calendarDate";
+import { colors, layout, radii, spacing, textStyles } from "@/theme";
 
 type RowAction = { kind: "form"; entry?: CheckIn } | { id: string; kind: "confirm-delete" } | null;
 
@@ -62,7 +63,7 @@ export function CheckInHistory({ clientId, checkIns, reveal, children }: {
       ) : (
         groupCheckInsByMonth(buildCheckInRows(checkIns)).map((month) => (
           <View key={month.title} style={styles.month}>
-            <Text style={styles.monthTitle}>{month.title}</Text>
+            <Text accessibilityRole="header" style={styles.monthTitle}>{month.title}</Text>
             {month.rows.map((row) => (
                 <CheckInListItem
                   key={row.checkIn.id}
@@ -95,83 +96,48 @@ type CheckInListItemProps = {
   onConfirmDelete: () => void;
 };
 
+const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+
 function CheckInListItem({ row, canEdit, confirmingDelete, onEdit, onAskDelete, onCancelDelete, onConfirmDelete }: CheckInListItemProps) {
-  const { checkIn, isLatest, isFirst, weightChange, measurements } = row;
-  const [year, month, day] = checkIn.date.split("-").map(Number);
-  const weekday = new Date(year, month - 1, day).toLocaleDateString("en-US", { weekday: "short" });
+  const { checkIn, isLatest, weightChange, measurements } = row;
+  const date = calendarDateLabel(checkIn.date);
+  const weight = formatMeasurement(checkIn.weightKg, "kg");
+  const change = weightChange === null ? "Starting check-in" : `${formatSignedMeasurement(weightChange, "kg")} since last check-in`;
+  const description = `${date} check-in, ${weight}`;
 
-  const changeText =
-    weightChange === null
-      ? "Starting check-in"
-      : `${formatSignedMeasurement(weightChange, "kg")} since last check-in`;
-
-  return (
-    <View style={[styles.itemCard, isLatest && styles.itemLatest]}>
-      <View
-        style={styles.item}
-        accessible
-        accessibilityLabel={[
-          `${isLatest ? "Latest check-in, " : ""}${formatShortGoalDate(checkIn.date)}`,
-          `weight ${formatMeasurement(checkIn.weightKg, "kg")}`,
-          changeText,
-          ...measurements.map((m) => `${m.label} ${formatMeasurement(m.value, "cm")}`),
-          checkIn.note,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-      >
-        <View style={[styles.dateChip, isLatest && styles.dateChipLatest]}>
-          <Text style={[styles.dateWeekday, isLatest && styles.dateTextLatest]}>{weekday}</Text>
-          <Text style={[styles.dateDay, isLatest && styles.dateTextLatest]}>{day}</Text>
-        </View>
-
-        <View style={styles.itemBody}>
-          <View style={styles.weightRow}>
-            <Text style={styles.weight}>{formatMeasurement(checkIn.weightKg, "kg")}</Text>
-            {isLatest && (
-              <View style={styles.latestBadge}>
-                <Text style={styles.latestBadgeText}>Latest</Text>
-              </View>
-            )}
-          </View>
-          <Text style={[styles.change, isFirst && styles.changeFirst]}>{changeText}</Text>
-
-          {measurements.length > 0 && (
-            <Text style={styles.measurements}>
-              {measurements
-                .map(
-                  (m) =>
-                    `${m.label} ${formatMeasurement(m.value, "cm")}${
-                      m.change === null ? "" : ` (${formatSignedMeasurement(m.change, "cm")})`
-                    }`,
-                )
-                .join(" · ")}
-            </Text>
-          )}
-
-          {checkIn.note && <Text style={styles.note}>“{checkIn.note}”</Text>}
-        </View>
+  return <View style={styles.item}>
+    <View style={styles.summary} accessible accessibilityLabel={`${isLatest ? "Latest check-in, " : ""}${date}, ${weight}, ${change}`}>
+      <View style={[styles.dateChip, isLatest && styles.latest]}>
+        <Text style={[styles.weekday, isLatest && styles.onBlue]}>{weekday.format(new Date(checkIn.date))}</Text>
+        <Text style={[textStyles.metric, isLatest && styles.onBlue]}>{Number(checkIn.date.slice(-2))}</Text>
       </View>
-
-      {confirmingDelete ? (
-        <View style={styles.confirm} accessibilityLiveRegion="polite">
-          <Text style={styles.confirmText}>Delete the {formatShortGoalDate(checkIn.date)} check-in? This can’t be undone.</Text>
-          <ActionRow>
-            <ActionButton label="Keep it" secondary onPress={onCancelDelete} />
-            <ActionButton label="Delete" danger onPress={onConfirmDelete} />
-          </ActionRow>
+      <View style={styles.body}>
+        <View style={styles.weightRow}>
+          <Text style={textStyles.metric}>{weight}</Text>
+          {isLatest && <Text style={styles.badge}>Latest</Text>}
         </View>
-      ) : canEdit && (
-        <ActionRow>
-          <ActionButton label="Edit" secondary accessibilityLabel={`Edit ${formatShortGoalDate(checkIn.date)} check-in`} onPress={onEdit} />
-          <ActionButton label="Delete" secondary accessibilityLabel={`Delete ${formatShortGoalDate(checkIn.date)} check-in`} onPress={onAskDelete} />
-        </ActionRow>
-      )}
+        <Text style={textStyles.meta}>{change}</Text>
+      </View>
     </View>
-  );
+    {!!measurements.length && <View style={styles.readings}>
+      {measurements.map(m => <View key={m.key} accessible style={styles.measurement}>
+        <Text style={textStyles.meta}>{m.label}</Text>
+        <Text style={textStyles.label}>{formatMeasurement(m.value, "cm")}{m.change !== null && ` (${formatSignedMeasurement(m.change, "cm")})`}</Text>
+      </View>)}
+    </View>}
+    {!!checkIn.note && <Text style={textStyles.meta}>“{checkIn.note}”</Text>}
+    {confirmingDelete ? <>
+      <Text style={textStyles.label} accessibilityLiveRegion="polite">Delete the {weight} check-in for {date}? This can’t be undone.</Text>
+      <ActionRow>
+        <ActionButton label="Keep it" secondary onPress={onCancelDelete} />
+        <ActionButton label="Delete" danger onPress={onConfirmDelete} />
+      </ActionRow>
+    </> : <ActionRow>
+      <ActionButton label="Edit" secondary disabled={!canEdit} accessibilityLabel={`Edit ${description}`} onPress={onEdit} />
+      <ActionButton label="Delete" secondary disabled={!canEdit} accessibilityLabel={`Delete ${description}`} onPress={onAskDelete} />
+    </ActionRow>}
+  </View>;
 }
-
-const CHIP_SIZE = layout.minTouchTarget;
 
 const styles = StyleSheet.create({
   quick: { marginBottom: spacing.md },
@@ -181,108 +147,18 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
-  month: {
-    marginTop: spacing.md,
-  },
-  monthTitle: {
-    color: colors.primaryDark,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1,
-    marginBottom: spacing.xs,
-    textTransform: "uppercase",
-  },
-  itemCard: {
-    borderRadius: radii.control,
-    paddingBottom: spacing.sm,
-  },
-  item: {
-    flexDirection: "row",
-    gap: spacing.sm + spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm + spacing.xs,
-  },
-  itemLatest: {
-    backgroundColor: colors.surfaceMuted,
-  },
-  dateChip: {
-    alignItems: "center",
-    borderColor: colors.border,
-    borderRadius: radii.control,
-    borderWidth: 1,
-    minHeight: CHIP_SIZE,
-    justifyContent: "center",
-    minWidth: CHIP_SIZE,
-  },
-  dateChipLatest: {
-    backgroundColor: colors.primaryDark,
-    borderColor: colors.primaryDark,
-  },
-  dateWeekday: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: "600",
-    textTransform: "uppercase",
-  },
-  dateDay: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  dateTextLatest: {
-    color: colors.surface,
-  },
-  itemBody: {
-    flex: 1,
-  },
-  weightRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
-  weight: {
-    color: colors.text,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-  latestBadge: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  latestBadgeText: {
-    color: colors.surface,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  change: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    marginTop: 2,
-  },
-  changeFirst: {
-    fontStyle: "italic",
-  },
-  measurements: {
-    color: colors.text,
-    fontSize: 13,
-    marginTop: spacing.xs,
-  },
-  note: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontStyle: "italic",
-    marginTop: spacing.xs,
-  },
-  confirm: {
-    gap: spacing.sm,
-  },
-  confirmText: {
-    color: colors.text,
-    fontSize: typography.label,
-    fontWeight: "600",
-    paddingHorizontal: spacing.sm,
-  },
+  month: { marginTop: spacing.md, gap: spacing.sm },
+  monthTitle: { ...textStyles.eyebrow, textTransform: "uppercase" },
+  item: { paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, gap: spacing.sm },
+  summary: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm + spacing.xs },
+  dateChip: { alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceMuted, borderRadius: radii.control,
+    minWidth: layout.minTouchTarget, padding: spacing.xs },
+  latest: { backgroundColor: colors.primaryDark },
+  weekday: { ...textStyles.eyebrow, textTransform: "uppercase" },
+  onBlue: { color: colors.surface },
+  body: { flex: 1, gap: spacing.xs },
+  weightRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  badge: { ...textStyles.label, color: colors.primaryDeep },
+  readings: { borderRadius: radii.control, backgroundColor: colors.background, padding: spacing.sm, gap: spacing.xs },
+  measurement: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.xs },
 });

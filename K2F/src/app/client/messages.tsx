@@ -16,6 +16,8 @@ import { searchMessages } from "@/messages/messageSearch";
 import { MessageSearchResults } from "@/messages/MessageSearchResults";
 import { MessageComposer } from "@/messages/MessageComposer";
 import { MessageTimestamp } from "@/messages/MessageTimestamp";
+import { startsMessageGroup } from "@/messages/messageTime";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { MessageThread } from "@/messages/MessageThread";
 import { colors, layout, spacing, typography } from "@/theme";
@@ -36,6 +38,7 @@ export default function Messages() {
 }
 
 function ClientThread({ clientId, clientName }: { clientId: string; clientName: string }) {
+  const today = useLocalDay();
   const messages = getThreadMessages(useMessages(), clientId);
 
   const videos = useVideoSubmissions();
@@ -71,12 +74,11 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
             {isShowingResults ? <MessageSearchResults query={searchQuery} results={searchResults} videos={videos} onClearQuery={() => setSearchQuery("")} />
               : messages.length === 0 ? <Text style={styles.empty}>No messages yet.</Text> : <>
                 {messages.map((item, index) => {
-                  const previous = messages[index - 1];
-                  const showTimestamp = !previous || Date.parse(item.createdAt) - Date.parse(previous.createdAt) > 30 * 60 * 1000;
+                  const showTimestamp = startsMessageGroup(item.createdAt, messages[index - 1]?.createdAt);
                   const own = item.senderType === "client";
                   return <View key={item.id}>
                     {index === firstUnreadIndex && <NewMessagesDivider />}
-                    {showTimestamp && <MessageTimestamp createdAt={item.createdAt} />}
+                    {showTimestamp && <MessageTimestamp createdAt={item.createdAt} today={today} />}
                     {item.attachment ? <VideoMessageCard message={item} submissions={videos} />
                       : <MessageBubble sender={own ? "You" : item.sender} message={item.message} isOwnMessage={own}
                         time={new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} />}

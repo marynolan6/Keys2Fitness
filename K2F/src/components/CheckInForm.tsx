@@ -83,7 +83,7 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saved, sav
       ) : null}
       {saveError ? <Text style={styles.error} accessibilityLiveRegion="polite">{saveError}</Text> : null}
       <ActionRow>
-        <ActionButton label="Cancel" secondary disabled={busy} onPress={onCancel} />
+        <ActionButton label="Cancel" secondary disabled={busy} onPress={() => guard.leave(onCancel)} />
         <ActionButton label={isEditing ? "Update check-in" : "Save check-in"} saving={saving} success={saved} onPress={submit} />
       </ActionRow>
       {guard.confirmation}

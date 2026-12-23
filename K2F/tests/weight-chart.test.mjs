@@ -2,9 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildWeightChart } from "../src/checkins/weightChart.ts";
 import { mockCheckIns, sampleCheckInAsOf } from "../src/checkins/mockCheckIns.ts";
-import { formatMeasurement } from "../src/goals/goal.ts";
+import { formatMeasurement, formatSignedMeasurement } from "../src/goals/goal.ts";
 
 const reading = (date, weightKg = 70, id = date) => ({ id, date, weightKg });
+
+test("changes round once in the displayed unit and never show signed zero", () => {
+  assert.equal(formatSignedMeasurement(0.1 / 2.20462, "kg"), "+0.1 lb");
+  assert.equal(formatSignedMeasurement(-0.5 / 2.20462, "kg"), "−0.5 lb");
+  assert.equal(formatSignedMeasurement(-0.1, "cm"), "0 in");
+  assert.equal(formatSignedMeasurement(0.2, "lb"), "+0.2 lb");
+  assert.equal(formatSignedMeasurement(-0.01, "lb"), "0 lb");
+});
 
 test("demo check-ins plot oldest first with real date spacing and the same displayed pounds", () => {
   const input = Object.freeze(mockCheckIns.map((entry) => Object.freeze({ ...entry })));
