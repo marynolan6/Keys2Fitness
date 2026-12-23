@@ -4,7 +4,9 @@ Open **Client → Progress → Weight over time**. Each demo client has a separa
 
 Choose **Add check-in** above the chart or in the **+** menu. Both open the same form on Progress. Enter weight in pounds and expand **Body measurements** for waist, hips and arm in inches. Collapsing the fields keeps your values. An invalid measurement reopens them. After a successful save, the [green confirmation](images/motion-and-actions.png) stays above the chart briefly.
 
-Open [Check-in history below the chart](images/progress-card-spacing.png) to edit a reading or confirm its deletion. Profile shows the latest weight and date with a link to Progress. Demo readings reset on reload. Signed-in measurements use the account's Weight history at the top of Progress, separate from the sample chart.
+Open [Check-in history below the chart](images/check-in-history.png) to edit a reading or confirm its deletion. Each measurement shows its change since the last time you recorded it. Profile shows the latest weight and date with a link to Progress. Demo readings reset on reload. Signed-in measurements use the account's Weight history at the top of Progress, separate from the sample chart.
+
+To check editing, save **158.75 lb** and a **33.25 in** waist. History rounds to tenths, but Edit should reopen both original values. Change only the date and save. Reopen the entry to verify both values. Change the weight and tap **Cancel**. **Keep Editing** preserves the draft. **Discard Changes** closes it without saving. Cancel closes an unchanged form immediately.
 
 | Subtask | Acceptance check |
 | --- | --- |

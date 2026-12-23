@@ -1,151 +1,52 @@
 import { router } from "expo-router";
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-
-// Reuse the team's existing design system
-import {
-  colors,
-  layout,
-  radii,
-  spacing,
-  typography,
-} from "@/theme";
-
-// Reuse the existing Keys2Fitness gradient
-import { ThemedBackground } from "@/components/ThemedBackground";
-import { PulsePressable } from "@/components/PulsePressable";
-import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
-import { coachCheckIns } from "@/checkins/coachCheckIns";
-import { CoachCheckInDetails } from "@/components/CoachClientCheckInSummary";
+import { SymbolView } from "expo-symbols";
+import { FlatList, I18nManager, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { coachCheckIns } from "@/checkins/coachCheckIns";
+import { getClientById } from "@/clients/mockClients";
+import { CoachCheckInDetails } from "@/components/CoachClientCheckInSummary";
+import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
+import { PulsePressable } from "@/components/PulsePressable";
+import { ThemedBackground } from "@/components/ThemedBackground";
+import { colors, layout, radii, spacing, textStyles } from "@/theme";
 
-// K2F-262: Coach-facing recent check-in list
 export default function RecentCheckIns() {
   const insets = useSafeAreaInsets();
-  return (
-    <ThemedBackground>
-      <FlatList
-        // Show the newest check-ins first
-        data={coachCheckIns}
-        keyExtractor={(item) => item.id}
-
-        // Keep the list centered on larger screens
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
-
-        // Header displayed above the list
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <SectionMasthead coach backLabel="Back to coach home" onBack={() => router.dismissTo("/coach")} />
-
-            <PageTitle>Recent Check-ins</PageTitle>
-            <Text style={styles.subtitle}>
-             Review your clients&apos; latest updates
-            </Text>
+  const chevron = I18nManager.isRTL ? "chevron_left" : "chevron_right";
+  return <ThemedBackground>
+    <FlatList data={coachCheckIns} keyExtractor={item => item.id}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}
+      ListHeaderComponent={<View style={styles.header}>
+        <SectionMasthead coach backLabel="Back to coach home" onBack={() => router.dismissTo("/coach")} />
+        <PageTitle>Recent Check-ins</PageTitle>
+        <Text style={textStyles.meta}>Sample check-ins, newest first. Select a client to review progress.</Text>
+      </View>}
+      ListEmptyComponent={<Text style={textStyles.body}>No recent client check-ins.</Text>}
+      renderItem={({ item }) => {
+        const name = getClientById(item.clientId)?.name ?? item.clientName;
+        return <PulsePressable style={styles.card} accessibilityHint="Opens this client's progress"
+          onPress={() => router.push({ pathname: "/coach-client/[clientId]/progress", params: { clientId: item.clientId, from: "checkins" } })}>
+          <View style={styles.row}>
+            <View style={styles.identity}>
+              <Text style={textStyles.section}>{name}</Text>
+              <Text style={styles.date}>{item.date}</Text>
+            </View>
+            <SymbolView name={{ ios: "chevron.forward", android: chevron, web: chevron }} size={spacing.lg}
+              tintColor={colors.primaryDeep} accessible={false} aria-hidden />
           </View>
-        }
-
-        renderItem={({ item, index }) => (
-            <PulsePressable
-                style={styles.card}
-                accessibilityLabel={`View ${item.clientName}'s progress`}
-                onPress={() => {
-                // K2F-264: Open the selected client's progress
-                // Pass their ID so the correct client context is used
-                router.push({
-                    pathname: "/coach-client/[clientId]/progress",
-                    params: {
-                    clientId: item.clientId,
-                    from: "checkins",
-                    },
-                });
-                }}
-            >
-
-            {/* K2F-262: Identify which client submitted the check-in */}
-            <Text style={styles.clientName}>
-            {item.clientName}
-            </Text>
-
-            {/* K2F-263: Show the date and distinguish newer records */}
-            <Text style={styles.detail}>
-            Check-in date: {item.date}
-            </Text>
-
-            <Text style={styles.checkInLabel}>
-            {index === 0 ? "Most Recent Check-in" : "Previous Check-in"}
-            </Text>
-
-            <CoachCheckInDetails entry={item} />
-
-            </PulsePressable>
-        )}
-
-        // Show this message when no check-ins exist
-        ListEmptyComponent={
-          <Text style={styles.subtitle}>
-            No recent client check-ins.
-          </Text>
-        }
-      />
-    </ThemedBackground>
-  );
+          <CoachCheckInDetails entry={item} />
+        </PulsePressable>;
+      }} />
+  </ThemedBackground>;
 }
 
-// Styles match the existing Keys2Fitness app
 const styles = StyleSheet.create({
-  content: {
-    width: "100%",
-    maxWidth: layout.maxContentWidth,
-    alignSelf: "center",
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-  },
-
-  header: {
-    gap: spacing.md,
-    marginBottom: spacing.sm,
-  },
-
-
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-  },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-
-  clientName: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "700",
-  },
-
-  detail: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-  },
-
-  
-    // K2F-263: Label distinguishing recent and previous check-ins
-    checkInLabel: {
-    color: colors.primaryDark,
-    fontSize: typography.label,
-    fontWeight: "700",
-    backgroundColor: colors.surfaceMuted,
-    padding: spacing.sm,
-    borderRadius: radii.control,
-    alignSelf: "flex-start",
-    },
-
+  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", paddingHorizontal: spacing.lg, gap: spacing.md },
+  header: { gap: spacing.sm },
+  card: { backgroundColor: colors.surface, minHeight: layout.minTouchTarget, borderRadius: radii.card, padding: spacing.md, gap: spacing.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  identity: { flex: 1, gap: spacing.xs },
+  date: { ...textStyles.label, color: colors.primaryDeep },
 });

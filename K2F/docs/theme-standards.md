@@ -46,6 +46,12 @@ The caller owns navigation. Return to the entry screen with the same client or l
 
 [Client chat](images/client-messages.png) · [Coach inbox and conversation](images/coach-messages.png) · [Coach video review masthead](images/video-review-back.png)
 
+## Reading lists on small screens
+
+- In the coach inbox, move the date below the preview on compact layouts so it does not squeeze the client's name. Show the time for today's messages and a day or date for older previews. Both conversations start a new timestamp group at local midnight or after a gap longer than 30 minutes.
+- In [check-in history](images/check-in-history.png), keep the date beside the weight. Give measurements and notes the full width below them. Include the date and weight in the accessible Edit and Delete labels and in the deletion prompt.
+- These layouts follow [W3C guidance on reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and the [GOV.UK summary list guidance on row actions](https://design-system.service.gov.uk/components/summary-list/#adding-actions-to-each-row). Check a narrow layout with large text, an entry without measurements or notes, and a search with no matches.
+
 ## Keyboard and forms
 
 Keep the header and composer outside the scrolling conversation in [`MessageThread`](../src/messages/MessageThread.tsx). The [draft and Send button](images/message-keyboard.png) sit above the keyboard. Hide the tab bar and remove its scroll clearance while typing. Restore the bar when the keyboard closes. Use [`KeyboardViewport`](../src/components/KeyboardViewport.tsx) for Android and mobile web, and automatic keyboard insets for iOS forms. In the [food editor](images/food-editor-keyboard.png), keep the footer above the keyboard and scroll the active input into view when focus or layout changes.

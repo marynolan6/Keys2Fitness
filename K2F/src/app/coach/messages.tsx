@@ -1,212 +1,78 @@
-// K2F-97: Coach-facing message list
-import { useRef, useState } from "react";
 import { useRouter } from "expo-router";
-import {
-  StyleSheet,
-  Text,
-  type TextInputInstance,
-  View,
-} from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { StyleSheet, Text, type TextInputInstance, useWindowDimensions, View } from "react-native";
 
+import { demoClients, searchClientsByName } from "@/clients/mockClients";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { PulsePressable } from "@/components/PulsePressable";
-import { MessagingHeader } from "@/messages/MessageFeatures";
-import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
-import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
+import { ThemedBackground } from "@/components/ThemedBackground";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { useQuickAction } from "@/hooks/useQuickAction";
-
-// K2F-97: Import all clients so the coach can see everyone,
-// including clients who haven't sent messages yet.
-import { demoClients, searchClientsByName } from "@/clients/mockClients";
-
-import { getThreadMessages, useMessages } from "@/messages/messageStore";
-import { isUnreadFor } from "@/messages/mockMessageCoachClient";
-
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
+import { MessagingHeader } from "@/messages/MessageFeatures";
+import { coachInboxSummaries, useMessages } from "@/messages/messageStore";
+import { formatMessageTimestamp } from "@/messages/messageTime";
+import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 export default function CoachMessages() {
   const router = useRouter();
-  const coachMessages = useMessages();
+  const today = useLocalDay();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = isCompactLayout(width, fontScale);
+  const messages = useMessages();
+  const inbox = useMemo(() => coachInboxSummaries(messages), [messages]);
   const [query, setQuery] = useState("");
   const search = useRef<TextInputInstance>(null);
   useQuickAction(() => search.current?.focus());
 
-  // Build the conversation list from all clients,
-  // instead of only clients who already have messages.
-  const filteredClients = searchClientsByName(demoClients, query);
-
-  const conversations = filteredClients.map((client) => {
-    // Find messages belonging to the current client.
-    const messages = getThreadMessages(coachMessages, client.id);
-
-    // Get the most recent message for this client.
-    const latestMessage = messages[messages.length - 1];
-
-    // Count unread messages for this specific client.
-    const unreadCount = messages.filter(
-      (message) => isUnreadFor(message, "coach")
-    ).length;
-
-    return {
-      client,
-      latestMessage,
-      unreadCount,
-    };
-  });
-
-  return (
-    <ThemedBackground>
-      <MessagingHeader title="Messages" backLabel="Back from coach inbox" onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")}>
-        <ConversationSearchBar
-          inputRef={search}
-          query={query}
-          onChangeQuery={setQuery}
-          placeholder="Search clients by name"
-          accessibilityLabel="Search clients by name"
-          autoFocus={false}
-        />
-      </MessagingHeader>
-      <TabScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.container}>
-        {/* K2F-98: Display every client in the list. */}
-        {query.trim().length > 0 && conversations.length === 0 ? (
-          <View style={styles.emptySearch}>
-            <Text style={styles.emptySearchText}>
-              No clients found for “{query.trim()}”.
-            </Text>
+  // Start with the roster so a coach can also start a client's first conversation.
+  const clients = searchClientsByName(demoClients, query);
+  return <ThemedBackground>
+    <MessagingHeader title="Messages" backLabel="Back from coach inbox" onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")}>
+      <ConversationSearchBar inputRef={search} query={query} onChangeQuery={setQuery} autoFocus={false}
+        placeholder="Search clients by name" accessibilityLabel="Search clients by name" />
+    </MessagingHeader>
+    <TabScrollView contentContainerStyle={styles.container}>
+      {!clients.length && <View style={styles.card} accessibilityLiveRegion="polite">
+        <Text style={textStyles.label}>{demoClients.length ? "No matching clients" : "No clients yet"}</Text>
+        <Text style={textStyles.meta}>{demoClients.length ? "Check the name or clear the search." : "Your clients will appear here."}</Text>
+      </View>}
+      {clients.map(client => {
+        const { latest, unread = 0 } = inbox.get(client.id) ?? {};
+        const stamp = latest && formatMessageTimestamp(latest.createdAt, today, true);
+        const count = unread ? `${unread} new ${unread === 1 ? "message" : "messages"}` : "";
+        const preview = latest?.message ?? "No messages yet";
+        return <PulsePressable key={client.id} accessibilityLabel={`Open conversation with ${client.name}`}
+          accessibilityHint={[client.goal, count, stamp, preview].filter(Boolean).join(". ")} style={styles.card}
+          onPress={() => router.push({ pathname: "/coach-client/[clientId]/conversation", params: { clientId: client.id } })}>
+          <View style={styles.header}>
+            <ClientAvatar name={client.name} />
+            <View style={styles.identity}>
+              <Text style={styles.name}>{client.name}</Text>
+              <Text style={textStyles.meta}>{client.goal}</Text>
+            </View>
+            {!compact && stamp && <Text style={textStyles.meta}>{stamp}</Text>}
           </View>
-        ) : conversations.map(
-          ({ client, latestMessage, unreadCount }) => (
-            <PulsePressable
-              key={client.id}
-              accessibilityLabel={`Open conversation with ${client.name}`}
-              style={styles.messageCard}
-
-              // K2F-282: Open the selected client's conversation.
-              // Pass the client ID so the correct messages appear.
-              onPress={() =>
-                router.push({
-                  pathname: "/coach-client/[clientId]/conversation",
-                  params: {
-                    clientId: client.id,
-                  },
-                })
-              }
-            >
-              <View style={styles.header}>
-                <View style={styles.clientInfo}>
-                  <ClientAvatar name={client.name} />
-
-                  <View style={styles.clientText}>
-                    {/* Display the client's name. */}
-                    <Text style={styles.clientName}>
-                      {client.name}
-                    </Text>
-
-                    {/* Display profile information from mockClients. */}
-                    <Text style={styles.clientGoal}>
-                      {client.goal}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Only show a time if this client has messages. */}
-                {latestMessage ? (
-                  <Text style={styles.time}>
-                    {new Date(latestMessage.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-                  </Text>
-                ) : null}
-              </View>
-
-              {/* Show a preview or a placeholder for new conversations. */}
-              <Text style={styles.message}>
-                {latestMessage
-                  ? latestMessage.message
-                  : "No messages yet"}
-              </Text>
-
-              {/* Only show unread count when there are unread messages. */}
-              {unreadCount > 0 ? (
-                <Text style={styles.unread}>
-                  {unreadCount} new{" "}
-                  {unreadCount === 1 ? "message" : "messages"}
-                </Text>
-              ) : null}
-            </PulsePressable>
-          )
-        )}
-      </TabScrollView>
-    </ThemedBackground>
-  );
+          <Text numberOfLines={2} style={unread ? textStyles.body : styles.read}>{preview}</Text>
+          {(!!count || (compact && !!stamp)) && <View style={styles.meta}>
+            {!!count && <Text style={styles.unread}>{count}</Text>}
+            {compact && stamp && <Text style={textStyles.meta}>{stamp}</Text>}
+          </View>}
+        </PulsePressable>;
+      })}
+    </TabScrollView>
+  </ThemedBackground>;
 }
 
-// Existing Keys2Fitness styling with additional profile text styles.
 const styles = StyleSheet.create({
-  container: {
-    padding: spacing.lg,
-    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
-  },
-  messageCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    marginBottom: spacing.md,
-    padding: spacing.md,
-  },
-  emptySearch: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-  },
-  emptySearchText: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-    textAlign: "center",
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  clientInfo: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    flexShrink: 1,
-  },
-
-  // Allows long client names or goals to wrap on mobile.
-  clientText: {
-    flexShrink: 1,
-  },
-
-  clientName: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-
-  // K2F-98: Display client fitness goal in the conversation list.
-  clientGoal: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    marginTop: spacing.xs,
-  },
-
-  time: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    marginLeft: spacing.sm,
-  },
-  message: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-    marginTop: spacing.sm,
-  },
-  unread: {
-    color: colors.primary,
-    fontSize: typography.label,
-    fontWeight: "700",
-    marginTop: spacing.sm,
-  },
+  container: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.md, gap: spacing.sm },
+  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md, gap: spacing.sm, minHeight: layout.minTouchTarget },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  identity: { flex: 1, minWidth: 0 },
+  name: { ...textStyles.label, fontSize: typography.body, fontWeight: "700" },
+  read: { ...textStyles.body, color: colors.textMuted },
+  meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  unread: { ...textStyles.meta, color: colors.primaryDeep, fontWeight: "700", backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.button, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, overflow: "hidden" },
 });
