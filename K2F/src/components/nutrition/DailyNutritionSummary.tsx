@@ -5,7 +5,8 @@ import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { useLocalDay } from "@/hooks/useLocalDay";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import type { ClientNutrition } from "@/nutrition/nutritionRepository";
-import { colors, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, spacing, textStyles } from "@/theme";
 import { calendarDateLabel } from "@/utils/calendarDate";
 import { diaryDateOrToday, getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
 import { DailyMealLog } from "./DailyMealLog";
@@ -50,5 +51,5 @@ export default function DailyNutritionSummary({ diary, initialDate, saveEntry, d
 }
 
 const local = StyleSheet.create({
-  tip: { padding: spacing.md, gap: spacing.xs, borderRadius: radii.card, backgroundColor: colors.lake },
+  tip: { ...card, gap: spacing.xs, backgroundColor: colors.lake },
 });

@@ -1,6 +1,6 @@
 # Keys2Fitness Theme Usage Guide
 
-This guide explains how to use the shared visual theme in the Keys2Fitness Expo application.
+Use the [shared UI rules](../docs/theme-standards.md#shared-ui-rules) for both roles. This guide shows how to apply them in the Expo app.
 
 For custom Back navigation, use the [shared Back button](../docs/theme-standards.md#back-buttons). It shows a chevron and has a contextual label for screen readers.
 
@@ -27,7 +27,8 @@ Do not create slightly different copies of these values inside individual screen
 Use the project alias when importing the theme:
 
 ```tsx
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, pageContent, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
 ```
 
 The alias is configured in `K2F/tsconfig.json`.
@@ -38,12 +39,8 @@ Use named colors instead of hard-coded hex values:
 
 ```tsx
 const styles = StyleSheet.create({
-  screen: {
-    backgroundColor: colors.background,
-  },
-  card: {
-    backgroundColor: colors.surface,
-  },
+  content: pageContent,
+  card,
 });
 ```
 
@@ -52,14 +49,13 @@ Current design colors include:
 ```text
 colors.background     Main blue workout background
 colors.surface        White cards and panels
-colors.surfaceMuted   Light blue secondary controls
+colors.surfaceMuted   Light blue secondary controls and empty progress tracks
 colors.primary        Blue accent for data and icons
 colors.primaryDark    Dark blue labels and action text
 colors.text           Main dark text
 colors.textMuted      Supporting text and subtitles
 colors.border         Dividers and card edges
 colors.controlBorder  Input and checkbox boundaries
-colors.progressTrack  Empty portion of progress bars
 colors.achieved       Confirmed or achieved state
 colors.danger         Destructive or error state
 ```
@@ -70,13 +66,7 @@ Use the shared spacing scale for padding, margins, and gaps:
 
 ```tsx
 const styles = StyleSheet.create({
-  card: {
-    marginBottom: spacing.lg,
-    padding: spacing.lg,
-  },
-  buttonText: {
-    paddingHorizontal: spacing.md,
-  },
+  summary: { ...card, gap: spacing.sm },
 });
 ```
 
@@ -102,30 +92,20 @@ const styles = StyleSheet.create({
   button: {
     borderRadius: radii.button,
   },
-  card: {
-    borderRadius: radii.card,
-  },
+  card,
 });
 ```
 
 ## Using Typography
 
-Use the shared sizes for common text roles:
+Use the shared styles for common text roles:
 
 ```tsx
 const styles = StyleSheet.create({
-  title: {
-    fontSize: typography.title,
-  },
-  heading: {
-    fontSize: typography.heading,
-  },
-  label: {
-    fontSize: typography.label,
-  },
-  body: {
-    fontSize: typography.body,
-  },
+  title: textStyles.page,
+  heading: textStyles.section,
+  label: textStyles.label,
+  body: textStyles.body,
 });
 ```
 
@@ -133,7 +113,7 @@ For new UI, use `textStyles.page`, `section`, `metric`, `body`, `label`, `meta`,
 
 ## Button Conventions
 
-Use `ActionButton` for actions. Its tested foreground/background pairs live in `actionColors` in `src/theme.ts`. `BuilderButton` is the same component exported under its existing name for workout screens.
+Use `ActionButton` for actions and `ActionRow` for groups. Keep labels on one line. The shared face handles [press scale and reduced motion](../docs/theme-standards.md#motion-and-feedback). `BuilderButton` is the same component exported for workout screens.
 
 ```text
 Primary action       actionColors.primary
@@ -181,6 +161,8 @@ Run these commands from the `K2F` directory:
 ```bash
 npx expo lint
 npx tsc --noEmit
+npm test
+npm run check:branding
 ```
 
 Then check at least one client screen and one coach screen at a mobile width. Confirm that primary, secondary, card, text, and error states remain visually consistent.

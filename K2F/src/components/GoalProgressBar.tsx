@@ -1,10 +1,11 @@
-import { Animated, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { useAnimatedPercent } from "@/components/Motion";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { useProgressMotion } from "@/components/Motion";
 
 import { formatMeasurement } from "@/goals/goal";
 import { colors, isCompactLayout, spacing, typography } from "@/theme";
 
-const MARKER_SIZE = 16;
+const MARKER_SIZE = spacing.md;
 
 type GoalProgressBarProps = {
   // 0–1
@@ -29,7 +30,7 @@ export function GoalProgressBar({
 }: GoalProgressBarProps) {
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
-  const position = useAnimatedPercent(fraction * 100);
+  const position = useProgressMotion(fraction * 100);
   const current = formatMeasurement(currentValue, unit);
   const target = formatMeasurement(targetValue, unit);
 
@@ -42,24 +43,12 @@ export function GoalProgressBar({
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}% of goal reached`}
       >
         <View style={styles.track}>
-          <Animated.View style={[styles.fill, achieved && styles.achievedFill, { width: position }]} />
+          <Animated.View style={[styles.fill, achieved && styles.achievedFill, position]} />
         </View>
-        <View
-          style={[
-            styles.marker,
-            styles.targetMarker,
-            achieved && styles.targetMarkerAchieved,
-            { left: "100%" },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.marker,
-            styles.currentMarker,
-            achieved && styles.achievedFill,
-            { left: position },
-          ]}
-        />
+        <View style={[styles.marker, styles.targetMarker, achieved && styles.targetMarkerAchieved]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, position]}>
+          <View style={[styles.marker, styles.currentMarker, achieved && styles.achievedFill]} />
+        </Animated.View>
       </View>
 
       <View style={[styles.legend, compact && styles.compactLegend]}>
@@ -93,7 +82,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   track: {
-    backgroundColor: colors.progressTrack,
+    backgroundColor: colors.surfaceMuted,
     borderRadius: 5,
     height: 10,
     overflow: "hidden",
@@ -103,6 +92,7 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   marker: {
+    left: "100%",
     borderRadius: MARKER_SIZE / 2,
     height: MARKER_SIZE,
     marginLeft: -MARKER_SIZE / 2,

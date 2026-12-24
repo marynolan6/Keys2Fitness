@@ -23,6 +23,7 @@ import { GoalNoDataNotice } from "@/components/GoalStatusBanner";
 import { formatMeasurement, formatSignedMeasurement } from "@/goals/goal";
 import { calendarDateLabel } from "@/utils/calendarDate";
 import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
 
 type RowAction = { kind: "form"; entry?: CheckIn } | { id: string; kind: "confirm-delete" } | null;
 
@@ -141,12 +142,7 @@ function CheckInListItem({ row, canEdit, confirmingDelete, onEdit, onAskDelete, 
 
 const styles = StyleSheet.create({
   quick: { marginBottom: spacing.md },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
+  card: { ...card, marginBottom: spacing.md },
   month: { marginTop: spacing.md, gap: spacing.sm },
   monthTitle: { ...textStyles.eyebrow, textTransform: "uppercase" },
   item: { paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, gap: spacing.sm },

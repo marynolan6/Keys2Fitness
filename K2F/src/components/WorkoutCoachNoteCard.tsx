@@ -4,6 +4,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { PulsePressable } from "@/components/PulsePressable";
 
 import { colors, layout, radii, spacing, typography } from "@/theme";
+import { featuredCard } from "@/surfaces";
 import { Expandable } from "@/components/Expandable";
 import type { WorkoutCoachNote } from "@/workouts/coachNote";
 
@@ -39,7 +40,7 @@ export function WorkoutCoachNoteCard({ note, sessionLabel, style, collapsible = 
           aria-expanded={expanded}
           onPress={() => setExpanded((current) => !current)}
           style={styles.toggle}>
-          <Text style={[styles.heading, styles.eyebrow]}>COACH&apos;S NOTE</Text>
+          <Text numberOfLines={1} style={[styles.heading, styles.eyebrow]}>COACH&apos;S NOTE</Text>
           <SymbolView name={expanded
             ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
             : { ios: "chevron.down", android: "expand_more", web: "expand_more" }}
@@ -55,20 +56,11 @@ export function WorkoutCoachNoteCard({ note, sessionLabel, style, collapsible = 
 }
 
 const styles = StyleSheet.create({
-  collapsibleCard: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  collapsibleCard: { paddingVertical: spacing.xs },
   toggle: { flexDirection: "row", alignItems: "center", gap: spacing.md,
     minHeight: layout.minTouchTarget, borderRadius: radii.control },
   heading: { flex: 1 },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderLeftColor: colors.primaryDark,
-    borderLeftWidth: spacing.xs,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    marginBottom: spacing.md,
-    padding: spacing.lg,
-  },
+  card: { ...featuredCard, marginBottom: spacing.md },
   eyebrow: {
     color: colors.primaryDark,
     fontSize: typography.caption,

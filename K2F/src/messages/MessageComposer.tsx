@@ -5,6 +5,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { PulsePressable } from "@/components/PulsePressable";
 import type { CoachClient } from "@/clients/mockClients";
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { cardSurface } from "@/surfaces";
 import { ChatVideoSheet } from "./ChatVideoSheet";
 import { isSupportedVideo } from "@/lib/mediaFile";
 import { useMediaDraft } from "@/hooks/useMediaDraft";
@@ -35,7 +36,7 @@ export function MessageComposer({ client, role, onSent }: { client: Pick<CoachCl
     <View style={styles.container}>
       {video && <PulsePressable accessibilityLabel={`Preview selected video ${video.name}`}
         onPress={() => { Keyboard.dismiss(); setPreview(true); }} style={styles.attachment}>
-        <Text numberOfLines={1} style={textStyles.label}>{video.name}</Text><Text style={styles.link}>Preview video · Not sent</Text>
+        <Text numberOfLines={1} style={textStyles.label}>{video.name}</Text><Text numberOfLines={1} style={styles.link}>Preview video · Not sent</Text>
       </PulsePressable>}
       {!!error && !preview && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <View style={styles.row}>
@@ -60,8 +61,7 @@ export function MessageComposer({ client, role, onSent }: { client: Pick<CoachCl
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
+    ...cardSurface,
     gap: spacing.sm,
     padding: spacing.sm,
   },

@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, type PropsWithChildren, type ReactNode }
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardOpen } from "@/components/KeyboardViewport";
-import { layout, spacing } from "@/theme";
+import { pageContent, spacing } from "@/theme";
 
 // Only the conversation shrinks when the keyboard opens or a draft grows to several lines.
 export function MessageThread({ header, children, composer, search = false }: PropsWithChildren<{
@@ -31,12 +31,12 @@ export function MessageThread({ header, children, composer, search = false }: Pr
       onContentSizeChange={revealMessages} onLayout={revealMessages}>
       {children}
     </ScrollView>
-    {composer && <View style={{ padding: spacing.sm, marginBottom: bottom }}>{composer}</View>}
+    {composer && <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, marginBottom: bottom }}>{composer}</View>}
   </KeyboardAvoidingView>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
+  screen: { flex: 1, width: "100%", maxWidth: pageContent.maxWidth, alignSelf: "center" },
   list: { flex: 1, minHeight: 0 },
-  messages: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  messages: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
 });

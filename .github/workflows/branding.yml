@@ -17,4 +17,5 @@ jobs:
           cache: npm
           cache-dependency-path: K2F/package-lock.json
       - run: npm ci
+      - run: node --test tests/theme-contrast.test.mjs
       - run: npm run check:branding

@@ -8,6 +8,7 @@ import { CalendarDayPicker } from "@/components/WorkoutDateField";
 import { useMediaDraft } from "@/hooks/useMediaDraft";
 import type { PickedMedia } from "@/lib/mediaFile";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
 import { calendarDateLabel, localDateString } from "@/utils/calendarDate";
 import { PHOTO_LIMIT_MIB, photoGallery, togglePhoto, type ProgressPhoto } from "./progressPhotos";
 import { validatePickedPhoto } from "./validatePickedPhoto";
@@ -15,8 +16,7 @@ import { validatePickedPhoto } from "./validatePickedPhoto";
 const formats = ["image/jpeg", "image/png"];
 
 export function ProgressPhotoSection({ client, loading }: { client?: CoachClient; loading: boolean }) {
-  const { width, fontScale } = useWindowDimensions();
-  return <View style={[styles.card, isCompactLayout(width, fontScale) && styles.compactCard]}>
+  return <View style={styles.card}>
     <Text accessibilityRole="header" style={textStyles.section}>Progress photos</Text>
     {client ? <ClientGallery key={client.id} client={client} /> : <Text style={textStyles.meta}>
       {loading ? "Loading demo client…" : "The photo gallery is unavailable for this client."}
@@ -87,7 +87,7 @@ function PhotoPreview({ file, clientName, error, onSave, onCancel, onReplace }: 
     <Text accessibilityLiveRegion="polite" style={textStyles.body}>Photo date: {calendarDateLabel(date)}</Text>
     <CalendarDayPicker value={date} onChange={setDate} />
     {future && <Text accessibilityRole="alert" style={styles.error}>Choose today or an earlier date.</Text>}
-    <ActionButton label="Choose a different photo" secondary onPress={onReplace} />
+    <ActionButton label="Replace photo" accessibilityLabel="Choose a different photo" secondary onPress={onReplace} />
     {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
   </MediaSheet>;
 }
@@ -102,8 +102,7 @@ function PhotoImage({ photo, style, onReady }: { photo: PickedMedia; style: Styl
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: "stretch", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.md, backgroundColor: colors.surface, borderRadius: radii.card },
-  compactCard: { padding: spacing.md },
+  card: { ...card, gap: spacing.sm, marginBottom: spacing.md },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm },
   tile: { minHeight: layout.minTouchTarget, gap: spacing.sm, padding: spacing.sm, borderRadius: radii.control, borderWidth: 1, borderColor: colors.controlBorder },
   compactTile: { width: "100%", flexDirection: "row", alignItems: "center" }, gridTile: { width: "48%" },

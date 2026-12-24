@@ -20,7 +20,7 @@ export function ExerciseVideoSection({ exerciseName }: { exerciseName: string })
           uri={video.uri}
           eyebrow={`VIDEO · ${exerciseName.toUpperCase()}`}
           videoName={`demonstration video for ${exerciseName}`}
-          caption={video.isSample ? "Sample clip for the prototype. The real demonstration is coming soon." : undefined}
+          caption={video.isSample ? "Sample flower clip from MDN. It does not demonstrate the exercise." : undefined}
         />
       ) : (
         <UnavailableCard message="No demonstration video for this exercise yet." />

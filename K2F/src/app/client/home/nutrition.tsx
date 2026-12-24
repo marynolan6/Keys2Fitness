@@ -10,7 +10,7 @@ import { BuilderButton } from "@/components/WorkoutBuilderControls";
 import DailyNutritionSummary from "@/components/nutrition/DailyNutritionSummary";
 import { nutritionRepository, useClientNutrition } from "@/nutrition/nutritionStore";
 import { useWorkoutLibraryState, workoutLibrary } from "@/workouts/workoutLibraryStore";
-import { layout, spacing, textStyles } from "@/theme";
+import { pageContent, spacing, textStyles } from "@/theme";
 
 export default function NutritionScreen() {
   const insets = useSafeAreaInsets();
@@ -49,7 +49,7 @@ export default function NutritionScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.md, gap: spacing.sm },
+  content: { ...pageContent, gap: spacing.sm },
   context: { ...textStyles.meta, marginBottom: spacing.sm },
   body: textStyles.body,
 });

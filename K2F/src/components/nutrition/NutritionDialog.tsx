@@ -6,7 +6,8 @@ import { ActionRow } from "@/components/ActionButton";
 import { SheetHeading } from "@/components/BackButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
-import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { cardSurface } from "@/surfaces";
+import { colors, layout, spacing, textStyles } from "@/theme";
 
 export function NutritionDialog({ title, children, onClose, onBack, closeLabel, primary, message }: PropsWithChildren<{
   title: string; onClose: () => void; onBack?: () => void; closeLabel: string; message?: string; primary?: { label: string; onPress: () => void; danger?: boolean; disabled?: boolean };
@@ -58,7 +59,7 @@ export function NutritionDialog({ title, children, onClose, onBack, closeLabel, 
 const sheet = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay },
   frame: { flex: 1, minHeight: 0, justifyContent: "center", alignItems: "center" },
-  card: { width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", minHeight: 0, flexShrink: 1, borderRadius: radii.card, backgroundColor: colors.surface },
+  card: { ...cardSurface, width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", minHeight: 0, flexShrink: 1 },
   header: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm },
   scroll: { minHeight: 0, flexGrow: 0, flexShrink: 1 },
   // Leave room inside the scrolling edges for the keyboard focus outline.

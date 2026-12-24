@@ -5,6 +5,7 @@ import { PulsePressable } from "@/components/PulsePressable";
 import { useAccountId } from "@/hooks/useAccountId";
 import { loadShortcuts, publishShortcuts, shortcutKey } from "./homeShortcuts";
 import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
 import { quickActions, restoreShortcuts, type NavigationRole, type QuickAction } from "./quickActions";
 
 const Preferences = createContext<{
@@ -77,7 +78,7 @@ export function QuickActionPreferences() {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.card },
+  card: { ...card, gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: layout.minTouchTarget, borderRadius: radii.button },
   label: { ...textStyles.label, flex: 1 },
   error: { ...textStyles.body, color: colors.danger },

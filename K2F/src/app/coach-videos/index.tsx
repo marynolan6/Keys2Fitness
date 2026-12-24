@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { card, cardSurface } from "@/surfaces";
+import { colors, layout, pageContent, spacing, textStyles } from "@/theme";
 import { formatVideoDate, type VideoSubmission } from "@/videoReviews/videoReview";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 
@@ -18,7 +19,7 @@ export default function VideoReviewQueue() {
 
   return (
     <ThemedBackground>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
+      <ScrollView contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}>
         <SectionMasthead coach backLabel="Back from video reviews" onBack={() => router.canGoBack() ? router.back() : router.replace("/coach")} />
 
         <PageTitle>Video reviews</PageTitle>
@@ -68,14 +69,7 @@ function VideoRow({ video }: { video: VideoSubmission }) {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    alignSelf: "center",
-    gap: spacing.md,
-    maxWidth: layout.maxContentWidth,
-    paddingHorizontal: spacing.md,
-    width: "100%",
-  },
-  list: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.card, overflow: "hidden" },
+  list: { ...cardSurface, overflow: "hidden" },
   sectionTitle: textStyles.section,
   card: {
     alignItems: "center",
@@ -90,10 +84,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.xs,
   },
-  emptyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-  },
+  emptyCard: card,
   emptyText: textStyles.meta,
 });

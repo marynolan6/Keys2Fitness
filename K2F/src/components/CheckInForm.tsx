@@ -14,6 +14,7 @@ import {
   type CheckInValues,
 } from "@/checkins/checkInForm";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 type CheckInFormProps = {
   initialDraft: CheckInDraft;
@@ -67,7 +68,7 @@ export function CheckInForm({ initialDraft, today, isEditing, saving, saved, sav
       <PulsePressable accessibilityLabel={showMeasurements ? "Hide measurements" : "Body measurements (optional)"}
         aria-expanded={showMeasurements} disabled={busy} onPress={() => setShowMeasurements(!showMeasurements)}
         style={styles.toggle}>
-        <Text style={styles.measurements}>Body measurements (optional)</Text>
+        <Text numberOfLines={1} style={styles.measurements}>Measurements</Text>
         <SymbolView name={showMeasurements ? { ios: "minus", android: "remove", web: "remove" } : { ios: "plus", android: "add", web: "add" }}
           size={spacing.lg} tintColor={colors.primaryDark} aria-hidden accessible={false} />
       </PulsePressable>
@@ -126,15 +127,7 @@ function Field({ compact, disabled, label, hint, value, error, placeholder, keyb
 }
 
 const styles = StyleSheet.create({
-  form: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    borderColor: colors.border,
-    borderWidth: 1,
-    gap: spacing.md,
-    marginTop: spacing.md,
-    padding: spacing.md,
-  },
+  form: { ...card, gap: spacing.md, marginTop: spacing.md },
   row: {
     flexDirection: "row",
     gap: spacing.sm,

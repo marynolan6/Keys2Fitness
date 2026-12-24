@@ -1,9 +1,10 @@
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { ActionButton } from "@/components/ActionButton";
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, radii, spacing, textStyles, typography } from "@/theme";
 
 // Shared by the exercise demonstration video (K2F-71) and the coach video review (K2F-58)
 type VideoPlayerCardProps = {
@@ -15,7 +16,22 @@ type VideoPlayerCardProps = {
   caption?: string;
 };
 
-export function VideoPlayerCard({ uri, eyebrow, videoName, caption }: VideoPlayerCardProps) {
+export function VideoPlayerCard(props: VideoPlayerCardProps) {
+  const { uri, eyebrow, caption } = props;
+  const [allowedUri, setAllowedUri] = useState<string>();
+  // Creating a player starts buffering, even before the user presses Play.
+  if (/^https?:\/\//i.test(uri) && allowedUri !== uri) {
+    return <View style={styles.card}>
+      <Text style={textStyles.eyebrow}>{eyebrow}</Text>
+      {caption && <Text style={textStyles.meta}>{caption}</Text>}
+      <Text style={textStyles.body}>Loading this video shares your IP address and request details with {new URL(uri).hostname}. You can skip it.</Text>
+      <ActionButton label="Load video" onPress={() => setAllowedUri(uri)} />
+    </View>;
+  }
+  return <Player key={uri} {...props} />;
+}
+
+function Player({ uri, eyebrow, videoName, caption }: VideoPlayerCardProps) {
   // No autoplay, the user starts it with the play button.
   // The player is released when this card unmounts, so nothing keeps playing in the background.
   const player = useVideoPlayer(uri);
@@ -53,7 +69,7 @@ export function VideoPlayerCard({ uri, eyebrow, videoName, caption }: VideoPlaye
       <ActionButton label={isPlaying ? "Pause video" : "Play video"} disabled={!canPlay} onPress={togglePlayback}
         accessibilityLabel={`${isPlaying ? "Pause" : "Play"} ${videoName}`} />
       {/* Slow or no internet leaves the player black, so say what's happening */}
-      {status === "loading" && <Text style={styles.caption}>Loading video...</Text>}
+      {status === "loading" && <Text accessibilityLiveRegion="polite" style={styles.caption}>Loading video…</Text>}
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
     </View>
   );
@@ -76,12 +92,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
   },
-  eyebrow: {
-    color: colors.primaryDark,
-    fontSize: typography.caption,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
+  eyebrow: textStyles.eyebrow,
   // Width follows the parent, height follows the 16:9 shape, so it fits any phone
   video: {
     aspectRatio: 16 / 9,
@@ -90,10 +101,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     width: "100%",
   },
-  caption: {
-    color: colors.textMuted,
-    fontSize: typography.caption,
-  },
+  caption: textStyles.meta,
   unavailable: {
     backgroundColor: colors.surfaceMuted,
     borderRadius: radii.button,

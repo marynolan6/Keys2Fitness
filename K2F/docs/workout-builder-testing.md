@@ -20,7 +20,7 @@ K2F-37 covers exercise selection, reordering and persistence:
 2. **K2F-203:** Touch and hold anywhere on an exercise row, then drag it to its new position. The numbered rows make space as you move. Release to update the draft, or swipe without holding to scroll. For a long list, hold near the top or bottom of the visible list to scroll while dragging. A focused row also accepts the up and down arrow keys and the screen reader's position adjustment actions. Repeated names are separate rows, each with its own prescription, notes and alternative.
 3. **K2F-204:** Save the template or assignment, then reopen it. Details and the editor use the same saved sequence. After a move, **Cancel edit** offers **Keep Editing** or **Discard Changes**. Moving every row back to its starting position clears the warning if nothing else changed. Editing an assigned copy changes only that copy. Existing attempts keep their recorded sets and order.
 
-[Exercise order on Android](images/workout-exercise-order.png)
+[Exercise order on mobile web](images/workout-exercise-order.png)
 
 `npm run test:workouts` covers multi-position moves, wrapped rows, duplicate names, remove/re-add, locked saves, failed writes and order after a restart. Android checks at 390 dp, 320 dp with 1.5× text and 800 dp covered a quick swipe, a canceled drag and moves in both directions. At 390 dp the saved template reopened in the new order; canceling a later edit kept that saved order. Mobile Chromium checks included touch and mouse drags, keyboard moves, and edge scrolling in an 18-row workout.
 
@@ -28,8 +28,8 @@ K2F-37 covers exercise selection, reordering and persistence:
 
 This is the explicitly agreed device-local prototype, not Firebase assignment synchronization.
 
-- **Demo workout client** on Home selects the client's assignments, history, goals, photo gallery, messages and nutrition. The signed-in account stays the same.
-- Workout-level notes appear in the existing collapsible coach note. Exercise notes appear under Coach recommendation in View Details; the optional alternative has its own section.
+- **Change demo client** on Home selects the client's assignments, history, goals, photo gallery, messages and nutrition. The signed-in account stays the same.
+- Expand **Coach's note** for workout instructions. Open **Exercise details** for the coach recommendation and any alternative. Choose **Load video** to load a remote sample clip.
 - The dashboard, workout route and **Log exercise** action use the same assignment source. Active session selection and route access are restricted to the selected demo client's assignment IDs. The original example workouts belong to demo client 1 only.
 - Current and earlier assigned IDs remain resolvable after template deletion, so K2F-48 checkpoints continue to load.
 - The local library and preview selection persist in `keys2fitness:workout-library:v1` through AsyncStorage. Existing workout-session keys remain unchanged.

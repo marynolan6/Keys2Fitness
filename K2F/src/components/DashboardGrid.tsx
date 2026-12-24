@@ -2,8 +2,9 @@ import { useState } from "react";
 import { ActivityIndicator, PixelRatio, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SymbolView } from "expo-symbols";
 import { PulsePressable } from "@/components/PulsePressable";
+import { cardSurface } from "@/surfaces";
 
-import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
+import { buttonLabel, colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
 
 const icons = {
   videos: { ios: "play.rectangle", android: "videocam", web: "videocam" },
@@ -28,7 +29,7 @@ export function DashboardGrid({ role, tiles }: { role: "coach" | "client"; tiles
 
   return <View style={styles.grid}>
     {tiles.map(({ id, title, summary, action, onPress, loading }) => (
-      <PulsePressable key={id} testID={`${role}-tile-${id}`} accessibilityLabel={action}
+      <PulsePressable card key={id} testID={`${role}-tile-${id}`} accessibilityLabel={action}
         accessibilityHint={`${title}. ${summary}`} accessibilityState={{ disabled: !!loading, busy: !!loading }}
         disabled={loading} onPress={onPress} style={[styles.tile, compact && styles.stacked, { minHeight }]}>
         {/* Measure natural content, not the stretched card, so the grid can also shrink after rotation. */}
@@ -41,7 +42,7 @@ export function DashboardGrid({ role, tiles }: { role: "coach" | "client"; tiles
           <View style={styles.iconCircle}>
             {loading ? <ActivityIndicator color={colors.primaryDark} /> : <SymbolView name={icons[id]} size={spacing.lg} tintColor={colors.primaryDeep} />}
           </View>
-          <Text style={styles.title}>{title}</Text>
+          <Text {...buttonLabel} style={styles.title}>{title}</Text>
           <Text style={styles.summary}>{summary}</Text>
         </View>
       </PulsePressable>
@@ -50,9 +51,9 @@ export function DashboardGrid({ role, tiles }: { role: "coach" | "client"; tiles
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.sm },
-  tile: { width: "48%", backgroundColor: colors.surface, borderRadius: radii.card },
-  stacked: { width: "100%" },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  tile: { ...cardSurface, flexBasis: "45%", flexGrow: 1 },
+  stacked: { flexBasis: "100%" },
   content: { padding: spacing.md, alignItems: "flex-start", gap: spacing.xs },
   iconCircle: { width: spacing.xl, height: spacing.xl, borderRadius: radii.control,
     backgroundColor: colors.surfaceMuted, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },

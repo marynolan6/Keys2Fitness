@@ -34,7 +34,7 @@ export function NutritionPlanEditor({ clientId, plan, onClose, onSaved }: {
     <BuilderField label="Coach nutrition tips" multiline value={state.draft.tip} onChange={(value) => dispatch({ type: "tip", value })} />
     {!!state.message && <Text accessibilityRole="alert" style={styles.error}>{state.message}</Text>}
     <BuilderButton label="Save nutrition plan" onPress={save} />
-    <BuilderButton label="Cancel nutrition changes" secondary onPress={onClose} />
+    <BuilderButton label="Cancel" accessibilityLabel="Cancel nutrition changes" secondary onPress={onClose} />
     {guard.confirmation}
   </View>;
 }

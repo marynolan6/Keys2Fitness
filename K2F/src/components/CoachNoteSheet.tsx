@@ -5,6 +5,7 @@ import { ActionButton } from "@/components/ActionButton";
 
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { SheetHeading } from "@/components/BackButton";
+import { shadow } from "@/surfaces";
 import { colors, layout, radii, spacing, typography } from "@/theme";
 import type { WorkoutCoachNote } from "@/workouts/coachNote";
 
@@ -88,9 +89,6 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     right: spacing.md,
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
+    ...shadow,
   },
 });

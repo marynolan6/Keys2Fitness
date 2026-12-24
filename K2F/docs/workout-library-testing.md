@@ -2,7 +2,7 @@
 
 Branch: `spencer/sprint-4/K2F-35/workout-library`
 
-Open **Workout Library** below the tiles on coach Home. The **All** filter includes reusable templates and the individual workouts assigned to demo clients on this device. The type filters narrow the view, and search matches workout/template names, exercise names, or the recipient's name on assigned workouts. Entering from a client's **Choose from workout library** action starts with Templates and preselects that client for assignment.
+Open **Workout Library** below the tiles on coach Home. The **All** filter includes reusable templates and the individual workouts assigned to demo clients on this device. The type filters narrow the view, and search matches workout/template names, exercise names, or the recipient's name on assigned workouts. Entering from a client's **Choose from library** action starts with Templates and preselects that client for assignment.
 
 The coach **Create workout** shortcut opens [Templates](images/workout-templates.png) at the top of the list with a clear search. Select a template or tap **Create workout** in the library to build a new plan.
 
@@ -12,7 +12,7 @@ The coach **Create workout** shortcut opens [Templates](images/workout-templates
 | K2F-197: Open workout or template details | Tap a card to open its details by type and ID. The screen shows the saved prescription, notes, and optional fields. **Edit template** opens the builder; **Edit recommendation** on an assigned workout updates only that client's exercise. **Back to workout library** returns to the list. |
 | K2F-198: Add library empty and loading states | The library shows a loading indicator, load errors with **Retry workout library**, a true empty state with **Create workout**, separate empty-type messages, and a no-matches state with **Clear search**. |
 
-Templates and assignments use the existing on-device repository. Assigned copies retain their prescriptions independently of template edits and deletion. Browsing uses the saved assignment ID, so same-name workouts open their own details. Assignment still uses the explicit **Select for assignment** action, client picker, and confirmation dialog.
+Templates and assignments use the existing on-device repository. Assigned copies retain their prescriptions independently of template edits and deletion. Browsing uses the saved assignment ID, so same-name workouts open their own details. To assign a template, open **Assign or manage**, select the clients, tap **Assign workout** and confirm.
 
 ## Verification
 

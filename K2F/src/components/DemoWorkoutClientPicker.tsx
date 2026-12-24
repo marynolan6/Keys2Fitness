@@ -19,7 +19,7 @@ export function DemoWorkoutClientPicker({ context = "workout" }: { context?: "wo
   const selected = clients.find((client) => client.id === state.data.previewClientId);
   return <View style={styles.card}>
     <Text style={styles.muted}>Demo {context} client: {selected?.name ?? state.data.previewClientId}</Text>
-    <BuilderButton label={`Change demo ${context} client`} secondary onPress={() => preview.dispatch({ type: "open" })} />
+    <BuilderButton label="Change demo client" accessibilityLabel={`Change demo ${context} client`} secondary onPress={() => preview.dispatch({ type: "open" })} />
     <Modal visible={preview.visible} transparent animationType="fade" onRequestClose={() => preview.dispatch({ type: "close" })}>
       <View style={[styles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
         <View accessibilityViewIsModal style={styles.modal}>
@@ -34,7 +34,7 @@ export function DemoWorkoutClientPicker({ context = "workout" }: { context?: "wo
             </PulsePressable>)}
           </ScrollView>
           {preview.state.status === "error" && <Text accessibilityRole="alert" style={styles.error}>{preview.state.message}</Text>}
-          <BuilderButton label="Close demo client picker" secondary disabled={busy} onPress={() => preview.dispatch({ type: "close" })} />
+          <BuilderButton label="Close" accessibilityLabel="Close demo client picker" secondary disabled={busy} onPress={() => preview.dispatch({ type: "close" })} />
         </View>
       </View>
     </Modal>

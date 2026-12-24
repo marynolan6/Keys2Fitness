@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
-import { Keyboard, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import { PulsePressable } from "@/components/PulsePressable";
 
 import type { CheckIn } from "@/checkins/checkIn";
@@ -26,7 +26,8 @@ import { liftCatalog } from "@/workouts/exerciseCatalog";
 import { ExercisePicker } from "@/components/WorkoutBuilderControls";
 import { addGoal, deleteGoal, newGoalId, updateGoal } from "@/goals/goalStore";
 import { UnsavedLabel, useDraftChanged, useGuardedNavigation, useUnsavedChanges } from "@/forms/UnsavedChanges";
-import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 // Only one thing at a time: adding a goal, or editing / confirming deletion of one goal.
 type GoalAction = { kind: "add" } | { id: string; kind: "edit" | "confirm-delete" } | null;
@@ -46,7 +47,6 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
   const leave = useGuardedNavigation();
   const open = (next: GoalAction) => leave(() => { setFeedback(""); setAction(next); });
   useQuickAction(() => { reveal(); open({ kind: "add" }); }, !saved);
-  const { width, fontScale } = useWindowDimensions();
 
   const save = (values: GoalValues, previous?: FitnessGoal) => {
     const goal = buildGoal(previous?.id ?? newGoalId(), values, checkIns, localDateString(), previous, records);
@@ -56,7 +56,7 @@ export function GoalManager({ clientId, clientName, goals, checkIns, records, in
   };
 
   return (
-    <View style={[styles.card, isCompactLayout(width, fontScale) && styles.compactCard]}>
+    <View style={styles.card}>
       <View style={styles.headerRow}>
         <Text style={textStyles.meta}>Demo goals for {clientName} · reset on reload.</Text>
         {action?.kind !== "add" && (
@@ -214,7 +214,7 @@ function GoalForm({ initialDraft, previous, records, saved, onSave, onCancel }: 
               pressColor={selected ? colors.primaryDeep : undefined}
               style={[styles.typeOption, selected && styles.typeOptionSelected]}
             >
-              <Text style={[styles.typeOptionText, selected && styles.typeOptionTextSelected]}>{label}</Text>
+              <Text numberOfLines={1} style={[styles.typeOptionText, selected && styles.typeOptionTextSelected]}>{label}</Text>
             </PulsePressable>
           );
         })}
@@ -293,13 +293,7 @@ function Field({ label, hint, value, error, placeholder, keyboardType, disabled,
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
-  compactCard: { padding: spacing.md },
+  card: { ...card, gap: spacing.md },
   headerRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -380,6 +374,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: layout.minTouchTarget,
     minWidth: layout.minTouchTarget * 1.5,
+    maxWidth: "100%",
     paddingHorizontal: spacing.md,
   },
   typeOptionSelected: {
@@ -397,7 +392,7 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
     borderRadius: radii.control,
     borderWidth: 1,
     color: colors.text,

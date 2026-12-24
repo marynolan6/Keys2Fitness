@@ -26,7 +26,7 @@ export function VideoMessageCard({ message, submissions, onReview }: { message: 
       <Text style={textStyles.label}>{video.title}</Text>
       {!!caption && <Text style={textStyles.body}>{caption}</Text>}
       <Text style={textStyles.meta}>{status ? `${status} · ` : ""}{timestamp}</Text>
-      <Text style={styles.link}>{demo ? "View demo" : onReview ? "Open review" : "View video and feedback"}</Text>
+      <Text numberOfLines={1} style={styles.link}>{demo ? "View demo" : onReview ? "Open review" : "View video"}</Text>
     </PulsePressable>
     {open && <ChatVideoSheet title={demo ? "Coach demo" : "Video and feedback"} name={video.title} uri={video.uri} backLabel="Back to conversation" onClose={() => setOpen(false)}>
       <Text style={textStyles.meta}>{message.sender} · {timestamp}{review?.isSample ? " · Sample clip" : ""}</Text>

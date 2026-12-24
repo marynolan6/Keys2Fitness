@@ -100,7 +100,7 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
         </>}
         {!!(feedback || assignmentFeedback || saved) && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback || assignmentFeedback || "Workout saved on this device."}</Text>}
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-        {previewTarget && <BuilderButton label="Preview assigned client workout" secondary disabled={busy}
+        {previewTarget && <BuilderButton label="Preview workout" accessibilityLabel="Preview assigned client workout" secondary disabled={busy}
           onPress={() => { void act(async () => { await workoutLibrary.setPreviewClient(previewTarget); router.push("/client/home"); }); }} />}
       </>}
     </View>
@@ -125,13 +125,14 @@ function WorkoutLibraryContent({ clientId, saved }: { clientId?: string; saved?:
         <Expandable expanded={selectedId === template.id}><View style={styles.field}>
         <Text accessibilityRole="header" style={styles.heading}>Assign to clients</Text>
         <ClientAssignmentPicker clients={clients} loadStatus={loadStatus} selected={selectedClients} onChange={setSelectedClients} disabled={busy} />
-        <BuilderButton label={`Assign workout · ${selectedClients.length} selected`} disabled={busy || !selectedClients.length || loadStatus !== "ready"}
+        <BuilderButton label={`Assign workout (${selectedClients.length})`} accessibilityLabel={`Assign workout · ${selectedClients.length} selected`}
+          disabled={busy || !selectedClients.length || loadStatus !== "ready"}
           onPress={() => { setFeedback(""); setError(""); assignment.review({ template,
             clients: selectedClients.map((id) => ({ id, name: clientNames.get(id) ?? "Unavailable client" })) }); }} />
         {[...new Set(assignments.filter((item) => item.templateId === template.id).map((item) => item.clientId))].map((id) =>
           <View key={id} style={styles.field}>
             <Text style={styles.feedback}>Assigned to {clientNames.get(id) ?? "Unavailable client"}</Text>
-            {clientNames.has(id) && <BuilderButton label={`View assignments for ${clientNames.get(id)}`} secondary disabled={busy}
+            {clientNames.has(id) && <BuilderButton label="View assignments" accessibilityLabel={`View assignments for ${clientNames.get(id)}`} secondary disabled={busy}
               onPress={() => router.push({ pathname: "/coach-client/[clientId]/workouts", params: { clientId: id } })} />}
           </View>)}
         <ActionRow>

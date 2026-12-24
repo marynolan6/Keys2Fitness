@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { K2FBrand } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
+import { card } from "@/surfaces";
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 export function AuthFormScreen({ children }: PropsWithChildren) {
@@ -22,7 +23,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
   column: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", gap: spacing.lg },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg },
+  card,
 });
 
 export const authFormStyles = StyleSheet.create({
@@ -34,7 +35,12 @@ export const authFormStyles = StyleSheet.create({
     paddingVertical: spacing.sm, marginBottom: spacing.md, fontSize: typography.body },
   inputError: { borderColor: colors.danger },
   errorText: { color: colors.danger, fontSize: typography.label, marginBottom: spacing.md },
-  successText: { color: colors.achieved, fontSize: typography.label, marginBottom: spacing.md },
+  consent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm,
+    minHeight: layout.minTouchTarget, borderRadius: radii.button, marginBottom: spacing.sm },
+  consentLabel: { flex: 1 },
+  box: { ...textStyles.label, width: spacing.lg, height: spacing.lg, textAlign: "center", borderWidth: 2,
+    borderColor: colors.primaryDark, borderRadius: spacing.xs },
+  checked: { backgroundColor: colors.primaryDark, color: colors.surface },
   formError: { backgroundColor: colors.dangerMuted, borderRadius: radii.control, padding: spacing.md, marginBottom: spacing.md },
   formErrorText: { color: colors.danger, fontSize: typography.label, fontWeight: "600" },
   link: { minHeight: layout.minTouchTarget, justifyContent: "center", marginTop: spacing.sm },
