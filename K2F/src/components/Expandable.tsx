@@ -1,13 +1,21 @@
 import { useState, type PropsWithChildren } from "react";
-import { Animated, StyleSheet, View } from "react-native";
-import { useDisclosureMotion } from "@/hooks/useDisclosureMotion";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { useReducedMotion } from "@/components/Motion";
+import { motion } from "@/theme";
 
 export function Expandable({ expanded, children }: PropsWithChildren<{ expanded: boolean }>) {
   const [height, setHeight] = useState(0);
-  const progress = useDisclosureMotion({ open: expanded, ready: height > 0, animateHeight: true, onClosed: () => setHeight(0) });
-  if (!expanded && !height) return null;
+  const reduced = useReducedMotion();
+  if (!expanded && (reduced || !height)) {
+    // An instant close has no transition end. Forget the height so hidden fields stay unmounted.
+    if (height) setHeight(0);
+    return null;
+  }
   return <Animated.View aria-hidden={!expanded} pointerEvents={expanded ? "auto" : "none"}
-    style={{ height: Animated.multiply(progress, height), overflow: "hidden" }}>
+    onCSSTransitionEnd={() => { if (!expanded) setHeight(0); }}
+    style={{ height: expanded ? height : 0, overflow: "hidden", transitionProperty: "height",
+      transitionDuration: reduced ? 0 : expanded ? motion.expand : motion.exit, transitionTimingFunction: expanded ? "ease-out" : "ease-in" }}>
     {/* Measure at the available width, independently of the animated clip height. */}
     <View style={styles.content} onLayout={event => setHeight(event.nativeEvent.layout.height)}>{children}</View>
   </Animated.View>;

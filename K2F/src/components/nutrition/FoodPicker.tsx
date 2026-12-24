@@ -75,7 +75,7 @@ function SaveFoodButton({ name, saved, onSave }: { name: string; saved: boolean;
 
 const styles = StyleSheet.create({
   filters: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  filter: { flexGrow: 1, paddingHorizontal: spacing.sm },
+  filter: { flexGrow: 1 },
   food: { borderColor: colors.border, borderWidth: 1, borderRadius: radii.card, padding: spacing.sm, gap: spacing.xs },
   choice: { minHeight: layout.minTouchTarget, padding: spacing.sm, gap: spacing.xs, borderRadius: radii.control },
   link: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },

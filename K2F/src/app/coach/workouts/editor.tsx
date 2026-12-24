@@ -127,7 +127,8 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
       </View>}
       {!!feedback && <Text accessibilityRole="alert" style={styles.error}>{feedback}</Text>}
       {!assignment && !reusable && !selectedClients.length && <Text style={styles.muted}>Select clients to assign without saving a reusable template.</Text>}
-      <BuilderButton label={savingNow ? "Saving…" : assignment ? "Save assignment" : selectedClients.length ? `Assign workout · ${selectedClients.length} selected` : "Save template"}
+      <BuilderButton label={savingNow ? "Saving…" : assignment ? "Save assignment" : selectedClients.length ? `Assign workout (${selectedClients.length})` : "Save template"}
+        accessibilityLabel={!savingNow && !assignment && selectedClients.length ? `Assign workout · ${selectedClients.length} selected` : undefined}
         disabled={saving || (!assignment && !reusable && !selectedClients.length) || ((assignment !== undefined || selectedClients.length > 0) && loadStatus !== "ready")}
         onPress={() => editor.requestSave(clients)} />
       <BuilderButton label="Cancel edit" secondary disabled={saving} onPress={onClose} />

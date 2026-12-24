@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef } from "react";
-import { StyleSheet, Text, type ScrollViewInstance } from "react-native";
+import { Text, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCheckIns } from "@/checkins/checkInStore";
 import { AccountWeightTarget } from "@/components/AccountWeightTarget";
@@ -14,7 +14,7 @@ import { liftRecords } from "@/goals/liftRecords";
 import { useAccountId } from "@/hooks/useAccountId";
 import { accounts } from "@/lib/firebase";
 import { useClientWorkoutHistory } from "@/hooks/useWorkoutHistory";
-import { layout, spacing, textStyles } from "@/theme";
+import { pageContent, spacing, textStyles } from "@/theme";
 
 export default function GoalsScreen() {
   const { action } = useLocalSearchParams<{ action?: string }>();
@@ -28,7 +28,7 @@ export default function GoalsScreen() {
   const userId = useAccountId();
 
   return <ThemedBackground>
-      <TabScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
+      <TabScrollView ref={scroll} contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md }]}>
         <SectionMasthead backLabel="Back to Progress" onBack={() => router.dismissTo("/client/progress")} />
         <PageTitle>Your goals</PageTitle>
         {accounts && userId && <AccountWeightTarget key={userId} userId={userId} {...accounts} />}
@@ -42,7 +42,3 @@ export default function GoalsScreen() {
       </TabScrollView>
   </ThemedBackground>;
 }
-
-const styles = StyleSheet.create({
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg, gap: spacing.md },
-});

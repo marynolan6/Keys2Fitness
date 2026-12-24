@@ -39,7 +39,7 @@ export function ExerciseRecommendationEditor({ clientId, clientName, assignmentI
           </>}
         </ScrollView>
         {content && <BuilderButton label={saving ? "Saving…" : "Save recommendation"} disabled={saving} onPress={() => { void editor.save(); }} />}
-        <BuilderButton label="Cancel recommendation" secondary disabled={saving} onPress={onClose} />
+        <BuilderButton label="Cancel" accessibilityLabel="Cancel recommendation" secondary disabled={saving} onPress={onClose} />
       </View>
     </KeyboardAvoidingView>
   </Modal>;

@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
 
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 const TRACKED_ITEMS = [
   "Weight from each check-in",
@@ -49,23 +50,9 @@ export function ProgressEmptyState({ profileDetails, onMessageCoach }: ProgressE
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-  },
-  eyebrow: {
-    color: colors.primaryDark,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  title: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "300",
-    marginTop: spacing.xs,
-  },
+  card,
+  eyebrow: textStyles.eyebrow,
+  title: { ...textStyles.section, marginTop: spacing.xs },
   body: {
     color: colors.textMuted,
     fontSize: typography.label,

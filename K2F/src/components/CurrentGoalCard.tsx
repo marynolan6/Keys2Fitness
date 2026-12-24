@@ -12,7 +12,8 @@ import {
   formatShortGoalDate,
   getGoalProgress,
 } from "@/goals/goal";
-import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, isCompactLayout, layout, spacing, textStyles, typography } from "@/theme";
 
 type CurrentGoalCardProps = {
   goal: FitnessGoal | null;
@@ -54,7 +55,7 @@ export function CurrentGoalCard({
           onPress={onViewProgress}
           style={styles.viewProgress}
         >
-          <Text style={styles.link}>View progress</Text>
+          <Text numberOfLines={1} style={styles.link}>View progress</Text>
         </PulsePressable>
       </View>
 
@@ -126,11 +127,7 @@ export function CurrentGoalCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-  },
+  card,
   headerRow: {
     alignItems: "center",
     flexDirection: "row",

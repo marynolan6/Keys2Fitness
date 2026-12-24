@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -6,7 +6,8 @@ import { WorkoutHistoryDetails } from "@/components/WorkoutHistoryDetails";
 import { SheetHeading } from "@/components/BackButton";
 import type { useClientWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { workoutHistoryTotals, type WorkoutHistoryEntry } from "@/workouts/workoutSessionModel";
-import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 const RECENT_LIMIT = 3;
 const rowDate = new Intl.DateTimeFormat(undefined, {
@@ -38,16 +39,14 @@ export function WorkoutHistorySection({ history, title = "Workout history" }: { 
   const shown = history.expanded ? history.visibleEntries : history.visibleEntries.slice(0, RECENT_LIMIT);
   const includeEarly = history.filter === "all";
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
-  const compact = isCompactLayout(width, fontScale);
   const feedback = status === "unavailable" ? <Text style={styles.body}>Choose a demo client on Home to see their workout history.</Text> : status === "error" ? <>
     <Text accessibilityRole="alert" style={styles.body}>Workout history could not be loaded. Your saved records have not been changed.</Text>
     <PulsePressable onPress={retry} style={styles.button}>
-      <Text style={styles.link}>Retry workout history</Text>
+      <Text numberOfLines={1} style={styles.link}>Retry workout history</Text>
     </PulsePressable>
   </> : status !== "ready" ? <Text accessibilityLiveRegion="polite" style={styles.body}>Loading workout history…</Text> : null;
 
-  return <View style={[styles.card, !compact && styles.roomy]}>
+  return <View style={card}>
     <View style={styles.content} importantForAccessibility={history.detailOpen ? "no-hide-descendants" : "auto"}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.heading}>{title}</Text>
@@ -65,12 +64,12 @@ export function WorkoutHistorySection({ history, title = "Workout history" }: { 
         {(totals.endedEarly > 0 || hasMore) && <View style={styles.actions}>
           {hasMore && <PulsePressable accessibilityState={{ expanded: history.expanded }}
             onPress={() => history.dispatch({ type: "toggle-expanded" })} style={styles.button}>
-            <Text style={styles.link}>{history.expanded ? "Show recent" : `Show all ${history.visibleEntries.length} workouts`}</Text>
+            <Text numberOfLines={1} style={styles.link}>{history.expanded ? "Show recent" : `Show all ${history.visibleEntries.length} workouts`}</Text>
           </PulsePressable>}
           {totals.endedEarly > 0 && <PulsePressable accessibilityState={{ expanded: includeEarly }}
             onPress={() => history.dispatch({ type: "filter", filter: includeEarly ? "completed" : "all" })}
             style={styles.button}>
-            <Text style={styles.link}>{includeEarly ? "Hide" : "Show"} early finishes ({totals.endedEarly})</Text>
+            <Text numberOfLines={1} style={styles.link}>{includeEarly ? "Hide" : "Show"} early finishes ({totals.endedEarly})</Text>
           </PulsePressable>}
         </View>}
       </>)}
@@ -78,7 +77,7 @@ export function WorkoutHistorySection({ history, title = "Workout history" }: { 
     <Modal visible={history.detailOpen} transparent animationType="slide" onRequestClose={() => history.dispatch({ type: "back" })}>
       <View style={[styles.overlay, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md,
         paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md }]}>
-        <View accessibilityViewIsModal style={[styles.modal, !compact && styles.roomy]}>
+        <View accessibilityViewIsModal style={styles.modal}>
           <SheetHeading backLabel="Back to workout history" onBack={() => history.dispatch({ type: "back" })}>Recorded workout</SheetHeading>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.detail}>
             {feedback ?? (history.detail ? <WorkoutHistoryDetails entry={history.detail} />
@@ -91,7 +90,6 @@ export function WorkoutHistorySection({ history, title = "Workout history" }: { 
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md },
   content: { gap: spacing.sm },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: spacing.sm, rowGap: spacing.xs },
   heading: { ...textStyles.section, flexShrink: 1 },
@@ -107,9 +105,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.sm, justifyContent: "space-between" },
   button: { minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, maxWidth: "100%", justifyContent: "center", alignItems: "center", padding: spacing.sm, borderRadius: radii.button },
   overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", alignItems: "center" },
-  modal: { flex: 1, width: "100%", maxWidth: layout.maxContentWidth, padding: spacing.md,
-    backgroundColor: colors.surface, borderRadius: radii.card, gap: spacing.md },
-  roomy: { padding: spacing.lg },
+  modal: { ...card, flex: 1, width: "100%", maxWidth: layout.maxContentWidth, gap: spacing.md },
   scroll: { flex: 1 },
   detail: { paddingBottom: spacing.sm },
 });

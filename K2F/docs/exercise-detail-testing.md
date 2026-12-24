@@ -15,9 +15,10 @@ With Expo Go and `npx expo start` running from `K2F`, open the client dashboard'
 assigned workout. Check the following at about 390 dp, at 320 dp with 1.5× font
 scale, and at tablet width:
 
-1. Open **View Details** for each of the four exercises. The modal shows the
-   selected name, sets, reps, imperial weight, written instructions and the
-   Demonstration video (tap play to start it). Bench Press and Seated Cable Row show the sample
+1. Open **Exercise details** for each of the four exercises. The modal shows the
+   selected name, sets, reps, imperial weight and written instructions. Under
+   Demonstration, check the [host disclosure](images/exercise-details.png), then choose
+   **Load video** and **Play video**. Bench Press and Seated Cable Row show the sample
    coach recommendation; the other two omit that optional section.
 2. Scroll to the bottom of the modal, close it, and open another exercise. The
    selected content changes and the workout stays at its previous scroll position.

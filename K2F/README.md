@@ -29,6 +29,8 @@ npm run check:branding
 - [Package and install a signed demo APK](docs/android-setup.md#package-a-signed-demo-apk)
 - [Workout architecture](docs/workout-architecture.md)
 - [UI/theme standards](docs/theme-standards.md)
+- [UI skills and example commands](../README.md#ui-skills-and-project-standards)
+- [Prototype policies and release review](docs/policy-review.md)
 - [Required brand and title checks for every change](docs/theme-standards.md#check-on-every-code-change)
 - [Feature verification notes](docs)
 - [Development instructions](AGENTS.md)

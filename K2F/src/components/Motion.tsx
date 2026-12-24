@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from "react";
-import { AccessibilityInfo, Animated, Modal as NativeModal, type ModalProps } from "react-native";
+import { AccessibilityInfo, Modal as NativeModal, type ModalProps } from "react-native";
+import { motion } from "@/theme";
 
 const ReducedMotion = createContext(true);
 export function useReducedMotion() { return useContext(ReducedMotion); }
@@ -23,15 +24,11 @@ export function Modal({ animationType, ...props }: ModalProps) {
   return <NativeModal {...props} animationType={reduced ? "none" : animationType} />;
 }
 
-// Start at the current reading instead of animating every bar from zero.
-export function useAnimatedPercent(percent: number) {
+// Move a full-width fill inside the clipped track without resizing it on each frame.
+export function useProgressMotion(percent: number) {
   const reduced = useReducedMotion();
-  const [value] = useState(() => new Animated.Value(percent));
-  useEffect(() => {
-    if (reduced) { value.setValue(percent); return; }
-    const change = Animated.timing(value, { toValue: percent, duration: 150, useNativeDriver: false });
-    change.start();
-    return () => change.stop();
-  }, [percent, reduced, value]);
-  return value.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] });
+  return {
+    transform: [{ translateX: `${percent - 100}%` }],
+    transitionProperty: "transform", transitionDuration: reduced ? 0 : motion.progress, transitionTimingFunction: "ease-out",
+  } as const;
 }

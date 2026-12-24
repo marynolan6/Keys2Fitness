@@ -5,7 +5,7 @@ import { useGuardedNavigation } from "@/forms/UnsavedChanges";
 import { selectedActions } from "@/profile/quickActions";
 import { useQuickActions } from "@/profile/QuickActionPreferences";
 import { launchQuickAction } from "@/profile/launchQuickAction";
-import { colors, isCompactLayout, layout, navigation, radii, spacing, typography } from "@/theme";
+import { buttonLabel, colors, isCompactLayout, layout, navigation, radii, spacing, textStyles } from "@/theme";
 
 export function AppQuickAccessMenu({ progress, distance, onMeasure, dismiss }: {
   progress: Animated.Value;
@@ -27,10 +27,10 @@ export function AppQuickAccessMenu({ progress, distance, onMeasure, dismiss }: {
         { opacity: distance ? 1 : 0, transform: [{ translateY }] }]}>
         <ScrollView style={styles.list} contentContainerStyle={styles.content}>
           {items.map(({ id, icon, label }) => (
-            <PulsePressable key={id} style={styles.row} accessibilityLabel={label}
+            <PulsePressable key={id} style={[styles.row, compact && styles.compactRow]} accessibilityLabel={label}
               onPress={() => dismiss(() => leave(() => launchQuickAction(id)))}>
               <SymbolView name={icon} size={spacing.lg} tintColor={colors.primaryDark} accessible={false} aria-hidden />
-              <Text style={styles.rowLabel}>{label}</Text>
+              <Text {...buttonLabel} style={styles.rowLabel}>{label}</Text>
             </PulsePressable>
           ))}
         </ScrollView>
@@ -48,7 +48,8 @@ const styles = StyleSheet.create({
   compactPanel: { padding: spacing.sm },
   list: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   content: { padding: spacing.xs, gap: spacing.xs },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm,
     minHeight: layout.minTouchTarget, padding: spacing.sm, borderRadius: radii.button },
-  rowLabel: { flexShrink: 1, textAlign: "center", fontSize: typography.body, fontWeight: "600", color: colors.text },
+  compactRow: { paddingHorizontal: 0 },
+  rowLabel: { ...textStyles.label, flexShrink: 1 },
 });

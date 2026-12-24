@@ -25,7 +25,8 @@ import { useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 import { defaultProfile } from "@/profile/profile";
 import { loadProfile } from "@/profile/profileStorage";
-import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
+import { pageContent, spacing, textStyles } from "@/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type HomeSessions = { clientId: string } & (
@@ -95,8 +96,7 @@ export default function ClientHome() {
   });
   return (
     <ThemedBackground variant="home">
-      <TabScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
-        <View style={styles.content}>
+      <TabScrollView contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md }]}>
           <K2FBrand />
           <DashboardGreeting name={greetingName} />
 
@@ -119,14 +119,13 @@ export default function ClientHome() {
             onViewProgress={() => router.push("/client/progress")} onMessageCoach={() => router.push("/client/messages")} />
 
           <DashboardGrid role="client" tiles={[
-            { id: "messages", title: "Recent messages", summary: library.status !== "ready" || !unread ? "Chat with your coach" : `${unread} unread ${unread === 1 ? "message" : "messages"}`,
+            { id: "messages", title: "Messages", summary: library.status !== "ready" || !unread ? "Chat with your coach" : `${unread} unread ${unread === 1 ? "message" : "messages"}`,
               action: "Open recent messages", onPress: () => router.push("/client/messages") },
             { id: "nutrition", title: "Nutrition", summary: "Daily food log", action: "Open nutrition", onPress: () => router.push("/client/home/nutrition") },
-            { id: "calendar", title: "Workout calendar", summary: "Your schedule", action: "Open workout calendar", onPress: () => router.push("/client/home/calendar") },
+            { id: "calendar", title: "Calendar", summary: "Workout schedule", action: "Open workout calendar", onPress: () => router.push("/client/home/calendar") },
             { id: "history", title: "Workout history", summary: "Recorded sets", action: "Open workout history", onPress: () => router.push("/client/history") },
           ]} />
           <DemoWorkoutClientPicker />
-        </View>
       </TabScrollView>
     </ThemedBackground>
   );
@@ -134,17 +133,5 @@ export default function ClientHome() {
 
 const styles = StyleSheet.create({
   workoutList: { gap: spacing.sm },
-  sessionFeedback: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.md },
-  screen: {
-    flex: 1,
-  },
-  screenContent: {
-    padding: spacing.lg,
-  },
-  content: {
-    gap: spacing.md,
-    width: "100%",
-    maxWidth: layout.maxContentWidth,
-    alignSelf: "center",
-  },
+  sessionFeedback: { ...card, gap: spacing.md },
 });

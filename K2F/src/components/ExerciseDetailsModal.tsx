@@ -6,7 +6,7 @@ import { ExerciseVideoSection } from "@/components/ExerciseVideo";
 import { getCoachTip } from "@/workouts/coachTips";
 import type { WorkoutExercise } from "@/workouts/workout";
 import { useWorkoutLibraryState } from "@/workouts/workoutLibraryStore";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 type ExerciseDetailsModalProps = {
   exercise: WorkoutExercise | null;
@@ -34,7 +34,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: ExerciseDetailsModal
               onPress={onClose}
               style={styles.closeButton}
             >
-              <Text style={styles.closeButtonText}>Close</Text>
+              <Text numberOfLines={1} style={styles.closeButtonText}>Close</Text>
             </PulsePressable>
           </View>
 
@@ -138,10 +138,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
   },
   eyebrow: {
+    flexShrink: 1,
     color: colors.textMuted,
     fontSize: typography.label,
     fontWeight: "700",
@@ -161,14 +162,10 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: spacing.md,
-    padding: spacing.lg,
+    padding: spacing.md,
     paddingBottom: spacing.xl,
   },
-  title: {
-    color: colors.text,
-    fontSize: typography.title,
-    fontWeight: "300",
-  },
+  title: textStyles.page,
 
   // K2F-168: Display prescription values in a flexible row.
   // Allows the values to wrap on smaller mobile screens.
@@ -193,24 +190,12 @@ const styles = StyleSheet.create({
     fontSize: typography.label,
     fontWeight: "700",
   },
-  value: {
-    color: colors.primaryDark,
-    fontSize: typography.heading,
-    marginTop: spacing.xs,
-  },
+  value: { ...textStyles.metric, color: colors.primaryDark, marginTop: spacing.xs },
   section: {
     gap: spacing.sm,
   },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "700",
-  },
-  body: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 24,
-  },
+  sectionTitle: textStyles.section,
+  body: { ...textStyles.body, color: colors.textMuted },
   emptyText: {
     fontStyle: "italic",
   },
@@ -223,17 +208,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
   },
-  tipEyebrow: {
-    color: colors.primaryDark,
-    fontSize: typography.caption,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  tipText: {
-    color: colors.text,
-    fontSize: typography.body,
-    lineHeight: typography.bodyLineHeight,
-  },
+  tipEyebrow: textStyles.eyebrow,
+  tipText: textStyles.body,
   notesCard: {
     backgroundColor: colors.surfaceMuted,
     borderRadius: radii.button,

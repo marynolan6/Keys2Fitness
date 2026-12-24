@@ -1,10 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Animated, BackHandler, StyleSheet, Text, View } from "react-native";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { PulsePressable } from "@/components/PulsePressable";
 import { ActionButton } from "@/components/ActionButton";
-import { useAnimatedPercent } from "@/components/Motion";
+import { useProgressMotion } from "@/components/Motion";
 import { Expandable } from "@/components/Expandable";
+import { cardSurface } from "@/surfaces";
 import { compareNutrition, nutritionAmount as amount, nutrients, nutrientLabels, type NutritionTargets, type NutritionTotals } from "@/utils/nutrition";
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
@@ -26,7 +28,7 @@ export default function NutritionProgress({ totals, goals, context }: { totals: 
     <PulsePressable accessibilityLabel="Daily targets & intake" aria-expanded={expanded}
       accessibilityHint={`${calories}. ${macros}. ${expanded ? "Hides" : "Shows"} the full breakdown.`} onPress={() => setExpanded(!expanded)}
       style={styles.summary}>
-      <View style={styles.values}><Text style={textStyles.eyebrow}>DAILY INTAKE</Text><Text style={styles.details}>{expanded ? "Hide details" : "View details ›"}</Text></View>
+      <View style={styles.values}><Text style={textStyles.eyebrow}>DAILY INTAKE</Text><Text numberOfLines={1} style={styles.details}>{expanded ? "Hide details" : "View details ›"}</Text></View>
       <View style={styles.energy}>
         <Text style={styles.bigNumber}>{amount(totals.calories)}</Text>
         <Text style={textStyles.body}>{goals.calories === null ? `${unit} logged` : `/ ${formatTarget(goals.calories)} ${unit}`}</Text>
@@ -46,8 +48,7 @@ export default function NutritionProgress({ totals, goals, context }: { totals: 
 }
 
 function IntakeFill({ percent }: { percent: number }) {
-  const width = useAnimatedPercent(percent);
-  return <Animated.View style={[styles.fill, { width }]} />;
+  return <Animated.View style={[styles.fill, useProgressMotion(percent)]} />;
 }
 
 export function DailyTargetBreakdown({ totals, goals, calorieUnit = nutrientLabels.calories.unit }: { totals: NutritionTotals; goals: NutritionTargets; calorieUnit?: string }) {
@@ -79,7 +80,7 @@ export function DailyTargetBreakdown({ totals, goals, calorieUnit = nutrientLabe
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radii.card },
+  card: cardSurface,
   summary: { borderRadius: radii.card, minHeight: layout.minTouchTarget, padding: spacing.md, gap: spacing.sm },
   breakdown: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
   details: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
@@ -93,6 +94,6 @@ const styles = StyleSheet.create({
   body: { color: colors.text, fontSize: typography.body },
   values: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm },
   target: { color: colors.primaryDeep, fontSize: typography.body, fontWeight: "600" },
-  track: { height: spacing.sm, backgroundColor: colors.progressTrack, borderRadius: radii.control, overflow: "hidden" },
+  track: { height: spacing.sm, backgroundColor: colors.surfaceMuted, borderRadius: radii.control, overflow: "hidden" },
   fill: { height: "100%", backgroundColor: colors.primaryDark, borderRadius: radii.control },
 });

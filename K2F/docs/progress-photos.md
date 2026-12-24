@@ -2,7 +2,7 @@
 
 Open **Client → Progress → Progress photos**. The section names the selected demo client. Each client starts with an empty gallery.
 
-- **K2F-226, choose and preview:** Tap **Add progress photo** and choose a JPG or PNG up to 10 MiB. The app checks file size, type, and the image header. The preview must load before **Save photo** is available. The photo date defaults to today; use **Choose date** for an earlier photo. Cancel discards the draft. If a replacement fails validation, the previous photo remains in the preview.
+- **K2F-226, choose and preview:** Tap **Add progress photo** and choose a JPG or PNG up to 10 MiB. The app checks file size, type, and the image header. The preview must load before **Save photo** is available. The photo date defaults to today; use **Choose date** for an earlier photo. Cancel discards the draft. Use **Replace photo** to pick another file. If it fails validation, the previous photo remains in the preview.
 - **K2F-227, gallery:** Saved photos show the chosen date and filename, newest date first. For photos on the same day, the most recently added appears first. Changing tabs retains the gallery for this app session. Switching demo clients shows only that client's photos.
 - **K2F-228, compare:** Select two thumbnails, then tap **Compare photos**. The older photo is on the left and the newer one is on the right. Each image keeps its proportions and has its own date. At narrow widths the gallery uses rows, but the comparison stays side by side. Back returns to the gallery with the pair selected. Deselect either photo to choose another.
 

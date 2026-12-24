@@ -2,6 +2,16 @@
 
 Use the shared blue/white palette, screen gradient, typography, spacing, radii, and touch-target tokens from `src/theme.ts`. App screens use `ThemedBackground`; reusable visual rules belong in the theme rather than role-specific copies.
 
+## Shared UI rules
+
+Apply these rules to both roles, including auth, dialogs, loading, empty and error states. Start with the [UI skills](../AGENTS.md#theme--design) and review [policy implications](policy-review.md) when the content or data flow changes.
+
+- **Alignment.** Use `pageContent` for the page column. The normal outer gutter, gap between cards and inset for card text are each 16 dp. Align headings, cards and the tab bar on the same outer edges. Align field labels, metrics and descriptions on a second edge inside the card. `featuredCard` includes the width of its blue stripe in that inset. Keep rows inside a group flat.
+- **Depth.** Use `card` from [`@/surfaces`](../src/surfaces.ts), or `cardSurface` when the children supply padding. The [shadow reference](https://www.instagram.com/reel/DhSVYPSBe-G/) uses 8% black, 2 right, 4 down, 12 blur and zero spread. Android 7 and 8 use elevation instead. On web, set `card` on `PulsePressable` for a whole-card action. Pointer hover uses 16% black, 16 blur and 1.01× scale over 300 ms. Touch has no hover state. Reduced motion keeps the shadow change but skips the zoom and transition.
+- **Color.** Keep blue shades at 200° hue. Vary lightness and saturation. White and black are neutral. Success greens and destructive reds each keep their own hue and a text or icon cue. `ThemedBackground` uses precomputed eased stops in `gradients` for the screen, home and welcome variants. Do not replace them with a two-color linear ramp.
+- **Type.** Use `textStyles` for page, section, metric, body, label, meta and eyebrow roles. Use tabular digits for changing numbers and timers. Use at least 16 sp for inputs. Let prose and headings wrap with system text size. Keep action labels on one line, including the busy and saved states. Stack whole controls, shorten verbs or put long names in the surrounding content. Keep full context in the accessible name.
+- **Reflow.** Use `isCompactLayout` to stack actions and columns. Scroll vertically. Check the first and last control, including the last day of the month, without horizontal swipes. Verify that the keyboard, bottom bar and scroll edges do not hide actions. Test with a long name, large numbers and missing data. A clipped screen is not a fix for overflow.
+
 ## Tappable controls
 
 - **Make the action visible before the first tap.** Use a filled or outlined button, an underlined text link, or a labeled action row with a familiar icon. A pressed state alone does not tell someone where to tap. Use a visible text label when the icon's meaning is ambiguous. See the [U.S. Web Design System button guidance](https://designsystem.digital.gov/components/button/#usability-guidance).
@@ -16,16 +26,18 @@ Use the shared blue/white palette, screen gradient, typography, spacing, radii, 
 
 ![Nutrition date selector with an outlined Previous day button and a muted Next day button on Today](images/nutrition-date-controls.png)
 
-On Android, both date buttons measured 50 × 50 dp at 320 dp with 1.5× text, 390 dp, and 800 dp. The enabled arrow has 8.15:1 contrast against white. Previous day, Next day, and Back to Today changed the selected date; tapping Next day on Today did nothing.
+On Android, both date buttons measured 50 × 50 dp at 320 dp with 1.5× text, 390 dp and 800 dp. The enabled arrow has 8.23:1 contrast against white. On an earlier date, **Today** returns to the current day. Its accessible name is **Back to Today**. Next day is disabled on the current day.
 
 ## Motion and feedback
 
 [See the check-in confirmation, coach's note and quick access on Android](images/motion-and-actions.png).
 
+- An enabled `ActionButton` scales its visible `ActionFace` to 0.97× over 80 ms on press. Release or cancellation restores 1× over 140 ms. Keep its 48 dp hit area and focus outline fixed. Filters, inline actions, `BuilderButton` and the action inside the workout card use the same face. Disabled actions and reduced motion skip the scale. Back, menu rows and tab navigation use their own feedback below.
+- Target the display refresh rate. Treat gaps over 41.7 ms during continuous motion as a miss against the 24 fps minimum. Prefer native transform and opacity transitions. Measure a production-mode build during repeated presses, panel reversals and menu open/close. Inspect consecutive presentation times or frame completions within each animation, exclude idle time between gestures and report the device, sample and worst gap. An emulator sample cannot guarantee a minimum on other devices.
 - Keep the original `ActionButton` label in place for layout. Pass `saving` while the write is pending and `success` with [`useSaveConfirmation`](../src/hooks/useSaveConfirmation.ts) after it succeeds. **Saving…** and **Saved** must not resize either button or change how the row wraps. Pulse the green fill for 460 ms. Show **Saved** for 900 ms without a checkmark and block repeat taps. On failure, keep the draft and show the error.
 - In the [food picker](images/food-button-feedback.png), **Save food** pulses green. Keep the disabled **Saved** label after the pulse. Offer **Remove** in Saved foods.
 - On [Your goals](images/goal-save.png), show the same confirmation for Save goal and Update goal before closing the editor.
-- Use [`PulsePressable`](../src/components/PulsePressable.tsx) for menu rows, Back, tappable cards and custom controls. `ActionButton` already uses it. On press or pointer entry, the [fill fades back over 340 ms](images/press-feedback.png). Use `colors.pressTint` on light backgrounds and the matching pressed color on filled buttons. Keep the tint inside the visible shape, even when the touch target is larger. Do not add a box, animate the border or move the label.
+- Use [`PulsePressable`](../src/components/PulsePressable.tsx) for menu rows, Back, tappable cards and custom controls. `ActionButton` already uses it. On press or pointer entry, the [fill fades back over 340 ms](images/press-feedback.png). Use `colors.pressTint` on light backgrounds and the matching pressed color on filled buttons. Keep the tint inside the visible shape. Scale the action label with its fill. Keep the outer target fixed.
 - Keep keyboard focus and selected filters visible. Disabled controls skip the pulse. With reduced motion on, show a steady tint while pressed. The four bottom tabs and the center + or × always use a steady pressed color.
 - Use [`Expandable`](../src/components/Expandable.tsx) for a coach's note, optional measurements, nutrition details and template actions. Leave the control in place and reveal the content below it. The panel measures the full content at the current width. Opening takes 230 ms and closing takes 170 ms. A second tap can reverse the transition.
 - Keep progress labels current while a changed bar catches up over 150 ms.
@@ -42,13 +54,13 @@ Use the shared [`BackButton`](../src/components/BackButton.tsx) on client and co
 <BackButton accessibilityLabel="Back to workout history" onPress={closeDetail} />
 ```
 
-The caller owns navigation. Return to the entry screen with the same client or list filter. With no history, the Messages tabs return to their role’s Home; a coach thread returns to its named source or the inbox. A sheet's Back action dismisses the detail. Keep native stack Back in minimal display mode where available. Close, Cancel, date steppers and **Back to Today** are distinct actions. Verify a normal entry and a direct entry, plus the full button and wordmark at 320 dp with 1.5× text.
+The caller owns navigation. Return to the entry screen with the same client or list filter. With no history, the Messages tabs return to their role’s Home; a coach thread returns to its named source or the inbox. A sheet's Back action dismisses the detail. Keep native stack Back in minimal display mode where available. Close, Cancel, date steppers and **Today** are distinct actions. Verify a normal entry and a direct entry, plus the full button and wordmark at 320 dp with 1.5× text.
 
 [Client chat](images/client-messages.png) · [Coach inbox and conversation](images/coach-messages.png) · [Coach video review masthead](images/video-review-back.png)
 
 ## Reading lists on small screens
 
-- In the coach inbox, move the date below the preview on compact layouts so it does not squeeze the client's name. Show the time for today's messages and a day or date for older previews. Both conversations start a new timestamp group at local midnight or after a gap longer than 30 minutes.
+- In the coach inbox, keep the date below the preview at every width so it does not squeeze the client's name. Show the time for today's messages and a day or date for older previews. Both conversations start a new timestamp group at local midnight or after a gap longer than 30 minutes.
 - In [check-in history](images/check-in-history.png), keep the date beside the weight. Give measurements and notes the full width below them. Include the date and weight in the accessible Edit and Delete labels and in the deletion prompt.
 - These layouts follow [W3C guidance on reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and the [GOV.UK summary list guidance on row actions](https://design-system.service.gov.uk/components/summary-list/#adding-actions-to-each-row). Check a narrow layout with large text, an entry without measurements or notes, and a search with no matches.
 
@@ -69,8 +81,8 @@ Every new or modified client and coach tab, section, and detail screen must show
 - **Placement and accessibility:** keep the logo clear of the status bar and notches. A native navigation bar may sit above it. The logo and name form one accessible image called `Keys2Fitness` or `Keys2Fitness, coach`. Use the shared `PageTitle` for the main heading or greeting. It supplies heading semantics and wraps long titles. Section headings inside cards remain ordinary headings.
 - **Messaging exception:** the Messages tabs and individual conversations show the list title or participant name instead of a brand row. Redirects have no screen content, and task dialogs do not repeat their parent screen's header. Keep the brand out of the bottom tab bar.
 - **Dashboards:** use `DashboardGreeting` with the device's local clock: morning before noon, afternoon until 6 pm, evening until midnight. Use the signed-in coach's first name or `Coach`. The client keeps its selected demo/profile name. Both roles use `DashboardGrid` for four equal-height shortcuts. Stack them on compact or large-text layouts without truncating counts or actions.
-- **Client Home layout preview:** put today's scheduled workout first and the current goal second. Keep Recent messages, Nutrition, Workout calendar and Workout history in the shortcut grid below the goal. Preserve Continue for an unfinished workout and keep the demo client picker below the shortcuts. [Preview the layout](images/client-home-layout-preview.png).
-- **Coach Home:** lead with the form-check inbox and its **Review oldest video** action. Keep the four shortcut tiles below it on phones and tablets. **Video reviews** shows how many client videos still need feedback and opens the full queue, even at zero. **Recent Messages** counts unread messages. Place Workout Library and Check-ins below the tiles.
+- **Client Home.** Put today's scheduled workout first and the current goal second. Keep Messages, Nutrition, Calendar and Workout history in the shortcut grid below the goal. Preserve **Continue workout** for an unfinished workout. Place **Change demo client** below the shortcuts. [Preview the layout](images/client-home-layout-preview.png).
+- **Coach Home.** Lead with the form-check inbox and its **Review oldest video** action. Keep the four shortcut tiles below it on phones and tablets. **Video reviews** shows how many client videos still need feedback and opens the full queue, even at zero. **Messages** counts unread messages. Place Workout Library and Check-ins below the tiles.
 - Change sizing in [`src/theme.ts`](../src/theme.ts), not in individual screens.
 
 ### Check on every code change
@@ -96,12 +108,12 @@ Client and coach use one bottom navigation design. Both tab layouts render [`App
 - Four visible tabs, retaining the existing role-specific icon symbols and order.
 - Overlay the oval on the full-height tab screen. Content stays visible and scrollable above, beside, and below it. Only the oval has a background and shadow. Leave 16 dp on each side plus the safe-area insets, and at least 24 dp below the bar and 4 dp clear of the bottom safe area. Center it on tablets at a maximum width of 600 dp.
 - Use [`TabScrollView`](../src/components/TabScrollView.tsx) for a tab screen's main scroll view. The bar reports its measured height, including the bottom inset, to Expo Router. Apply that clearance at the end of the scrollable content so the last action can move above the oval. Use the same height to position pinned controls such as the message composer. Nested lists, modal sheets, and screens outside tabs do not need the bar inset.
-- Use `navigation` in `src/theme.ts` for the oval, button, badge and shadows. All five controls have targets of at least 48 × 48 dp. Keep keyboard focus in visual order, including the center button.
+- Use `navigation` in `src/theme.ts` for the oval, button and badge. Apply the shared shadow once to the oval. All five controls have targets of at least 48 × 48 dp. Keep keyboard focus in visual order, including the center button.
 - Anchor icon counters at the top right, with the badge extending 8 dp past the icon's right edge. Wider counts grow to the left.
 - When the oval is too narrow for one-line captions at the user's text size, show icons and keep the full accessible tab names. The scrollable quick-access menu also provides full-size labels.
 - Keep destinations reachable through Home or Profile when someone removes a shortcut. Preferences and Account settings remain associated with the coach Profile tab.
 - Keep one bar mounted in the screen's window. Moving it into a modal makes it blink on Android. Slide the panel up from the oval and stop `spacing.sm` (8 dp) above it. Round all four corners with `radii.card`. Cap its width at `navigation.menuMaxWidth` (288 dp) and leave at least 36 dp clear at each end. Keep the bar's position, outline, shadow and touch area the same throughout. Skip the animation when reduced motion is on.
-- Center each action icon and label together. Only the active tab has a selected state. Only the list scrolls. The plus becomes a white × on a red circle in the same spot. Tap it or the backdrop, press Android Back or press Escape on web to dismiss. The four tabs still work while the menu is open.
+- Center the panel above the oval. Align icons in one column and labels in the next. Only the active tab has a selected state. Only the list scrolls. The plus becomes a white × on a red circle in the same spot. Tap it or the backdrop, press Android Back or press Escape on web to dismiss. The four tabs still work while the menu is open.
 
 ### Role destinations
 

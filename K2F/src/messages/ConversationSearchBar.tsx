@@ -54,7 +54,7 @@ export function ConversationSearchBar({
             }}
             style={styles.clearButton}
           >
-            <Text style={styles.clearText}>Clear</Text>
+            <Text numberOfLines={1} style={styles.clearText}>Clear</Text>
           </PulsePressable>
         )}
       </View>
@@ -63,7 +63,7 @@ export function ConversationSearchBar({
         onPress={onCancel}
         style={styles.cancelButton}
       >
-        <Text style={styles.cancelText}>Cancel</Text>
+        <Text numberOfLines={1} style={styles.cancelText}>Cancel</Text>
       </PulsePressable>}
     </View>
   );
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   field: {
     alignItems: "center",
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
     borderRadius: radii.button,
     borderWidth: 1,
     flex: 1,

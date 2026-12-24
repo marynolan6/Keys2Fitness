@@ -3,6 +3,7 @@ import { PulsePressable } from "@/components/PulsePressable";
 import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClientAvatar } from "@/components/ClientAvatar";
+import { card } from "@/surfaces";
 import { ActionButton } from "./ActionButton";
 import type { CoachClient } from "@/clients/mockClients";
 import type { MockMessage } from "@/messages/mockMessageCoachClient";
@@ -50,8 +51,7 @@ function formatTime(value: string | number) {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.overlay, paddingHorizontal: spacing.md },
-  panel: { width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", backgroundColor: colors.surface,
-    borderRadius: radii.card, padding: spacing.lg, gap: spacing.md },
+  panel: { ...card, width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", gap: spacing.md },
   title: { fontSize: typography.heading, color: colors.text, fontWeight: "600" },
   list: { gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: layout.minTouchTarget,

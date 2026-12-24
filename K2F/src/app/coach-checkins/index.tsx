@@ -9,14 +9,15 @@ import { CoachCheckInDetails } from "@/components/CoachClientCheckInSummary";
 import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { PulsePressable } from "@/components/PulsePressable";
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, layout, pageContent, spacing, textStyles } from "@/theme";
 
 export default function RecentCheckIns() {
   const insets = useSafeAreaInsets();
   const chevron = I18nManager.isRTL ? "chevron_left" : "chevron_right";
   return <ThemedBackground>
     <FlatList data={coachCheckIns} keyExtractor={item => item.id}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}
+      contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}
       ListHeaderComponent={<View style={styles.header}>
         <SectionMasthead coach backLabel="Back to coach home" onBack={() => router.dismissTo("/coach")} />
         <PageTitle>Recent Check-ins</PageTitle>
@@ -25,7 +26,7 @@ export default function RecentCheckIns() {
       ListEmptyComponent={<Text style={textStyles.body}>No recent client check-ins.</Text>}
       renderItem={({ item }) => {
         const name = getClientById(item.clientId)?.name ?? item.clientName;
-        return <PulsePressable style={styles.card} accessibilityHint="Opens this client's progress"
+        return <PulsePressable card style={styles.card} accessibilityHint="Opens this client's progress"
           onPress={() => router.push({ pathname: "/coach-client/[clientId]/progress", params: { clientId: item.clientId, from: "checkins" } })}>
           <View style={styles.row}>
             <View style={styles.identity}>
@@ -42,9 +43,8 @@ export default function RecentCheckIns() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", paddingHorizontal: spacing.lg, gap: spacing.md },
   header: { gap: spacing.sm },
-  card: { backgroundColor: colors.surface, minHeight: layout.minTouchTarget, borderRadius: radii.card, padding: spacing.md, gap: spacing.sm },
+  card: { ...card, minHeight: layout.minTouchTarget, gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   identity: { flex: 1, gap: spacing.xs },

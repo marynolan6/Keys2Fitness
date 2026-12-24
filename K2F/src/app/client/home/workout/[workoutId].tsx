@@ -1,4 +1,5 @@
-import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card, cardSurface } from "@/surfaces";
+import { colors, isCompactLayout, layout, pageContent, radii, spacing, textStyles, typography } from "@/theme";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { ConfirmationPulse } from "@/components/ConfirmationPulse";
 import { ThemedBackground } from "@/components/ThemedBackground";
@@ -142,7 +143,7 @@ return (
           </View>
         )}
 
-        <View style={styles.sessionCard}>
+        <View style={styles.exerciseCard}>
           <View style={[styles.timerRow, stackTimer && styles.timerRowCompact]}>
             <View style={[styles.timerSummary, stackTimer && styles.timerSummaryCompact]}>
               <Text style={styles.timerLabel}>{timer.status === "ended" ? "Workout duration" : "Active workout time"}</Text>
@@ -304,7 +305,7 @@ return (
 }
 
 const styles = StyleSheet.create({
-  pinnedProgress: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
+  pinnedProgress: { ...pageContent, paddingVertical: spacing.sm, gap: spacing.xs },
   timerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   timerRowCompact: { flexDirection: "column", alignItems: "stretch", gap: spacing.sm },
   timerSummary: { flex: 1, gap: spacing.xs },
@@ -313,19 +314,15 @@ const styles = StyleSheet.create({
   timerValue: { ...textStyles.metric, flexShrink: 1 },
   sessionActions: { flex: 2 },
   confirmOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", alignItems: "center", padding: spacing.lg },
-  confirmCard: { backgroundColor: colors.surface, borderRadius: radii.card, width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", overflow: "hidden" },
+  confirmCard: { ...cardSurface, width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", overflow: "hidden" },
   confirmContent: { padding: spacing.md, gap: spacing.md },
   confirmActions: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   reviewHeading: { color: colors.text, fontSize: typography.body, fontWeight: "700" },
   reviewExercise: { backgroundColor: colors.surfaceMuted, borderRadius: radii.control, padding: spacing.md, gap: spacing.sm },
-  sessionCard: {
-    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1,
-    borderRadius: radii.card, padding: spacing.md, gap: spacing.sm, marginBottom: spacing.md,
-  },
   sessionMessage: { color: colors.textMuted, fontSize: typography.label },
   completedCard: {
     backgroundColor: colors.achievedMuted,
-    borderColor: colors.achieved,
+    borderColor: colors.achieved, borderWidth: 1,
   },
   progressSummary: {
     color: colors.text,
@@ -339,12 +336,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   exerciseStatusComplete: { ...textStyles.label, color: colors.achieved, marginTop: spacing.sm },
-  content: {
-    padding: spacing.lg,
-    width: "100%",
-    maxWidth: layout.maxContentWidth,
-    alignSelf: "center",
-  },
+  content: { ...pageContent, gap: 0 },
   subtitle: {
     color: colors.textMuted,
     fontSize: typography.body,
@@ -371,15 +363,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  exerciseCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.card,
-    marginBottom: spacing.md,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
+  exerciseCard: { ...card, marginBottom: spacing.md, gap: spacing.sm },
   exerciseText: {
     flex: 1,
     paddingRight: spacing.md,

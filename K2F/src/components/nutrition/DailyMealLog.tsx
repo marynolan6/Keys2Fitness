@@ -1,8 +1,10 @@
 import { SymbolView } from "expo-symbols";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { PulsePressable } from "@/components/PulsePressable";
+import { ActionButton } from "@/components/ActionButton";
 import { meals, nutrientLabels, nutritionAmount, type getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 const mealIcons = {
   Breakfast: { ios: "sunrise", android: "wb_twilight", web: "wb_twilight" },
@@ -20,7 +22,7 @@ export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: 
   return <View style={styles.card}>
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>Food log</Text>
-      {actions && <Action label="Search foods" onPress={actions.search} />}
+      {actions && <ActionButton inline secondary label="Search foods" onPress={actions.search} />}
     </View>
     <Text style={styles.caption}>{actions ? `${count} ${count === 1 ? "entry" : "entries"} logged` : count ? "Foods logged by the client. Read-only." : "No foods logged for this day."}</Text>
     {meals.map((meal) => <View key={meal} style={styles.meal}>
@@ -31,7 +33,7 @@ export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: 
           <Text style={styles.caption} accessibilityLabel={`${meal} total: ${nutritionAmount(mealCalories[meal])} calories`}>
             {nutritionAmount(mealCalories[meal])} {nutrientLabels.calories.unit} total</Text>
         </View></View>
-        {actions && <Action label="+ Add food" name={`Add food to ${meal}`} onPress={() => actions.add(meal)} />}
+        {actions && <ActionButton inline secondary label="+ Add food" accessibilityLabel={`Add food to ${meal}`} onPress={() => actions.add(meal)} />}
       </View>
       {byMeal[meal].map((entry) => <FoodRow key={entry.id} entry={entry} compact={compact} onEdit={actions?.edit} />)}
       {!byMeal[meal].length && <Text style={styles.caption}>No food logged.</Text>}
@@ -50,7 +52,7 @@ function FoodRow({ entry, compact, onEdit }: { entry: FoodEntry; compact: boolea
     </View>
     <View style={styles.foodValue}>
       <Text style={styles.label}>{entry.calories} {nutrientLabels.calories.unit}</Text>
-      {onEdit && <Text style={styles.editLink}>Edit</Text>}
+      {onEdit && <Text numberOfLines={1} style={styles.editLink}>Edit</Text>}
     </View>
   </>;
   return onEdit ? <PulsePressable accessibilityLabel={`Edit ${entry.name}`} accessibilityHint={detail}
@@ -58,16 +60,8 @@ function FoodRow({ entry, compact, onEdit }: { entry: FoodEntry; compact: boolea
     : <View style={row} accessible accessibilityLabel={`${entry.name}. ${detail}`}>{content}</View>;
 }
 
-function Action({ label, name = label, onPress }: {
-  label: string; name?: string; onPress: () => void;
-}) {
-  return <PulsePressable accessibilityLabel={name} onPress={onPress} style={styles.button}>
-    <Text style={styles.buttonText}>{label}</Text>
-  </PulsePressable>;
-}
-
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
+  card: { ...card, gap: spacing.sm },
   title: { ...textStyles.section, flexShrink: 1 },
   label: { color: colors.text, fontSize: typography.body, fontWeight: "600" },
   caption: { color: colors.textMuted, fontSize: typography.label },
@@ -82,7 +76,4 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: "column", alignItems: "stretch" },
   foodValue: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   editLink: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
-  button: { minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, justifyContent: "center", alignItems: "center", padding: spacing.sm,
-    backgroundColor: colors.surface, borderColor: colors.primaryDark, borderWidth: 1, borderRadius: radii.control },
-  buttonText: { color: colors.primaryDeep, fontSize: typography.label, fontWeight: "600", textAlign: "center" },
 });

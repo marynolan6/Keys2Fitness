@@ -1,41 +1,22 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { colors, layout } from "@/theme";
 
 type ClientAvatarProps = {
   name: string;
-  imageUrl?: string;
   size?: number;
 };
 
 export function ClientAvatar({
   name,
-  imageUrl,
   size = layout.minTouchTarget,
 }: ClientAvatarProps) {
   const initial = name.trim().charAt(0).toUpperCase();
 
-  if (imageUrl) {
-    return (
-      <Image
-        source={{ uri: imageUrl }}
-        style={[
-          styles.avatar,
-          {
-            height: size,
-            width: size,
-            borderRadius: size / 2,
-          },
-        ]}
-      />
-    );
-  }
-
   return (
-    <View
+    <View aria-hidden
       style={[
         styles.avatar,
-        styles.fallback,
         {
           height: size,
           width: size,
@@ -53,8 +34,6 @@ export function ClientAvatar({
 const styles = StyleSheet.create({
   avatar: {
     overflow: "hidden",
-  },
-  fallback: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
     justifyContent: "center",

@@ -17,7 +17,7 @@ Keep the extra routes registered. `AppTabBar` filters the visible tabs by icon. 
 
 ## Coach dashboard and video reviews
 
-The [coach dashboard](images/coach-dashboard.png) has one scrolling page. Below the form-check inbox are Video reviews, Recent Messages, Active Clients and Client Activity. Scroll past the tiles for **Workout Library** and **Check-ins**. The library also links to the workout calendar.
+The [coach dashboard](images/coach-dashboard.png) has one scrolling page. Below the form-check inbox are Video reviews, Messages, Active Clients and Client Activity. Scroll past the tiles for **Workout Library** and **Check-ins**. The library also links to the workout calendar.
 
 In demo 1.0.15, swipe past either end, open and close the + menu, then switch to Profile and return. The dashboard should stop at each end without stretching. On the API 37 emulator at 440 dpi, the tiles stayed within the scroll limits during the repeated swipes that triggered a bounce in 1.0.14. At 320 dp with 1.5× text, 390 dp and 800 dp, the bottom actions kept their position after returning from Profile.
 
@@ -25,7 +25,7 @@ To check it with fresh demo data:
 
 1. Choose **Coach login**. The top card and Video reviews tile both say **3 pending videos**. Open the tile and check **Awaiting review (3)**. Open a submission and back out without sending feedback; the count should still be three.
 2. Tap **Review oldest video**, send feedback on Spencer's Bench Press and return to Home. Both counts should drop to two and Alex's Back Squat should be next. Review the remaining clips: at zero the top card says **All caught up**, and Video reviews still opens the reviewed clips.
-3. Open **Recent Messages** and tap an unread message. Back returns to the dashboard. Reading the thread updates the unread count without completing a video review.
+3. Open the **Messages** tile and tap an unread message. Back returns to the dashboard. Reading the thread updates the unread count without completing a video review.
 4. Swipe up over the shortcut tiles, then beside them. On a short or large-text phone the last tile should scroll above the floating tab bar. On a taller screen that fits the entire dashboard, there is nothing more to scroll.
 
 **December 10, 2026:** On Android at 390 dp, opening a clip left both counts at three; sending feedback reduced them to two. The dashboard settled after swiping at 320 dp with 1.5× text, 390 dp and 800 dp. On mobile web, the count reached zero, then rose to one after a client sent a new MP4. Reading its message and sending a coach demo left that review pending. All 270 tests, TypeScript, lint and branding checks on 33 screens passed. A physical Pixel was not tested.

@@ -13,7 +13,7 @@ type AccountTargetProps = AccountServices & { userId: string };
 export function AccountWeightTarget(props: AccountTargetProps) {
   const [open, setOpen] = useState(false);
   return <>
-    <ActionButton secondary label="Manage account weight target" onPress={() => setOpen(true)} />
+    <ActionButton secondary label="Edit weight target" accessibilityLabel="Manage account weight target" onPress={() => setOpen(true)} />
     {open && <AccountWeightEditor {...props} onClose={() => setOpen(false)} />}
   </>;
 }

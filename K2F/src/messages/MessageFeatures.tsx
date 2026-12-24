@@ -7,7 +7,7 @@ import { BackButton } from "@/components/BackButton";
 import { PulsePressable } from "@/components/PulsePressable";
 import { PageTitle } from "@/components/K2FBrand";
 import { SearchIcon } from "@/messages/ConversationSearchBar";
-import { colors, isCompactLayout, layout, spacing, textStyles, typography } from "@/theme";
+import { colors, isCompactLayout, layout, pageContent, spacing, textStyles, typography } from "@/theme";
 
 // Outside the scroll view so Back stays above the inbox, search results and newest message.
 export function MessagingHeader({ title, backLabel, onBack, avatar, subtitle, onSearchPress, isSearchActive, children }: {
@@ -92,7 +92,7 @@ export function TypingIndicator({
 }
 
 const styles = StyleSheet.create({
-  headerArea: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", gap: spacing.sm, paddingBottom: spacing.sm,
+  headerArea: { width: "100%", maxWidth: pageContent.maxWidth, alignSelf: "center", gap: spacing.sm, paddingBottom: spacing.sm,
     backgroundColor: colors.background, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
   header: {
     alignItems: "center",

@@ -69,7 +69,7 @@ function WorkoutLibraryDetails({ item, clientId, onRemoved }: { item: WorkoutLib
         onRemoved={onRemoved} />}
       {item.kind === "template" ? <BuilderButton label="Edit template" onPress={() => router.push({ pathname: "/coach/workouts/editor",
         params: { templateId: item.template.id, clientId: clientId ?? "" } })} /> : client &&
-        <BuilderButton label={`View workouts for ${client.name}`} secondary onPress={() => router.push({ pathname: "/coach-client/[clientId]/workouts",
+        <BuilderButton label="View client workouts" accessibilityLabel={`View workouts for ${client.name}`} secondary onPress={() => router.push({ pathname: "/coach-client/[clientId]/workouts",
           params: { clientId: client.id } })} />}
     </View>
     <View style={styles.card}>

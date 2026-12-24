@@ -1,43 +1,57 @@
 import type { TextStyle } from "react-native";
 
 export const colors = {
-  background: "#F7FAFB",
+  background: "#F6FAFC",
   backgroundMiddle: "#EFF5F8",
   backgroundEnd: "#E3EDF2",
-  lake: "#CDE5EF",
-  lakeDeep: "#287393",
+  lake: "#CDE3EE",
+  lakeDeep: "#287094",
   surface: "#FFFFFF",
-  surfaceMuted: "#E6EFF4",
-  primary: "#267397",
-  primaryDark: "#176E96",
-  primaryDeep: "#125574",
-  pressTint: "#176E961C",
-  text: "#152D3B",
-  textMuted: "#465F6E",
+  surfaceMuted: "#E6F0F5",
+  primary: "#267298",
+  primaryDark: "#176992",
+  primaryDeep: "#125475",
+  pressTint: "#1769921C",
+  text: "#152F3C",
+  textMuted: "#46606D",
   border: "#CADAE2",
-  controlBorder: "#708591",
-  progressTrack: "#E6EFF4",
-  achieved: "#226B49",
-  achievedDeep: "#0B3B29",
-  achievedMuted: "#E3F3EA",
-  danger: "#B94A48",
-  dangerMuted: "#FBEAE8",
-  overlay: "rgba(23, 35, 45, 0.58)",
+  controlBorder: "#708691",
+  achieved: "#216B46",
+  achievedDeep: "#0B3B23",
+  achievedMuted: "#E3F3EB",
+  danger: "#A93E3E",
+  dangerMuted: "#FBE8E8",
+  overlay: "rgba(23, 37, 44, 0.58)",
 } as const;
 
+// Sample smoothstep at eighths. Keep each stop on the same 200° hue, including the near-whites.
+const skyToLake = ["#F5F9FB", "#F0F6F9", "#E9F3F8", "#E2EEF4", "#DAEAF2", "#D3E7F1"] as const;
+const screenStops = [colors.background, "#F5F9FB", "#F4F8FA", "#F0F6F9", "#ECF4F8", "#E9F1F5", "#E5EFF4", "#E4EEF3", colors.backgroundEnd] as const;
+
 export const gradients = {
-  screen: {
-    colors: [colors.background, colors.backgroundMiddle, colors.backgroundEnd],
-  },
+  screen: { colors: screenStops },
   home: {
-    colors: [colors.lake, colors.background, colors.backgroundEnd],
-    locations: [0, 0.44, 1],
+    colors: [colors.lake, "#CEE4EF", ...skyToLake.slice().reverse(), ...screenStops],
   },
   welcome: {
-    colors: [colors.background, colors.lake, colors.lakeDeep],
-    locations: [0, 0.65, 1],
+    colors: [colors.background, ...skyToLake, "#CEE4EF", colors.lake,
+      "#C6DEEA", "#B3D1E0", "#99BFD2", "#7AAAC2", "#5C94B0", "#4282A2", "#2F7598", colors.lakeDeep],
+    locations: [0, .08, .16, .24, .32, .40, .48, .56, .64, .685, .73, .775, .82, .865, .91, .955, 1],
   },
 } as const;
+
+export const shadows = {
+  card: "2px 4px 12px rgba(0, 0, 0, 0.08)",
+  hover: "2px 4px 16px rgba(0, 0, 0, 0.16)",
+  legacyElevation: 2,
+} as const;
+
+export const motion = {
+  pressScale: 0.97, pressIn: 80, release: 140, pulse: 340,
+  hoverScale: 1.01, hover: 300, progress: 150, expand: 230, menu: 300, exit: 170,
+} as const;
+
+export const buttonLabel = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.85 } as const;
 
 export const spacing = {
   xs: 4,
@@ -76,7 +90,7 @@ export const textStyles = {
 export const actionColors = {
   primary: { fill: colors.primaryDark, ink: colors.surface, pressed: colors.primaryDeep },
   secondary: { fill: colors.surfaceMuted, ink: colors.primaryDeep, pressed: colors.border },
-  danger: { fill: colors.danger, ink: colors.surface, pressed: "#963836" },
+  danger: { fill: colors.danger, ink: colors.surface, pressed: "#862E2E" },
   success: { fill: colors.achieved, ink: colors.surface, pressed: colors.achieved },
   disabled: { fill: colors.surfaceMuted, ink: colors.textMuted, pressed: colors.surfaceMuted },
 } as const;
@@ -96,6 +110,11 @@ export function isCompactLayout(width: number, fontScale: number): boolean {
   return width < layout.compactWidth || fontScale >= layout.largeFontScale;
 }
 
+export const pageContent = {
+  width: "100%", maxWidth: layout.maxContentWidth + spacing.md * 2, alignSelf: "center",
+  padding: spacing.md, gap: spacing.md,
+} as const;
+
 export const branding = {
   headerMark: 40,
   headerWordmark: 18,
@@ -107,7 +126,7 @@ export const branding = {
 // Shared bottom navigation standard for both client and coach layouts.
 // Render through AppTabBar so role-specific destinations never fork the design.
 export const navigation = {
-  inactiveTint: "#6B7280",
+  inactiveTint: "#60727B",
   barMinHeight: layout.minTouchTarget + spacing.lg,
   menuMaxWidth: 288,
   minLabeledWidth: 336, // Four one-line tab captions and the center button at normal text size.
@@ -119,13 +138,15 @@ export const navigation = {
   actionRadius: (layout.minTouchTarget + spacing.sm) / 2,
   actionColor: colors.primaryDeep,
   actionPressedColor: colors.primaryDark,
-  barShadow: { shadowColor: colors.text, shadowOffset: { width: 0, height: spacing.xs }, shadowRadius: spacing.sm, shadowOpacity: 0.12, elevation: 4 },
-  actionShadow: { shadowColor: colors.text, shadowOffset: { width: 0, height: 2 }, shadowRadius: spacing.xs, shadowOpacity: 0.17, elevation: 2 },
 } as const;
 
 export const theme = {
   colors,
   gradients,
+  shadows,
+  motion,
+  buttonLabel,
+  pageContent,
   spacing,
   radii,
   typography,

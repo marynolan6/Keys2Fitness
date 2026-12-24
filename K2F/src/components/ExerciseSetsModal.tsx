@@ -9,6 +9,7 @@ import { RecordedSets } from "@/components/RecordedSets";
 import { WorkoutProgressIndicator } from "@/components/WorkoutProgressIndicator";
 import type { getWorkoutProgress } from "@/workouts/workoutProgress";
 import { colors, layout, radii, spacing, typography } from "@/theme";
+import { cardSurface } from "@/surfaces";
 import type { WorkoutExercise } from "@/workouts/workout";
 import type { PerformanceField } from "@/workouts/setPerformance";
 import { countLabel, prescriptionLabel } from "@/workouts/workoutLabels";
@@ -38,7 +39,7 @@ export function ExerciseSetsModal({ exercise, picker, disabled, status, progress
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.heading}>{picker ? "Log exercise" : "Workout sets"}</Text>
             <PulsePressable accessibilityLabel="Close workout sets" onPress={onClose} style={styles.close}>
-              <Text style={styles.closeText}>Close</Text>
+              <Text numberOfLines={1} style={styles.closeText}>Close</Text>
             </PulsePressable>
           </View>
           {picker ? <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>{picker}</ScrollView>
@@ -65,7 +66,7 @@ export function ExerciseSetsModal({ exercise, picker, disabled, status, progress
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", alignItems: "center", padding: spacing.sm },
-  card: { flex: 1, width: "100%", maxWidth: layout.maxContentWidth, backgroundColor: colors.surface, borderRadius: radii.card, overflow: "hidden" },
+  card: { ...cardSurface, flex: 1, width: "100%", maxWidth: layout.maxContentWidth, overflow: "hidden" },
   scroll: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.sm },
   heading: { color: colors.text, fontSize: typography.body, fontWeight: "700", flexShrink: 1 },

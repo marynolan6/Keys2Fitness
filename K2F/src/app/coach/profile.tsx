@@ -16,12 +16,14 @@ import { signOut } from "firebase/auth";
 import { accounts } from "@/lib/firebase";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { PulsePressable } from "@/components/PulsePressable";
+import { PolicyLink } from "@/components/PolicyLink";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 export default function CoachProfile() {
   const router = useRouter();
@@ -84,7 +86,7 @@ export default function CoachProfile() {
             </View>
             <PageTitle style={styles.title}>Coach profile</PageTitle>
           </View>
-          <Text style={styles.subtitle}>Manage how your profile appears to clients</Text>
+          <Text style={styles.subtitle}>Coach profile edits last for this session.</Text>
 
           <View style={styles.profileCard}>
             <View style={[styles.cardHeader, compact && styles.compactColumn]}>
@@ -138,11 +140,10 @@ export default function CoachProfile() {
 
           <View style={styles.linksCard}>
             <Text style={styles.cardTitle}>Account</Text>
-            <Text style={styles.cardSummary}>Update app preferences and account details.</Text>
-            { /* change later to pop up screen with preferences/settings*/ }
-            <ProfileLink label="Preferences" description="Notifications, appearance, and app behavior" onPress={() => router.push("/coach/subscreens/preferences")} />
-            <ProfileLink label="Account settings" description="Password, email, and account security" onPress={() => router.push("/coach/subscreens/settings")} />
+            <ProfileLink label="Preferences" description="Choose quick actions" onPress={() => router.push("/coach/subscreens/preferences")} />
+            <ProfileLink label="Account settings" description="Account and data requests" onPress={() => router.push("/coach/subscreens/settings")} />
           </View>
+          {!draft && <PolicyLink />}
 
           <ActionButton label={!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"} style={styles.logoutButton}
             accessibilityLabel={accounts ? "Log out" : "Switch demo role"} secondary disabled={loggingOut} onPress={handleLogout} />
@@ -199,15 +200,15 @@ const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  screenContent: { padding: spacing.lg },
+  screenContent: { padding: spacing.md },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
   title: { flex: 1, ...textStyles.page },
   avatar: { alignItems: "center", backgroundColor: colors.primaryDark, borderRadius: avatarSize / 2, height: avatarSize, justifyContent: "center", width: avatarSize },
   avatarText: { color: colors.surface, fontSize: typography.body, fontWeight: "700" },
   subtitle: { color: colors.textMuted, fontSize: typography.body, fontWeight: "700", marginBottom: spacing.lg, marginTop: spacing.xs },
-  profileCard: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.card, borderWidth: 1, padding: spacing.lg },
-  linksCard: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.card, borderWidth: 1, marginTop: spacing.md, padding: spacing.lg },
+  profileCard: card,
+  linksCard: { ...card, marginTop: spacing.md },
   cardHeader: { alignItems: "center", flexDirection: "row", gap: spacing.md, justifyContent: "space-between" },
   compactColumn: { alignItems: "stretch", flexDirection: "column" },
   headerCopy: { flex: 1 },
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
   cardSummary: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
   field: { marginTop: spacing.md },
   fieldLabel: { color: colors.text, fontSize: typography.label, fontWeight: "700", marginBottom: spacing.xs },
-  input: { borderColor: colors.border, borderRadius: radii.control, borderWidth: 1, color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
+  input: { borderColor: colors.controlBorder, borderRadius: radii.control, borderWidth: 1, color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
   multilineInput: { minHeight: 88, paddingTop: spacing.md, textAlignVertical: "top" },
   preferenceHeading: { color: colors.text, fontSize: typography.body, fontWeight: "700", marginTop: spacing.lg },
   preferenceRow: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: spacing.md, justifyContent: "space-between", marginTop: spacing.md, paddingTop: spacing.md },
@@ -227,6 +228,6 @@ const styles = StyleSheet.create({
   valueLabel: { color: colors.textMuted, fontSize: typography.label },
   valueText: { color: colors.text, fontSize: typography.body, fontWeight: "700", marginTop: spacing.xs },
   profileLink: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: spacing.md, marginTop: spacing.md, paddingTop: spacing.md },
-  chevron: { color: colors.primaryDark, fontSize: 30, lineHeight: 30 },
+  chevron: { color: colors.primaryDark, fontSize: typography.title, lineHeight: typography.title },
   logoutButton: { marginTop: spacing.md },
 });

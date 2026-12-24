@@ -7,7 +7,8 @@ import { CheckInForm } from "@/components/CheckInForm";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import { useAccountWeights } from "./useAccountWeights";
-import { colors, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, spacing, textStyles } from "@/theme";
 import { formatShortGoalDate, formatMeasurement, formatSignedMeasurement } from "@/goals/goal";
 import { CHECK_IN_MEASUREMENTS, draftFromCheckIn, emptyCheckInDraft, localDateString, type CheckInDraft,
   type CheckInValues, type StoredCheckIn } from "./checkInForm";
@@ -82,7 +83,7 @@ export function AccountWeightHistory({ userId, auth, db, reveal }: AccountServic
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, marginBottom: spacing.md, gap: spacing.sm },
+  card: { ...card, marginBottom: spacing.md, gap: spacing.sm },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   entry: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: spacing.sm, gap: spacing.xs },
   error: { ...textStyles.meta, color: colors.danger },

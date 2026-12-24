@@ -17,7 +17,8 @@ import { useRecentClientActivity } from "@/hooks/useRecentClientActivity";
 import { accounts } from "@/lib/firebase";
 import { useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
-import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { featuredCard } from "@/surfaces";
+import { pageContent, spacing, textStyles } from "@/theme";
 import { formatVideoDate } from "@/videoReviews/videoReview";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 
@@ -42,7 +43,7 @@ export default function CoachHome() {
     activities.length ? `${count(activities.length, "workout")} in the last 7 days` : "No workouts in the last 7 days.";
 
   return <ThemedBackground variant="home">
-    <TabScrollView overScrollMode="never" bounces={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
+    <TabScrollView overScrollMode="never" bounces={false} contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md }]}>
       <K2FBrand coach />
       <DashboardGreeting name={name} />
       <View style={styles.inbox}>
@@ -58,7 +59,7 @@ export default function CoachHome() {
       <DashboardGrid role="coach" tiles={[
         { id: "videos", title: "Video reviews", summary: pendingLabel,
           action: `Open video reviews, ${pendingLabel}`, onPress: () => router.push("/coach-videos") },
-        { id: "messages", title: "Recent Messages", summary: count(messages.length, "unread message"),
+        { id: "messages", title: "Messages", summary: count(messages.length, "unread message"),
           action: "View recent messages", onPress: () => setPanel("messages") },
         { id: "clients", title: "Active Clients", summary: loadStatus === "loading" ? "Loading clients…" : loadStatus === "error" ? "Could not load clients. Tap to retry." : count(activeClients.length, "active client"),
           loading: loadStatus === "loading", action: loadStatus === "error" ? "Retry clients" : "Open active client list",
@@ -78,7 +79,5 @@ export default function CoachHome() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg, gap: spacing.md },
-  inbox: { backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.sm,
-    borderWidth: 1, borderColor: colors.border, borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark },
+  inbox: { ...featuredCard, gap: spacing.sm },
 });

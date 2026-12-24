@@ -16,6 +16,7 @@ import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
 import { actionColors, colors, radii, spacing, typography } from "@/theme";
+import { card } from "@/surfaces";
 import { MessageThread } from "@/messages/MessageThread";
 
 export default function CoachConversation() {
@@ -114,15 +115,7 @@ const styles = StyleSheet.create({
   coachMessage: {
     color: actionColors.primary.ink,
   },
-  // Container displayed when there are no messages.
-  emptyConversation: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-    alignItems: "center",
-  },
-
-  // Explains that this client has no messages yet.
+  emptyConversation: { ...card, alignItems: "center" },
   emptyConversationText: {
     color: colors.textMuted,
     fontSize: typography.body,

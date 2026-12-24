@@ -11,6 +11,7 @@ import type { NavigationRole } from "@/profile/quickActions";
 import { QuickActionProvider } from "@/profile/QuickActionPreferences";
 import { useGuardedNavigation } from "@/forms/UnsavedChanges";
 import { useDisclosureMotion } from "@/hooks/useDisclosureMotion";
+import { shadow } from "@/surfaces";
 import { actionColors, colors, layout, navigation, spacing, typography } from "@/theme";
 
 const clientTabIcons = {
@@ -69,7 +70,6 @@ function AppTabBar({ role, state, descriptors, emitter, navigateToTab, insets, m
   const dismiss = useCallback((next?: () => void) => setExit(current => current ?? { next }), []);
   const progress = useDisclosureMotion({
     open: menuOpen && !exit,
-    openDuration: 300,
     ready: distance > 0 || !!exit,
     onClosed() {
       setMenuOpen(false);
@@ -154,7 +154,7 @@ function AppTabBar({ role, state, descriptors, emitter, navigateToTab, insets, m
                       <SymbolView name={tabIcons[route.name]} size={spacing.lg} tintColor={tint} accessible={false} aria-hidden />
                       {route.name === "messages" && <MessageCount viewer={role} />}
                     </View>
-                    {showLabels && <Text style={[styles.label, selected && styles.activeLabel, { color: tint }]}>{label}</Text>}
+                    {showLabels && <Text numberOfLines={1} style={[styles.label, selected && styles.activeLabel, { color: tint }]}>{label}</Text>}
                   </>;
                 }}
               </Pressable>
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", width: "100%", maxWidth: layout.maxContentWidth,
     minHeight: navigation.barMinHeight, borderRadius: navigation.pillRadius, backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs,
-    ...navigation.barShadow },
+    ...shadow },
   tab: { flex: 1, minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget,
     alignItems: "center", justifyContent: "center", gap: spacing.xs, borderRadius: navigation.pillRadius },
   iconSlot: { alignSelf: "stretch", alignItems: "center", height: spacing.lg },
@@ -203,6 +203,6 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.surfaceMuted },
   add: { width: navigation.actionSize, height: navigation.actionSize, marginHorizontal: spacing.xs,
     borderRadius: navigation.actionRadius, backgroundColor: navigation.actionColor,
-    alignItems: "center", justifyContent: "center", ...navigation.actionShadow },
+    alignItems: "center", justifyContent: "center" },
   addPressed: { backgroundColor: navigation.actionPressedColor },
 });

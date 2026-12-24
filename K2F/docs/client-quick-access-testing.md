@@ -4,7 +4,7 @@
 
 Choose **Client login** and tap **+**. Compare the [resting bar](images/floating-nav-android.png) with the [open menu](images/quick-access-android.png). The panel stops 8 dp above the bar. Tap **×**, the backdrop, Android Back or Escape on web to dismiss it.
 
-Hold **Log food** and compare its [brief tint](images/press-feedback.png) with the steady highlight on **+**. Release to open the picker. Press **Recent** again. Its selection border should stay in place as the fill fades.
+Hold **Log food** and compare its brief tint with the steady highlight on **+**. Release to open the picker. Hold **Recent**. Its [visible face scales to 0.97×](images/press-feedback.png) while the tap area stays fixed. Drag off and release. The filter should return to its original size and stay selected.
 
 1. **Log food** opens today's food picker for the selected demo client. Choose a food, check the meal before saving and use the chevron to return to the picker. To log for a different date, open Nutrition on Home.
 2. **Log exercise** opens the active or assigned workout. Pick an exercise, then start or resume. If the timer is running, choosing an exercise opens its sets immediately. Closing the picker leaves a paused workout paused. With no current assignment, check the calendar.

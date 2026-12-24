@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useRef } from "react";
-import { StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountWeightHistory } from "@/checkins/AccountWeightHistory";
 import { useCheckIns } from "@/checkins/checkInStore";
@@ -18,12 +18,12 @@ import { useAccountId } from "@/hooks/useAccountId";
 import { accounts } from "@/lib/firebase";
 import { useClientWorkoutHistory } from "@/hooks/useWorkoutHistory";
 import { ProgressPhotoSection } from "@/progressPhotos/ProgressPhotoSection";
-import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
+import { pageContent, spacing, textStyles } from "@/theme";
 import { localDateString } from "@/utils/calendarDate";
 
 export default function Progress() {
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
   const history = useClientWorkoutHistory();
   const clientId = history.client?.id ?? null;
   const goals = useGoals(clientId);
@@ -43,7 +43,7 @@ export default function Progress() {
         </> : clientId ? <CheckInHistory key={clientId} clientId={clientId} checkIns={checkIns} reveal={reveal}>{chart}</CheckInHistory>
           : <Text style={textStyles.meta}>{history.status === "loading" ? "Loading check-ins…" : "Choose a demo client on Home to add a check-in."}</Text>}
         <ProgressPhotoSection client={history.client} loading={history.status === "loading"} />
-        <View style={[styles.goals, isCompactLayout(width, fontScale) && styles.compactGoals]}>
+        <View style={styles.goals}>
           <Text accessibilityRole="header" style={textStyles.section}>Your goals</Text>
           {history.client ? <>
             <Text style={textStyles.meta}>{goals.length} {goals.length === 1 ? "goal" : "goals"} · Demo: {history.client.name}</Text>
@@ -61,8 +61,7 @@ export default function Progress() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg },
+  content: { ...pageContent, gap: 0 },
   title: { marginTop: spacing.sm },
-  goals: { alignSelf: "stretch", backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, marginBottom: spacing.md, gap: spacing.sm },
-  compactGoals: { padding: spacing.md },
+  goals: { ...card, marginBottom: spacing.md, gap: spacing.sm },
 });

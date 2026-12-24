@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CoachClient } from "@/clients/mockClients";
 import { reloadCoachClients, type ClientsLoadStatus } from "@/clients/clientStore";
 import { ClientAvatar } from "@/components/ClientAvatar";
-import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, layout, pageContent, radii, spacing, textStyles, typography } from "@/theme";
 import { exerciseCatalog } from "@/workouts/exerciseCatalog";
 import { ActionButton as BuilderButton } from "./ActionButton";
 
@@ -103,7 +104,7 @@ export function ExercisePicker({ title, onSelect, onClose, catalog = exerciseCat
             <Text style={builderStyles.muted}>{exercise.instructions}</Text>
           </PulsePressable>)}
           {allowCustom && query.length > 0 && !catalog.some((exercise) => exercise.name.toLowerCase() === query) &&
-            <BuilderButton label={`Use custom exercise: ${search.trim()}`} secondary
+            <BuilderButton label="Use custom exercise" accessibilityLabel={`Use custom exercise: ${search.trim()}`} secondary
               onPress={() => onSelect({ name: search.trim(), instructions: "" })} />}
           {!results.length && <Text style={builderStyles.muted}>{allowCustom ? "No catalog matches. Use your custom name above." : "No lifts match. Try another name."}</Text>}
         </ScrollView>
@@ -116,15 +117,14 @@ export function ExercisePicker({ title, onSelect, onClose, catalog = exerciseCat
 
 export const builderStyles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg,
-    paddingBottom: spacing.xl, gap: spacing.md },
+  content: { ...pageContent, paddingBottom: spacing.xl },
   title: { ...textStyles.page, flexShrink: 1 },
   heading: { ...textStyles.section, flexShrink: 1 },
   label: { ...textStyles.label, flexShrink: 1 },
   muted: textStyles.meta,
   feedback: { color: colors.primaryDark, fontSize: typography.body },
   error: { color: colors.danger, fontSize: typography.label },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
+  card: { ...card, gap: spacing.md },
   field: { gap: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
   actions: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
@@ -147,10 +147,9 @@ export const builderStyles = StyleSheet.create({
   stepButton: { minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget, alignItems: "center", justifyContent: "center", borderRadius: radii.control },
   stepText: { color: colors.primaryDeep, fontSize: typography.heading },
   stepInput: { flex: 1, minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget, textAlign: "center",
-    color: colors.text, fontSize: typography.body, borderWidth: 1, borderColor: colors.border, borderRadius: radii.control },
+    color: colors.text, fontSize: typography.body, fontVariant: ["tabular-nums"], borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radii.control },
   overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing.md },
-  modal: { width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", backgroundColor: colors.surface,
-    borderRadius: radii.card, padding: spacing.md, gap: spacing.md },
+  modal: { ...card, width: "100%", maxWidth: layout.maxContentWidth, maxHeight: "100%", gap: spacing.md },
   catalogRow: { minHeight: layout.minTouchTarget, padding: spacing.md, gap: spacing.xs,
     backgroundColor: colors.surfaceMuted, borderRadius: radii.control },
 });

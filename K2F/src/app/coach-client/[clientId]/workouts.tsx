@@ -43,8 +43,8 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
     <Text style={styles.muted}>Local prototype · assigned workout copies and coach notes on this device.</Text>
     {client && <>
       <ActionRow>
-        <BuilderButton label="Build workout for client" onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { clientId } })} />
-        <BuilderButton label="Choose from workout library" secondary onPress={() => router.push({ pathname: "/coach/workouts", params: { clientId } })} />
+        <BuilderButton label="Build workout" accessibilityLabel="Build workout for client" onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { clientId } })} />
+        <BuilderButton label="Choose from library" accessibilityLabel="Choose from workout library" secondary onPress={() => router.push({ pathname: "/coach/workouts", params: { clientId } })} />
         <BuilderButton label="Workout calendar" secondary onPress={() => router.push({ pathname: "/coach/workouts/calendar", params: { clientId, from: "client-workouts" } })} />
       </ActionRow>
       {state.status === "loading" ? <Text style={styles.muted}>Loading assigned workouts…</Text> : state.status === "error" ? <>

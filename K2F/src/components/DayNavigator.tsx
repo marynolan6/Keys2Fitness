@@ -2,6 +2,7 @@ import { SymbolView } from "expo-symbols";
 import type { PropsWithChildren } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { PulsePressable } from "@/components/PulsePressable";
+import { cardSurface } from "@/surfaces";
 import { colors, layout, radii, spacing, textStyles } from "@/theme";
 
 export function DayNavigator({ label, onPrevious, onNext, children }: PropsWithChildren<{
@@ -28,7 +29,7 @@ function DayArrow({ previous = false, onPress }: { previous?: boolean; onPress?:
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.card },
+  row: { ...cardSurface, flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm },
   center: { flex: 1, minWidth: 0, alignItems: "center", gap: spacing.xs }, date: { ...textStyles.label, textAlign: "center" },
   arrow: { minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, alignItems: "center", justifyContent: "center", padding: spacing.sm,
     borderWidth: 1, borderColor: colors.primaryDark, backgroundColor: colors.surface, borderRadius: radii.control },

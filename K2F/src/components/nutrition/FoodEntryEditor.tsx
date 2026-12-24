@@ -42,11 +42,11 @@ export function FoodEntryEditor({ initialMeal, entry, initialList = "Recent", da
     <View style={styles.meals} accessibilityRole="radiogroup" accessibilityLabel="Meal">
       {meals.map((choice) => <PulsePressable accessibilityRole="radio" accessibilityLabel={choice} aria-checked={choice === meal} key={choice}
         pressColor={choice === meal ? colors.primaryDeep : undefined} onPress={() => setMeal(choice)} style={[styles.meal, choice === meal && styles.selected]}>
-        <Text style={[styles.mealText, choice === meal && styles.selectedText]}>{choice}</Text>
+        <Text numberOfLines={1} style={[styles.mealText, choice === meal && styles.selectedText]}>{choice}</Text>
       </PulsePressable>)}
     </View>
     <BuilderButton label="Also save to my foods" selected={saveToLibrary} onPress={() => setSaveToLibrary(!saveToLibrary)} />
-    {entry && <BuilderButton label={`Delete ${entry.name}`} secondary onPress={() => { setConfirmDelete(true); setWriteError(""); }} />}
+    {entry && <BuilderButton label="Delete food" accessibilityLabel={`Delete ${entry.name}`} secondary onPress={() => { setConfirmDelete(true); setWriteError(""); }} />}
   </>;
   const props = { context: destination, selectionChanged: meal !== initialMeal || saveToLibrary, deleteReview, writeError, onSave: commit, onClose, onBack, children: controls };
   return catalog && values?.catalogPortion ? <PortionEditor {...props} food={catalog} portion={values.catalogPortion} />

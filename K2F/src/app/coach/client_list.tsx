@@ -22,7 +22,8 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card, cardSurface } from "@/surfaces";
+import { colors, layout, pageContent, radii, spacing, textStyles, typography } from "@/theme";
 
 export default function Client_List() {
   const insets = useSafeAreaInsets();
@@ -35,7 +36,7 @@ export default function Client_List() {
     <ThemedBackground>
       <TabScrollView keyboardShouldPersistTaps="handled"
         style={styles.screen}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
+        contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md }]}
       >
         <K2FBrand coach />
         <PageTitle>My Clients</PageTitle>
@@ -102,15 +103,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  content: {
-    width: "100%",
-    maxWidth: layout.maxContentWidth,
-    alignSelf: "center",
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-
-
   metaRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -135,7 +127,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
-  roster: { borderRadius: radii.card, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
+  roster: { ...cardSurface, overflow: "hidden" },
   clientCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -162,9 +154,7 @@ const styles = StyleSheet.create({
 
 
   emptyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
+    ...card,
     gap: spacing.sm,
     alignItems: "center",
   },

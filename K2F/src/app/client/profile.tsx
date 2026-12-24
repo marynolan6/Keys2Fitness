@@ -7,7 +7,6 @@ import {
   Text,
   TextInput,
   View,
-  Image,
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +14,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut } from "firebase/auth";
 import { accounts } from "@/lib/firebase";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { ClientAvatar } from "@/components/ClientAvatar";
+import { PolicyLink } from "@/components/PolicyLink";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 
 import { QuickActionPreferences } from "@/profile/QuickActionPreferences";
@@ -33,6 +34,7 @@ import { ClientStats, hasRecordedProgress } from "@/profile/stats";
 import { centimetersToInches, defaultProfile, EditableProfile, formatHeightImperial, normalizeProfile, validateProfile } from "@/profile/profile";
 import { loadProfile, saveProfile } from "@/profile/profileStorage";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 function describeProfileDetails(stats: ClientStats): string | undefined {
   const parts = [
@@ -173,18 +175,16 @@ export default function Profile() {
         <View style={styles.content}>
           <K2FBrand />
           <View style={styles.titleRow}>
-            <View accessible accessibilityLabel="Profile photo placeholder" style={styles.avatar}>
-              <Image accessibilityLabel="Piplup profile photo" source={require("../../../assets/images/piplup-profile.jpg")} style={styles.avatarImage} />
-            </View>
+            <ClientAvatar name={profile.fullName} size={avatarSize} />
             <PageTitle style={styles.title}>{profile.fullName}</PageTitle>
           </View>
-          <Text style={styles.subtitle}>View your information here</Text>
+          <Text style={styles.subtitle}>This profile is saved on this device.</Text>
 
           <View style={styles.profileCard}>
             <View style={[styles.cardHeader, compact && styles.compactColumn]}>
               <View style={styles.headerCopy}>
                 <Text style={styles.cardTitle}>Profile information</Text>
-                <Text style={styles.cardSummary}>Keep your account details accurate and personal.</Text>
+                <Text style={styles.cardSummary}>Use sample details on shared devices.</Text>
               </View>
               {!draft && !loading && (
                 <ActionButton inline={!compact} label="Edit" secondary disabled={busy} accessibilityLabel="Edit profile and preferences" onPress={beginEditing} />
@@ -242,6 +242,7 @@ export default function Profile() {
           )}
           <ActionButton label="View Progress" style={styles.section} secondary onPress={() => router.push("/client/progress")} />
           <View style={styles.section}><QuickActionPreferences /></View>
+          {!draft && <PolicyLink />}
           <ActionButton label={!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"} style={styles.section}
             accessibilityLabel={accounts ? "Log out" : "Switch demo role"} secondary disabled={loggingOut} onPress={handleLogout} />
         </View>
@@ -289,14 +290,12 @@ const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  screenContent: { padding: spacing.lg },
+  screenContent: { padding: spacing.md },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
   title: { flex: 1, ...textStyles.page },
-  avatar: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderColor: colors.border, borderRadius: avatarSize / 2, borderWidth: 1, height: avatarSize, justifyContent: "center", width: avatarSize },
-  avatarImage: { borderRadius: avatarSize / 2, height: "100%", width: "100%" },
   subtitle: { color: colors.textMuted, fontSize: typography.body, fontWeight: "700", marginBottom: spacing.lg, marginTop: spacing.xs },
-  profileCard: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.card, borderWidth: 1, padding: spacing.lg },
+  profileCard: card,
   cardHeader: { alignItems: "center", flexDirection: "row", gap: spacing.md, justifyContent: "space-between" },
   compactColumn: { alignItems: "stretch", flexDirection: "column" },
   headerCopy: { flex: 1 },
@@ -304,7 +303,7 @@ const styles = StyleSheet.create({
   cardSummary: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
   field: { marginTop: spacing.md },
   fieldLabel: { color: colors.text, fontSize: typography.label, fontWeight: "700", marginBottom: spacing.xs },
-  input: { borderColor: colors.border, borderRadius: radii.control, borderWidth: 1, color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
+  input: { borderColor: colors.controlBorder, borderRadius: radii.control, borderWidth: 1, color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
   inputError: { borderColor: colors.danger },
   errorText: { color: colors.danger, fontSize: typography.label, marginTop: spacing.xs },
   fieldRow: { flexDirection: "row", gap: spacing.md },

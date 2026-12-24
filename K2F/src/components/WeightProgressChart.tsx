@@ -7,6 +7,7 @@ import type { CheckIn } from "@/checkins/checkIn";
 import { buildWeightChart, rangeLabel, weightRanges, type WeightPlot, type WeightRange } from "@/checkins/weightChart";
 import { formatMeasurement, formatShortGoalDate, formatSignedMeasurement, type FitnessGoal } from "@/goals/goal";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 const dateLabel = (date: string, year = false) => `${formatShortGoalDate(date)}${year ? `, ${date.slice(0, 4)}` : ""}`;
 const weightLabel = (kg: number) => formatMeasurement(kg, "kg");
@@ -25,7 +26,7 @@ export function WeightProgressChart({ checkIns, through, goal }: WeightProgressC
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
 
-  return <View style={[styles.card, compact && styles.compactCard]}>
+  return <View style={styles.card}>
     <View style={styles.group}>
       <Text style={styles.title} accessibilityRole="header">Weight over time</Text>
       <Text style={styles.caption}>Sample check-ins · Ranges end {dateLabel(through, true)}</Text>
@@ -128,15 +129,13 @@ function WeightPlotView({ chart, goal }: { chart: WeightPlot; goal?: FitnessGoal
 }
 
 const styles = StyleSheet.create({
-  card: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.lg,
-    backgroundColor: colors.surface, borderRadius: radii.card, gap: spacing.md, marginVertical: spacing.md },
-  compactCard: { padding: spacing.md },
+  card: { ...card, gap: spacing.md, marginBottom: spacing.md },
   group: { gap: spacing.xs },
   title: textStyles.section,
   caption: { color: colors.textMuted, fontSize: typography.label },
   controls: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   stacked: { flexDirection: "column" },
-  control: { flexGrow: 1, paddingHorizontal: spacing.sm },
+  control: { flexGrow: 1 },
   reading: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm,
     paddingTop: spacing.sm, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, columnGap: spacing.xl },
