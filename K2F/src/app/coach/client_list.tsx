@@ -6,7 +6,6 @@ import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import {
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -15,6 +14,7 @@ import {
 import { searchClientsByName } from "@/clients/mockClients";
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
 import { ActionButton } from "@/components/ActionButton";
+import { PulsePressable } from "@/components/PulsePressable";
 import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 import { ClientAvatar } from "@/components/ClientAvatar";
@@ -22,7 +22,8 @@ import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card, cardSurface } from "@/surfaces";
+import { colors, layout, pageContent, radii, spacing, textStyles, typography } from "@/theme";
 
 export default function Client_List() {
   const insets = useSafeAreaInsets();
@@ -35,7 +36,7 @@ export default function Client_List() {
     <ThemedBackground>
       <TabScrollView keyboardShouldPersistTaps="handled"
         style={styles.screen}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
+        contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md }]}
       >
         <K2FBrand coach />
         <PageTitle>My Clients</PageTitle>
@@ -69,9 +70,8 @@ export default function Client_List() {
             ).length;
             const status = waiting ? `${waiting} ${waiting === 1 ? "video" : "videos"} awaiting review` : "No videos waiting";
             return (
-              <Pressable
+              <PulsePressable
                 key={client.id}
-                accessibilityRole="button"
                 accessibilityLabel={`${client.name}, ${client.goal}. ${status}. Open client profile`}
                 onPress={() =>
                   router.push({
@@ -79,10 +79,7 @@ export default function Client_List() {
                     params: { clientId: client.id },
                   })
                 }
-                style={({ pressed }) => [
-                  styles.clientCard,
-                  pressed && styles.clientCardPressed,
-                ]}
+                style={styles.clientCard}
               >
                 <ClientAvatar name={client.name} />
 
@@ -92,7 +89,7 @@ export default function Client_List() {
                   <Text style={waiting ? styles.statusText : styles.clientGoal}>{status}</Text>
                 </View>
                 <SymbolView name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }} size={spacing.lg} tintColor={colors.primaryDark} />
-              </Pressable>
+              </PulsePressable>
             );
           })}</View>
         )}</>}
@@ -105,15 +102,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-
-  content: {
-    width: "100%",
-    maxWidth: layout.maxContentWidth,
-    alignSelf: "center",
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-
 
   metaRow: {
     flexDirection: "row",
@@ -139,7 +127,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
-  roster: { borderRadius: radii.card, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
+  roster: { ...cardSurface, overflow: "hidden" },
   clientCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -149,12 +137,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.md,
-  },
-
-  // K2F-152: feedback when a card is pressed
-  clientCardPressed: {
-    opacity: 0.7,
-    backgroundColor: colors.surfaceMuted,
   },
 
   // Lets long names wrap
@@ -172,9 +154,7 @@ const styles = StyleSheet.create({
 
 
   emptyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
+    ...card,
     gap: spacing.sm,
     alignItems: "center",
   },

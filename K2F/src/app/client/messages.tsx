@@ -1,8 +1,7 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { router } from "expo-router";
-import { useBottomTabBarHeight } from "expo-router/js-tabs";
 import { useFirstUnreadIndex } from "@/messages/MessageReadState";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { MessagingHeader, NewMessagesDivider, TypingIndicator } from "@/messages/MessageFeatures";
 import { mockCoachTyping } from "@/messages/mockMessageCoachClient";
 import { getThreadMessages, useMessages } from "@/messages/messageStore";
@@ -17,8 +16,10 @@ import { searchMessages } from "@/messages/messageSearch";
 import { MessageSearchResults } from "@/messages/MessageSearchResults";
 import { MessageComposer } from "@/messages/MessageComposer";
 import { MessageTimestamp } from "@/messages/MessageTimestamp";
+import { startsMessageGroup } from "@/messages/messageTime";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { TabScrollView } from "@/components/TabScrollView";
+import { MessageThread } from "@/messages/MessageThread";
 import { colors, layout, spacing, typography } from "@/theme";
 
 const backFromMessages = () => router.canGoBack() ? router.back() : router.replace("/client/home");
@@ -37,13 +38,10 @@ export default function Messages() {
 }
 
 function ClientThread({ clientId, clientName }: { clientId: string; clientName: string }) {
-  const barHeight = useBottomTabBarHeight();
-  const [composerHeight, setComposerHeight] = useState(0);
-  const scrollViewRef = useRef<ScrollViewInstance>(null);
+  const today = useLocalDay();
   const messages = getThreadMessages(useMessages(), clientId);
 
   const videos = useVideoSubmissions();
-  const scrollKey = useRef<string | null>(null);
 
   // Search lives in local state and only reads this conversation's messages; it never changes them.
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -58,20 +56,9 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
 
   const firstUnreadIndex = useFirstUnreadIndex(messages, clientId);
 
-  function scrollAfterChange() {
-    const key = isShowingResults ? `search:${searchQuery}` : `${messages.at(-1)?.id}:${composerHeight}`;
-    if (scrollKey.current === key) return;
-    scrollKey.current = key;
-    if (isShowingResults) scrollViewRef.current?.scrollTo({ y: 0, animated: false });
-    else scrollViewRef.current?.scrollToEnd({ animated: false });
-  }
-
   return (
     <ThemedBackground>
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <MessageThread search={isShowingResults} header={
         <MessagingHeader title="Coach Keys" avatar backLabel="Back from messages" onBack={backFromMessages}
           onSearchPress={() => (isSearchOpen ? closeSearch() : setIsSearchOpen(true))}
           isSearchActive={isSearchOpen}>
@@ -82,21 +69,16 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
               onCancel={closeSearch}
             />
           )}
-        </MessagingHeader>
-
-        <View style={styles.thread}>
-          <TabScrollView ref={scrollViewRef} style={styles.thread} contentContainerStyle={styles.messageList}
-            bottomSpacing={composerHeight + spacing.sm} keyboardShouldPersistTaps="handled"
-            onContentSizeChange={scrollAfterChange}>
+        </MessagingHeader>}
+        composer={<MessageComposer role="client" client={{ id: clientId, name: clientName }} onSent={closeSearch} />}>
             {isShowingResults ? <MessageSearchResults query={searchQuery} results={searchResults} videos={videos} onClearQuery={() => setSearchQuery("")} />
               : messages.length === 0 ? <Text style={styles.empty}>No messages yet.</Text> : <>
                 {messages.map((item, index) => {
-                  const previous = messages[index - 1];
-                  const showTimestamp = !previous || Date.parse(item.createdAt) - Date.parse(previous.createdAt) > 30 * 60 * 1000;
+                  const showTimestamp = startsMessageGroup(item.createdAt, messages[index - 1]?.createdAt);
                   const own = item.senderType === "client";
                   return <View key={item.id}>
                     {index === firstUnreadIndex && <NewMessagesDivider />}
-                    {showTimestamp && <MessageTimestamp createdAt={item.createdAt} />}
+                    {showTimestamp && <MessageTimestamp createdAt={item.createdAt} today={today} />}
                     {item.attachment ? <VideoMessageCard message={item} submissions={videos} />
                       : <MessageBubble sender={own ? "You" : item.sender} message={item.message} isOwnMessage={own}
                         time={new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} />}
@@ -104,13 +86,7 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
                 })}
                 {mockCoachTyping && <TypingIndicator sender="Coach Keys" isOwnMessage={false} />}
               </>}
-          </TabScrollView>
-          <View pointerEvents="box-none" style={[styles.composerContainer, { bottom: barHeight }]}
-            onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
-            <MessageComposer role="client" client={{ id: clientId, name: clientName }} onSent={closeSearch} />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
+      </MessageThread>
     </ThemedBackground>
   );
 }
@@ -118,13 +94,4 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
 const styles = StyleSheet.create({
   empty: { padding: spacing.xl, textAlign: "center", color: colors.textMuted, fontSize: typography.body },
   status: { alignSelf: "center", maxWidth: layout.maxContentWidth, paddingHorizontal: spacing.md },
-  screen: { flex: 1, width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
-  thread: { flex: 1 },
-  messageList: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-  },
-  composerContainer: {
-    position: "absolute", left: 0, right: 0, padding: spacing.sm,
-  },
 });

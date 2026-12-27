@@ -8,7 +8,7 @@ export function foodKey(food: FoodValues): string {
 }
 
 export function foodSnapshot({ name, serving, calories, protein, carbs, fats, catalogPortion }: FoodValues): FoodValues {
-  return { name, serving, calories, protein, carbs, fats, ...(catalogPortion && { catalogPortion: { ...catalogPortion } }) };
+  return { name, calories, protein, carbs, fats, ...(serving !== undefined && { serving }), ...(catalogPortion && { catalogPortion: { ...catalogPortion } }) };
 }
 
 export function recentFoods(entries: readonly FoodEntry[]): FoodValues[] {

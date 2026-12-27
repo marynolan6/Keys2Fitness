@@ -21,6 +21,8 @@ On the client workout list, cancel removal, edit one assignment, then confirm it
 
 ## K2F-300: coach journey
 
+These results describe the Sprint 5 build. For the current home screen, use the [coach dashboard walkthrough](coach-quick-access-testing.md#coach-dashboard-and-video-reviews); messages, activity and reviews now open from their tiles.
+
 | Path exercised at 390 dp | Result |
 | --- | --- |
 | Client logout, coach login, Home, unread message notification, reply, Back | The coach role routed to Coach Dashboard. The selected notification opened Spencer's question. Returning to Home kept the read notification visible and updated the inbox count. Before the fix Home showed 12 unread while the coach inbox counted only one. |
@@ -56,7 +58,7 @@ adb reverse tcp:8083 tcp:8083
 EXPO_PUBLIC_FIREBASE_EMULATORS=1 npx expo start --go --localhost --port 8083
 ```
 
-Open `exp://127.0.0.1:8083` in Expo Go. Use `client@journey.test` or `coach@journey.test` with the local fixture password `Journey1234`. The seed script talks only to loopback; the test rules allow signed-in users to read their own fixture. The development flag points both SDKs at the `demo-k2f-ui` project. Remove the flag and restart Metro to return to the normal configuration.
+Open `exp://127.0.0.1:8083` in Expo Go. Use `client@journey.test` or `coach@journey.test` with the local fixture password `Journey1234`. The seed script talks only to loopback; the test rules allow signed-in users to read their own fixture. The development flag enables the account form and points both SDKs at `demo-k2f-ui`. Restart Metro without the flag to return to **Coach login** and **Client login**.
 
 For the layout checks use `adb shell wm density 160`, `adb shell wm size 320x800`, and `adb shell settings put system font_scale 1.5`. Repeat at `390x844` and `800x1100` with font scale `1.0`. Discard the test emulator and its local records when finished.
 
@@ -83,7 +85,7 @@ The browser checks used mobile Chromium and disposable demo data. The Android ch
 
 | Reproducible check | Result |
 | --- | --- |
-| Enter `0x10`, then `0` or a decimal in a nutrient field. Add, move or delete a meal entry. | Plain nonnegative decimals pass validation. Changing meals preserves the daily total. The model tests cover favorites, empty days, missing targets and other clients' totals. |
+| Enter `0x10`, then `0` or a decimal in a nutrient field. Add, move or delete a meal entry. | Plain nonnegative decimals pass validation. Changing meals preserves the daily total. The model tests cover saved foods, empty days, missing targets and other clients' totals. |
 | Add a 167.5 lb check-in in Profile, edit it to 169 lb, then delete it. | Profile previously kept showing 150.4 lb. The tile and chart now use the new reading and return to the previous one after deletion. Same-day readings use insertion order. |
 | Inspect a goal's progress bar, change chart range, then switch to a client with no readings. | The goal exposes its percentage to the browser accessibility tree. Changing range collapses the readings list. Empty charts and PRs show no invented measurement. A new PR goal also appeared on Home. |
 | Cancel a photo preview, reject a mismatched file, then choose two valid photos in reverse date order. | The comparison put the earlier photo on the left at 320, 390 and 800 CSS px. Back returned to the gallery. Switching to Jordan showed his empty gallery. |

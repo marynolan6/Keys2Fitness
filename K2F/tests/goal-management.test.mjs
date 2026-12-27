@@ -171,32 +171,32 @@ test("backfilled readings before the start cannot set a baseline or a date reach
   assert.equal(progress(buildGoal("g", values, [old, first], today), [old, first, hit]).achievedOn, hit.date);
 });
 
-test("same-day Profile additions, edits and deletions agree with the chart and the latest applicable goal reading", () => {
+test("same-day Progress additions, edits and deletions agree with the chart and the latest applicable goal reading", () => {
   const weight = getGoals("1")[0];
   const waistValues = validateGoal(draft({ type: "waist", targetValue: "28" }), today).values;
-  const waist = buildGoal("waist", waistValues, getCheckIns(), today);
-  const current = (goal) => getGoalProgress(withGoalReadings(goal, getCheckIns())).currentValue;
-  const chartLatest = () => buildWeightChart(getCheckIns(), 30, today).points.at(-1).weightKg;
-  const before = getCheckIns();
+  const waist = buildGoal("waist", waistValues, getCheckIns("1"), today);
+  const current = (goal) => getGoalProgress(withGoalReadings(goal, getCheckIns("1"))).currentValue;
+  const chartLatest = () => buildWeightChart(getCheckIns("1"), 30, today).points.at(-1).weightKg;
+  const before = getCheckIns("1");
   try {
-    addCheckIn({ date: today, weightKg: 68, measurements: { waistCm: 74 } });
-    addCheckIn({ date: today, weightKg: 67, measurements: { waistCm: 73 } });
-    const second = getCheckIns().at(-1);
+    addCheckIn("1", { date: today, weightKg: 68, measurements: { waistCm: 74 } });
+    addCheckIn("1", { date: today, weightKg: 67, measurements: { waistCm: 73 } });
+    const second = getCheckIns("1").at(-1);
     assert.equal(current(weight), 67);
     assert.equal(current(weight), chartLatest());
     assert.equal(current(waist), 73);
-    assert.equal(buildGoal("new", waistValues, getCheckIns(), today).startValue, 73);
-    updateCheckIn({ ...second, weightKg: 66, measurements: {} });
+    assert.equal(buildGoal("new", waistValues, getCheckIns("1"), today).startValue, 73);
+    updateCheckIn("1", { ...second, weightKg: 66, measurements: {} });
     assert.equal(current(weight), 66);
     assert.equal(current(weight), chartLatest());
     assert.equal(current(waist), 74);
-    deleteCheckIn(second.id);
+    deleteCheckIn("1", second.id);
     assert.equal(current(weight), 68);
     assert.equal(current(weight), chartLatest());
   } finally {
-    for (const entry of getCheckIns().slice(before.length)) deleteCheckIn(entry.id);
+    for (const entry of getCheckIns("1").slice(before.length)) deleteCheckIn("1", entry.id);
   }
-  assert.deepEqual(getCheckIns(), before);
+  assert.deepEqual(getCheckIns("1"), before);
   assert.equal(current(waist), waist.startValue);
 });
 

@@ -12,9 +12,9 @@ K2F-33 already supplied immutable attempt records, chronological repository read
 
 | Story/subtask | Implementation |
 | --- | --- |
-| K2F-296 — history list | Quick-access **Workout history** opens `/client/history`; Progress also shows the history card. Completed workouts appear newest first, with title, date and outcome. **Show early finishes** appears only when there are ended-early records; they do not count toward completed workouts or active minutes. |
+| K2F-296 — history list | **Workout history** on client Home opens `/client/history`. Progress also shows the history card. Completed workouts appear newest first, with title, date and outcome. **Show early finishes** appears only when there are ended-early records; they do not count toward completed workouts or active minutes. |
 | K2F-297 — recorded results | Each record opens a read-only detail modal with title, finish date, active time, exercise completion and individual actual sets/reps/pounds. Targets are labeled separately. Zero, blank, decimal and missing actual-set values remain distinct. |
-| K2F-298 — empty/missing/responsive | Clear no-history, unavailable-record, missing-exercise, missing-set and load-error/retry feedback. Client/workout/attempt lookup has no fallback to another client's record or a live workout. On narrow screens labels and actions wrap; long detail content scrolls above the Back action. |
+| K2F-298 — empty/missing/responsive | Clear no-history, unavailable-record, missing-exercise, missing-set and load-error/retry feedback. Client/workout/attempt lookup has no fallback to another client's record or a live workout. On narrow screens labels and actions wrap. Long details scroll below the header chevron. |
 
 Both **Back to workout history** and Android Back close the detail and retain the same list, filter, expansion and scroll position. Leaving the history route closes its detail; returning does not reopen an old modal. Client changes reset the filter, expansion and selection.
 

@@ -10,7 +10,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVideoDate } from "@/videoReviews/videoReview";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
 
-import { colors, radii, spacing, typography, layout } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, layout, pageContent, spacing, textStyles } from "@/theme";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
@@ -49,12 +50,12 @@ export default function ClientProfile() {
         </View> : <>
           <PageTitle>Client Profile</PageTitle>
           <View style={[styles.card, styles.profileCard]}>
-            <ClientAvatar name={client.name} size={64} />
+            <ClientAvatar name={client.name} size={layout.minTouchTarget + spacing.md} />
             <Text style={styles.name}>{client.name}</Text>
             <Text style={styles.detail}>Client ID: {clientId}</Text>
           </View>
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Current Fitness Plan</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Current fitness plan</Text>
             <Text style={styles.description}>{client.plan}</Text>
           </View>
           <View style={styles.card}>
@@ -68,17 +69,18 @@ export default function ClientProfile() {
           {videos.length > 0 && <View style={styles.card}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>Uploaded Form Checks</Text>
             {videos.map((video) => <View key={video.id} style={styles.videoRow}>
-              <Text style={styles.description}>{video.status === "pending" ? "Awaiting review" : "Reviewed"} · {formatVideoDate(video.reviewedAt ?? video.submittedAt)}</Text>
-              <BuilderButton label={`${video.status === "pending" ? "Review" : "View feedback for"} ${video.title}`} secondary
+              <Text style={styles.description}>{video.title} · {video.status === "pending" ? "Awaiting review" : "Reviewed"} · {formatVideoDate(video.reviewedAt ?? video.submittedAt)}</Text>
+              <BuilderButton label={video.status === "pending" ? "Review video" : "View feedback"} secondary
+                accessibilityLabel={`${video.status === "pending" ? "Review" : "View feedback for"} ${video.title}`}
                 onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: video.id } })} />
             </View>)}
           </View>}
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Client Details</Text>
-            <BuilderButton label={`Message ${client.name}`} secondary onPress={() => router.push({
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Client details</Text>
+            <BuilderButton label="Message client" accessibilityLabel={`Message ${client.name}`} secondary onPress={() => router.push({
               pathname: "/coach-client/[clientId]/conversation", params: { clientId, from: "profile" },
             })} />
-            <BuilderButton label="Nutrition diary and targets" secondary onPress={() => router.push({
+            <BuilderButton label="Diary and targets" accessibilityLabel="Nutrition diary and targets" secondary onPress={() => router.push({
               pathname: "/coach-client/[clientId]/nutrition", params: { clientId },
             })} />
             <BuilderButton label="View Workouts →" secondary onPress={() => router.push({
@@ -95,49 +97,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  content: {
-    width: "100%",
-    maxWidth: layout.maxContentWidth,
-    alignSelf: "center",
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-  },
-
-
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
+  content: { ...pageContent, paddingBottom: spacing.xl },
+  card: { ...card, gap: spacing.md },
 
   profileCard: {
     alignItems: "center",
   },
 
-  name: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "700",
-  },
-
-  detail: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-  },
-
-  sectionTitle: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "700",
-  },
-
-  description: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 24,
-  },
+  name: textStyles.section,
+  detail: textStyles.meta,
+  sectionTitle: textStyles.section,
+  description: { ...textStyles.body, color: colors.textMuted },
 
   videoRow: { gap: spacing.xs },
 });

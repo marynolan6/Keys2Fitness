@@ -132,18 +132,18 @@ export function describeGoalProgress(goal: FitnessGoal, progress: GoalProgress):
   return `${changeText} · ${formatMeasurement(progress.remaining, goal.unit)} to go`;
 }
 
-// Convert stored metric values at the presentation boundary.
-export function formatMeasurement(value: number, unit: string): string {
-  if (unit === "kg") return `${Number((value * 2.20462).toFixed(1))} lb`;
-  if (unit === "cm") return `${Number((value / 2.54).toFixed(1))} in`;
-  return `${Number(value.toFixed(1))} ${unit}`;
+// Round in the displayed unit so small changes in pounds don't disappear.
+export function formatMeasurement(value: number, unit: string, signed = false): string {
+  const amount = unit === "kg" ? value * 2.20462 : unit === "cm" ? value / 2.54 : value;
+  const displayUnit = unit === "kg" ? "lb" : unit === "cm" ? "in" : unit;
+  const rounded = Number(amount.toFixed(1));
+  const sign = !signed || rounded === 0 ? "" : rounded > 0 ? "+" : "−";
+  return `${sign}${signed ? Math.abs(rounded) : rounded} ${displayUnit}`;
 }
 
 // -4 -> "−8.8 lb", 1.5 -> "+3.3 lb"
 export function formatSignedMeasurement(value: number, unit: string): string {
-  const rounded = Number(value.toFixed(1));
-  if (rounded === 0) return formatMeasurement(0, unit);
-  return `${rounded > 0 ? "+" : "−"}${formatMeasurement(Math.abs(rounded), unit)}`;
+  return formatMeasurement(value, unit, true);
 }
 
 function parseGoalDate(date: GoalDate): Date {

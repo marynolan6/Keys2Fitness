@@ -81,3 +81,14 @@ test("groupCheckInsByMonth groups rows by month (newest month first)", () => {
 test("groupCheckInsByMonth handles empty input", () => {
   assert.deepEqual(groupCheckInsByMonth([]), []);
 });
+
+test("same-day readings use independent previous measurements across year boundaries", () => {
+  const rows = buildCheckInRows([
+    checkIn("first", "2026-01-01", 70, { armCm: 31 }),
+    checkIn("prior", "2025-01-01", 71, { waistCm: 80, armCm: 29 }),
+    checkIn("last", "2026-01-01", 72, { waistCm: 79, hipsCm: 95, armCm: 32 }),
+  ]);
+  assert.deepEqual(rows[0].measurements.map(m => [m.key, m.change]), [["waistCm", -1], ["hipsCm", null], ["armCm", 1]]);
+  assert.equal(rows[1].measurements[0].change, 2);
+  assert.deepEqual(groupCheckInsByMonth(rows).map(m => m.title), ["January 2026", "January 2025"]);
+});

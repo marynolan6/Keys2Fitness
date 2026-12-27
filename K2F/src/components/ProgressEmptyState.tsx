@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { ActionButton } from "@/components/ActionButton";
 
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 const TRACKED_ITEMS = [
   "Weight from each check-in",
@@ -22,7 +24,7 @@ export function ProgressEmptyState({ profileDetails, onMessageCoach }: ProgressE
         No progress recorded yet
       </Text>
       <Text style={styles.body}>
-        Your stats and check-in history will appear here after your first check-in with your coach.
+        Your latest weight will appear here after your first check-in. Open Progress to see your history.
       </Text>
 
       <View style={styles.trackedBox}>
@@ -42,36 +44,15 @@ export function ProgressEmptyState({ profileDetails, onMessageCoach }: ProgressE
         </Text>
       )}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={onMessageCoach}
-        style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
-      >
-        <Text style={styles.primaryButtonText}>Book your first check-in</Text>
-      </Pressable>
-      <Text style={styles.hint}>Opens Messages so you can arrange it with your coach.</Text>
+      <ActionButton label="Message your coach" onPress={onMessageCoach} style={styles.primaryButton} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-  },
-  eyebrow: {
-    color: colors.primaryDark,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  title: {
-    color: colors.text,
-    fontSize: typography.heading,
-    fontWeight: "300",
-    marginTop: spacing.xs,
-  },
+  card,
+  eyebrow: textStyles.eyebrow,
+  title: { ...textStyles.section, marginTop: spacing.xs },
   body: {
     color: colors.textMuted,
     fontSize: typography.label,
@@ -114,25 +95,5 @@ const styles = StyleSheet.create({
   detailsLabel: {
     color: colors.textMuted,
   },
-  primaryButton: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: radii.button,
-    marginTop: spacing.md,
-    paddingVertical: spacing.sm + spacing.xs,
-  },
-  buttonPressed: {
-    opacity: 0.8,
-  },
-  primaryButtonText: {
-    color: colors.surface,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 12,
-    marginTop: spacing.xs,
-    textAlign: "center",
-  },
+  primaryButton: { marginTop: spacing.md },
 });

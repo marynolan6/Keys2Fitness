@@ -4,11 +4,13 @@ Open **Coach → Client List**, search by first or last name, and select a clien
 
 | Action | What to check |
 | --- | --- |
-| **Edit nutrition goals** (K2F-229) | Set calories in kcal, and protein, carbohydrates and fat in grams. Change any field independently. Blank means **Not assigned**; entering `0` sets a zero target. Invalid entries keep the form open with a field error. **Save nutrition plan** confirms the save in the review. **Cancel nutrition changes** asks before discarding edits. Reopening the form shows the latest saved values for that client. |
-| **Nutrition overview** (K2F-230) | Compare the selected day's logged intake with the client's current targets. Use the date arrows for another day. An empty diary says **No food logged for this day**; a missing target has no progress bar. **View food diary** opens the existing read-only meal review for the same client and date. **Preview nutrition as [name]** opens the matching client view. |
+| **Edit nutrition goals** (K2F-229) | Set calories in kcal, and protein, carbohydrates and fat in grams. Change any field independently. Blank means **Not assigned**; entering `0` sets a zero target. Invalid entries keep the form open with a field error. **Save nutrition plan** confirms the save in the review. **Cancel** asks before discarding edits. Reopening the form shows the latest saved values for that client. |
+| **Nutrition overview** (K2F-230) | Compare the selected day's logged intake with the client's current targets. Use the date arrows for another day. An empty diary says **No food logged for this day**; a missing target has no progress bar. **View food diary** opens the existing read-only meal review for the same client and date. **Preview nutrition** opens the matching client view. |
 | **Review progress** (K2F-231) | Read the client's fitness goal and check-ins, newest first. Each check-in shows its date, weight in pounds, workouts completed out of scheduled workouts, and optional notes. Clients without check-ins have an explicit empty state. The review links to nutrition and goals. Opening progress from **Recent Check-ins** retains that return path. |
 
-[Search the client roster](images/coach-client-search.png) · [Preview the three coach screens](images/coach-client-reviews.png)
+[Search the client roster](images/coach-client-search.png) · [Preview the three coach screens](images/coach-client-reviews.png) · [Recent check-ins](images/check-in-history.png)
+
+In **Recent Check-ins**, look for Alex Morgan's October 25 entry. Open it and check that Progress shows the same weight, workout count and missing note. Back returns to the list. The two Spencer entries have different dates so they can be distinguished when reading the list aloud.
 
 ## Repeat the walkthrough
 

@@ -1,4 +1,5 @@
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BuilderButton, BuilderField, builderStyles as styles } from "@/components/WorkoutBuilderControls";
@@ -38,7 +39,7 @@ export function ExerciseRecommendationEditor({ clientId, clientName, assignmentI
           </>}
         </ScrollView>
         {content && <BuilderButton label={saving ? "Saving…" : "Save recommendation"} disabled={saving} onPress={() => { void editor.save(); }} />}
-        <BuilderButton label="Cancel recommendation" secondary disabled={saving} onPress={onClose} />
+        <BuilderButton label="Cancel" accessibilityLabel="Cancel recommendation" secondary disabled={saving} onPress={onClose} />
       </View>
     </KeyboardAvoidingView>
   </Modal>;

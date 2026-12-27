@@ -1,6 +1,6 @@
 import { router, useIsFocused, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
 import { ActionButton } from "@/components/ActionButton";
@@ -8,7 +8,8 @@ import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { useLocalDay } from "@/hooks/useLocalDay";
 import { useClientNutrition } from "@/nutrition/nutritionStore";
-import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
+import { isCompactLayout, layout, pageContent, spacing, textStyles } from "@/theme";
 import { diaryDateOrToday, getDailyNutrition } from "@/utils/nutrition";
 import { workoutLibrary } from "@/workouts/workoutLibraryStore";
 import { DailyMealLog } from "./DailyMealLog";
@@ -45,15 +46,15 @@ export function CoachNutritionScreen({ view }: { view: ViewName }) {
   }
   const day = client && data && view !== "goals" ? getDailyNutrition(data.entries, date) : undefined;
 
-  return <ThemedBackground><KeyboardAvoidingView style={styles.screen} enabled={view === "goals"} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-    <ScrollView key={clientId} style={{ marginTop: insets.top }} contentContainerStyle={[styles.content, wide && styles.wide, { paddingBottom: insets.bottom + spacing.lg }]}
-      stickyHeaderIndices={day ? [1] : undefined} keyboardShouldPersistTaps="handled">
+  return <ThemedBackground>
+    <ScrollView key={clientId} style={{ marginTop: insets.top }} contentContainerStyle={[pageContent, wide && styles.wide, { paddingBottom: insets.bottom + spacing.lg }]}
+      stickyHeaderIndices={day ? [1] : undefined} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={styles.section}>
         <SectionMasthead coach backLabel={!client && loadStatus === "ready" ? "Back to client list" : `Back to ${backLabel}`} onBack={back} />
         <PageTitle>{client ? `${titles[view]} for ${client.name}` : titles[view]}</PageTitle>
         <Text style={textStyles.meta}>Demo data · changes last for this app session.</Text>
       </View>
-      {day && client && <View style={styles.sticky}>
+      {day && client && <View>
         <DiaryDayNavigator date={date} today={today} clientName={client.name} onChange={(next) => router.setParams({ date: next })} />
       </View>}
       {loadStatus === "loading" ? <Text style={textStyles.body}>Loading demo client…</Text>
@@ -87,7 +88,7 @@ export function CoachNutritionScreen({ view }: { view: ViewName }) {
           {focused && <ClientPreview key={client.id} clientId={client.id} name={client.name} date={date} />}
         </>}
     </ScrollView>
-  </KeyboardAvoidingView></ThemedBackground>;
+  </ThemedBackground>;
 }
 
 function ClientPreview({ clientId, name, date }: { clientId: string; name: string; date: string }) {
@@ -105,15 +106,14 @@ function ClientPreview({ clientId, name, date }: { clientId: string; name: strin
     finally { pending.current = false; }
   }
   return <>
-    <ActionButton label={status === "opening" ? "Opening client preview…" : `Preview nutrition as ${name}`} secondary disabled={status === "opening"} onPress={open} />
+    <ActionButton label={status === "opening" ? "Opening preview…" : "Preview nutrition"}
+      accessibilityLabel={status === "opening" ? undefined : `Preview nutrition as ${name}`} secondary disabled={status === "opening"} onPress={open} />
     {status === "error" && <Text accessibilityRole="alert" style={textStyles.body}>The client preview could not be opened. Try again.</Text>}
   </>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.md, gap: spacing.md },
   wide: { maxWidth: layout.workspaceWidth }, section: { gap: spacing.md }, columns: { flexDirection: "row", alignItems: "flex-start" },
-  column: { flex: 1, minWidth: 0 }, sticky: { backgroundColor: colors.surface, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border },
-  card: { backgroundColor: colors.surface, padding: spacing.md, gap: spacing.md, borderRadius: radii.card },
+  column: { flex: 1, minWidth: 0 },
+  card: { ...card, gap: spacing.md },
 });

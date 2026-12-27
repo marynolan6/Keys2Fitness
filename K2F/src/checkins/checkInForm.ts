@@ -1,15 +1,7 @@
-import type { BodyMeasurementKey, CheckIn } from "./checkIn";
+import { CHECK_IN_MEASUREMENTS, type CheckIn, type CheckInMeasurementKey, type CheckInMeasurements } from "./checkIn";
 import { isCalendarDate } from "../utils/calendarDate";
+export { CHECK_IN_MEASUREMENTS, type CheckInMeasurementKey, type CheckInMeasurements } from "./checkIn";
 export { isCalendarDate, localDateString } from "../utils/calendarDate";
-
-export const CHECK_IN_MEASUREMENTS = [
-  { key: "waistIn", label: "Waist" },
-  { key: "hipsIn", label: "Hips" },
-  { key: "armIn", label: "Arm" },
-] as const;
-
-export type CheckInMeasurementKey = (typeof CHECK_IN_MEASUREMENTS)[number]["key"];
-export type CheckInMeasurements = Partial<Record<CheckInMeasurementKey, number>>;
 
 // Raw text from the form inputs.
 export type CheckInDraft = { date: string; weight: string } & Record<CheckInMeasurementKey, string>;
@@ -99,35 +91,38 @@ function isValidAmount(value: unknown, max: number): value is number {
 // Sample check-ins are stored in kg and cm; the form works in lb and inches.
 const LB_PER_KG = 2.20462;
 const CM_PER_IN = 2.54;
-const oneDecimal = (value: number) => Number(value.toFixed(1));
 
 export function draftFromSampleCheckIn(checkIn: CheckIn): CheckInDraft {
+  if (checkIn.entered) return draftFromCheckIn(checkIn.date, checkIn.entered.weightLb, checkIn.entered.measurementsIn);
   const measurementsIn: CheckInMeasurements = {};
-  for (const { key, sampleKey } of SAMPLE_MEASUREMENT_KEYS) {
+  for (const { key, sampleKey } of CHECK_IN_MEASUREMENTS) {
     const cm = checkIn.measurements?.[sampleKey];
-    if (cm !== undefined) measurementsIn[key] = oneDecimal(cm / CM_PER_IN);
+    if (cm !== undefined) measurementsIn[key] = Number((cm / CM_PER_IN).toFixed(1));
   }
-  return draftFromCheckIn(checkIn.date, oneDecimal(checkIn.weightKg * LB_PER_KG), measurementsIn);
+  return draftFromCheckIn(checkIn.date, Number((checkIn.weightKg * LB_PER_KG).toFixed(1)), measurementsIn);
 }
 
 // Form values as a sample check-in's date, weight and measurements (no id or note).
 export function sampleCheckInFromValues({ date, weightLb, measurementsIn }: CheckInValues): Omit<CheckIn, "id"> {
   const measurements: CheckIn["measurements"] = {};
-  for (const { key, sampleKey } of SAMPLE_MEASUREMENT_KEYS) {
+  for (const { key, sampleKey } of CHECK_IN_MEASUREMENTS) {
     const inches = measurementsIn[key];
     if (inches !== undefined) measurements[sampleKey] = inches * CM_PER_IN;
   }
-  return { date, weightKg: weightLb / LB_PER_KG, ...(Object.keys(measurements).length > 0 && { measurements }) };
+  return { date, weightKg: weightLb / LB_PER_KG, entered: { weightLb, measurementsIn: { ...measurementsIn } },
+    ...(Object.keys(measurements).length > 0 && { measurements }) };
 }
 
-// Keeps the check-in's id and note; replaces its date, weight and measurements.
+// Editing the date or a single field must not round the other readings through the display units.
 export function applyToSampleCheckIn(checkIn: CheckIn, values: CheckInValues): CheckIn {
-  const { measurements: _replaced, ...rest } = checkIn;
-  return { ...rest, ...sampleCheckInFromValues(values) };
+  const { measurements, ...rest } = checkIn;
+  const next = sampleCheckInFromValues(values);
+  const initial = draftFromSampleCheckIn(checkIn);
+  if (values.weightLb === Number(initial.weight)) next.weightKg = checkIn.weightKg;
+  for (const { key, sampleKey } of CHECK_IN_MEASUREMENTS) {
+    if (next.measurements && measurements?.[sampleKey] !== undefined && values.measurementsIn[key] === Number(initial[key])) {
+      next.measurements[sampleKey] = measurements[sampleKey];
+    }
+  }
+  return { ...rest, ...next };
 }
-
-const SAMPLE_MEASUREMENT_KEYS = [
-  { key: "waistIn", sampleKey: "waistCm" },
-  { key: "hipsIn", sampleKey: "hipsCm" },
-  { key: "armIn", sampleKey: "armCm" },
-] as const satisfies readonly { key: CheckInMeasurementKey; sampleKey: BodyMeasurementKey }[];

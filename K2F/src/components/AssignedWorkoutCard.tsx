@@ -1,6 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 
-import { actionColors, colors, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { ActionFace } from "@/components/ActionButton";
+import { card, featuredCard } from "@/surfaces";
+import { actionColors, colors, spacing, textStyles, typography } from "@/theme";
 import type { AssignedWorkout } from "@/workouts/workout";
 import { countLabel } from "@/workouts/workoutLabels";
 import { getWorkoutCardLabels, type WorkoutSession } from "@/workouts/workoutSessionModel";
@@ -31,45 +34,28 @@ export function AssignedWorkoutCard({ workout, onOpen, session = null }: Props) 
   ].filter(Boolean).join(" · ");
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PulsePressable card
       accessibilityLabel={`${labels.action}: ${workout.title}. ${labels.status}. ${summary}`}
       accessibilityHint={labels.continuing ? "Continues your saved workout progress" : "Opens the assigned workout details"}
       onPress={() => onOpen(workout.id, labels.continuing)}
-      style={({ pressed }) => [styles.card, styles.featured, pressed && styles.pressed]}
+      pressColor={actionColors.primary.pressed}
+      style={styles.featured}
     >
-      <Text style={styles.status}>{labels.status}</Text>
-      <Text style={textStyles.page}>{workout.title}</Text>
-      <Text style={styles.summary}>{summary}</Text>
-      <View style={styles.action}>
-        <Text style={styles.actionText}>{labels.action} →</Text>
-      </View>
-    </Pressable>
+      {(tint, pressed) => <>
+        <Text style={styles.status}>{labels.status}</Text>
+        <Text style={textStyles.page}>{workout.title}</Text>
+        <Text style={styles.summary}>{summary}</Text>
+        <ActionFace style={styles.action} pressed={pressed} label={`${labels.action} →`}>{tint}</ActionFace>
+      </>}
+    </PulsePressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  pressed: { backgroundColor: colors.surfaceMuted },
+  card: { ...card, gap: spacing.sm },
   status: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "700" },
-  featured: { borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark },
+  featured: { ...featuredCard, gap: spacing.sm },
   title: textStyles.section,
   summary: { color: colors.textMuted, fontSize: typography.body },
-  action: {
-    backgroundColor: actionColors.primary.fill,
-    borderRadius: radii.button,
-    padding: spacing.sm,
-    minHeight: layout.minTouchTarget,
-    justifyContent: "center",
-    marginTop: spacing.sm,
-    alignItems: "center",
-  },
-  actionText: { color: colors.surface, fontSize: typography.body, fontWeight: "700" },
+  action: { marginTop: spacing.sm + spacing.xs },
 });

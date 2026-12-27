@@ -1,34 +1,40 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useNavigation, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
-  Pressable,
   StyleSheet,
   Switch,
   Text,
   TextInput,
   View,
-  Image,
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { accounts } from "@/lib/firebase";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
+import { ClientAvatar } from "@/components/ClientAvatar";
+import { PolicyLink } from "@/components/PolicyLink";
+import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 
-import { CheckInHistory } from "@/components/CheckInHistory";
+import { QuickActionPreferences } from "@/profile/QuickActionPreferences";
 import { ProgressEmptyState } from "@/components/ProgressEmptyState";
 import { ProgressStatsSection } from "@/components/ProgressStatsSection";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
-import { addCheckIn, deleteCheckIn, updateCheckIn, useCheckIns } from "@/checkins/checkInStore";
+import { useCheckIns } from "@/checkins/checkInStore";
+import { useAccountWeights } from "@/checkins/useAccountWeights";
+import { useAccountId } from "@/hooks/useAccountId";
+import { useWorkoutLibraryState } from "@/workouts/workoutLibraryStore";
 import { sortCheckInsNewestFirst } from "@/checkins/checkIn";
 import { mockClientStats } from "@/profile/mockStats";
 import { ClientStats, hasRecordedProgress } from "@/profile/stats";
 import { centimetersToInches, defaultProfile, EditableProfile, formatHeightImperial, normalizeProfile, validateProfile } from "@/profile/profile";
 import { loadProfile, saveProfile } from "@/profile/profileStorage";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
 
 function describeProfileDetails(stats: ClientStats): string | undefined {
   const parts = [
@@ -40,24 +46,23 @@ function describeProfileDetails(stats: ClientStats): string | undefined {
 
 export default function Profile() {
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
   const [profile, setProfile] = useState<EditableProfile>(defaultProfile);
-  const [draft, setDraft] = useState<EditableProfile>(defaultProfile);
-  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<EditableProfile | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string>();
   const [feedbackIsError, setFeedbackIsError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const { saved, confirmSave } = useSaveConfirmation(() => setDraft(null));
+  const busy = writing || saved;
 
   useEffect(() => {
     loadProfile()
-      .then((stored) => {
-        setProfile(stored);
-        setDraft(stored);
-      })
+      .then(setProfile)
       .catch(() => {
         setFeedback("We could not load your saved profile. Showing the default information.");
         setFeedbackIsError(true);
@@ -66,13 +71,13 @@ export default function Profile() {
   }, []);
 
   const updateDraft = <K extends keyof EditableProfile>(field: K, value: EditableProfile[K]) => {
-    setDraft((current) => ({ ...current, [field]: value }));
+    setDraft(current => current && { ...current, [field]: value });
     setErrors((current) => ({ ...current, [field]: "" }));
     setFeedback(undefined);
   };
 
   const updatePreference = (field: keyof EditableProfile["preferences"], value: boolean) => {
-    setDraft((current) => ({
+    setDraft(current => current && ({
       ...current,
       preferences: { ...current.preferences, [field]: value },
     }));
@@ -83,18 +88,17 @@ export default function Profile() {
     setDraft(profile);
     setErrors({});
     setFeedback(undefined);
-    setEditing(true);
   };
 
-  const cancelEditing = () => {
-    setDraft(profile);
+  const cancelEditing = useCallback(() => {
+    setDraft(null);
     setErrors({});
     setFeedback(undefined);
-    setEditing(false);
-  };
+  }, []);
+  useEffect(() => navigation.addListener("blur", cancelEditing), [navigation, cancelEditing]);
 
   const handleSave = async () => {
-    if (saving) return;
+    if (busy || !draft) return;
 
     const updated = normalizeProfile(draft);
     const validationErrors = validateProfile(updated);
@@ -106,11 +110,10 @@ export default function Profile() {
     }
 
     try {
-      setSaving(true);
+      setWriting(true);
       await saveProfile(updated);
       setProfile(updated);
-      setDraft(updated);
-      setEditing(false);
+      if (navigation.isFocused()) confirmSave();
       setErrors({});
       setFeedback("Profile and preferences saved.");
       setFeedbackIsError(false);
@@ -118,15 +121,19 @@ export default function Profile() {
       setFeedback("Your changes could not be saved. Your existing information is unchanged.");
       setFeedbackIsError(true);
     } finally {
-      setSaving(false);
+      setWriting(false);
     }
   };
 
-  const checkIns = useCheckIns();
+  const library = useWorkoutLibraryState();
+  const checkIns = useCheckIns(!accounts && library.status === "ready" ? library.data.previewClientId : null);
   const [latest] = sortCheckInsNewestFirst(checkIns);
+  const { entries, error: weightError } = useAccountWeights(useAccountId());
+  const weight = entries?.[0];
   const stats: ClientStats = {
     ...mockClientStats,
-    latestWeight: latest ? { date: latest.date, value: latest.weightKg, unit: "kg" } : null,
+    latestWeight: weight ? { date: weight.date, value: weight.weightLb, unit: "lb" }
+      : latest ? { date: latest.date, value: latest.weightKg, unit: "kg" } : null,
     heightCm: mockClientStats.heightCm === null ? null : Number(profile.heightInches) * 2.54,
     age: mockClientStats.age === null ? null : Number(profile.age),
   };
@@ -134,6 +141,8 @@ export default function Profile() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = () => {
+    if (!accounts) { router.replace("/auth/login"); return; }
+    const { auth } = accounts;
     Alert.alert(
       "Log out",
       "Are you sure you want to log out?",
@@ -162,59 +171,50 @@ export default function Profile() {
   };
   return (
     <ThemedBackground>
-      <TabScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
+      <TabScrollView style={styles.screen} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.screenContent, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.content}>
           <K2FBrand />
           <View style={styles.titleRow}>
-            <View accessible accessibilityLabel="Profile photo placeholder" style={styles.avatar}>
-              <Image accessibilityLabel="Piplup profile photo" source={require("../../../assets/images/piplup-profile.jpg")} style={styles.avatarImage} />
-            </View>
+            <ClientAvatar name={profile.fullName} size={avatarSize} />
             <PageTitle style={styles.title}>{profile.fullName}</PageTitle>
           </View>
-          <Text style={styles.subtitle}>View your information here</Text>
+          <Text style={styles.subtitle}>This profile is saved on this device.</Text>
 
           <View style={styles.profileCard}>
             <View style={[styles.cardHeader, compact && styles.compactColumn]}>
               <View style={styles.headerCopy}>
                 <Text style={styles.cardTitle}>Profile information</Text>
-                <Text style={styles.cardSummary}>Keep your account details accurate and personal.</Text>
+                <Text style={styles.cardSummary}>Use sample details on shared devices.</Text>
               </View>
-              {!editing && !loading && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit profile and preferences"
-                  onPress={beginEditing}
-                  style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.editButtonText}>Edit</Text>
-                </Pressable>
+              {!draft && !loading && (
+                <ActionButton inline={!compact} label="Edit" secondary disabled={busy} accessibilityLabel="Edit profile and preferences" onPress={beginEditing} />
               )}
             </View>
 
             {loading ? (
               <Text style={styles.cardSummary}>Loading saved profile...</Text>
-            ) : editing ? (
+            ) : draft ? (
               <>
-                <Field label="Full name" value={draft.fullName} error={errors.fullName} disabled={saving} onChangeText={(value) => updateDraft("fullName", value)} />
-                <Field label="Email address" value={draft.email} error={errors.email} disabled={saving} keyboardType="email-address" onChangeText={(value) => updateDraft("email", value)} />
+                <Field label="Full name" value={draft.fullName} error={errors.fullName} disabled={busy} onChangeText={(value) => updateDraft("fullName", value)} />
+                <Field label="Email address" value={draft.email} error={errors.email} disabled={busy} keyboardType="email-address" onChangeText={(value) => updateDraft("email", value)} />
                 <View style={[styles.fieldRow, compact && styles.compactColumn]}>
                   <View style={styles.fieldColumn}>
-                    <Field label="Height (inches)" value={draft.heightInches} error={errors.heightInches} disabled={saving} keyboardType="numeric" onChangeText={(value) => updateDraft("heightInches", value)} />
+                    <Field label="Height (inches)" value={draft.heightInches} error={errors.heightInches} disabled={busy} keyboardType="numeric" onChangeText={(value) => updateDraft("heightInches", value)} />
                   </View>
                   <View style={styles.fieldColumn}>
-                    <Field label="Age" value={draft.age} error={errors.age} disabled={saving} keyboardType="numeric" onChangeText={(value) => updateDraft("age", value)} />
+                    <Field label="Age" value={draft.age} error={errors.age} disabled={busy} keyboardType="numeric" onChangeText={(value) => updateDraft("age", value)} />
                   </View>
                 </View>
 
                 <Text style={styles.preferenceHeading}>Account preferences</Text>
-                <PreferenceRow label="Coach updates" description="Receive important messages from your coach." value={draft.preferences.coachUpdates} disabled={saving} onValueChange={(value) => updatePreference("coachUpdates", value)} />
-                <PreferenceRow label="Weekly progress summary" description="Get a weekly reminder of your progress." value={draft.preferences.weeklySummary} disabled={saving} onValueChange={(value) => updatePreference("weeklySummary", value)} />
+                <PreferenceRow label="Coach updates" description="Receive important messages from your coach." value={draft.preferences.coachUpdates} disabled={busy} onValueChange={(value) => updatePreference("coachUpdates", value)} />
+                <PreferenceRow label="Weekly progress summary" description="Get a weekly reminder of your progress." value={draft.preferences.weeklySummary} disabled={busy} onValueChange={(value) => updatePreference("weeklySummary", value)} />
 
-                {feedback && <Feedback message={feedback} isError={feedbackIsError} />}
-                <View style={[styles.actionRow, compact && styles.compactColumn]}>
-                  <ActionButton label="Cancel" secondary disabled={saving} onPress={cancelEditing} />
-                  <ActionButton label={saving ? "Saving..." : "Save changes"} disabled={saving} onPress={handleSave} />
-                </View>
+                {!saved && feedback && <Feedback message={feedback} isError={feedbackIsError} />}
+                <ActionRow style={styles.actionRow}>
+                  <ActionButton label="Cancel" secondary disabled={busy} onPress={cancelEditing} />
+                  <ActionButton label="Save changes" saving={writing} success={saved} onPress={handleSave} />
+                </ActionRow>
               </>
             ) : (
               <>
@@ -232,6 +232,7 @@ export default function Profile() {
             )}
           </View>
 
+          {!!weightError && <Text accessibilityRole="alert" style={styles.errorText}>{weightError}</Text>}
           {hasRecordedProgress(stats) ? (
             <View style={styles.section}><ProgressStatsSection stats={stats} /></View>
           ) : (
@@ -239,31 +240,11 @@ export default function Profile() {
               <ProgressEmptyState profileDetails={describeProfileDetails(stats)} onMessageCoach={() => router.push("/client/messages")} />
             </View>
           )}
-          <View style={styles.section}><CheckInHistory checkIns={checkIns} onAdd={addCheckIn} onUpdate={updateCheckIn} onDelete={deleteCheckIn} /></View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/client/progress")}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-          >
-            <Text style={styles.secondaryButtonText}>View Progress</Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Log out"
-            disabled={loggingOut}
-            onPress={handleLogout}
-            style={({ pressed }) => [
-              styles.logoutButton,
-              pressed && styles.pressed,
-              loggingOut && styles.disabledButton,
-            ]}
-          >
-            <Text style={styles.logoutButtonText}>
-              {loggingOut ? "Logging out..." : "Log out"}
-            </Text>
-          </Pressable>
+          <ActionButton label="View Progress" style={styles.section} secondary onPress={() => router.push("/client/progress")} />
+          <View style={styles.section}><QuickActionPreferences /></View>
+          {!draft && <PolicyLink />}
+          <ActionButton label={!accounts ? "Switch demo role" : loggingOut ? "Logging out..." : "Log out"} style={styles.section}
+            accessibilityLabel={accounts ? "Log out" : "Switch demo role"} secondary disabled={loggingOut} onPress={handleLogout} />
         </View>
       </TabScrollView>
     </ThemedBackground>
@@ -305,32 +286,24 @@ function Feedback({ message, isError }: { message: string; isError: boolean }) {
   return <View style={[styles.feedback, isError ? styles.feedbackError : styles.feedbackSuccess]}><Text style={styles.feedbackText}>{message}</Text></View>;
 }
 
-function ActionButton({ label, secondary = false, disabled = false, onPress }: { label: string; secondary?: boolean; disabled?: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.actionButton, secondary && styles.actionButtonSecondary, disabled && styles.actionButtonDisabled, pressed && styles.pressed]}><Text style={[styles.actionButtonText, secondary && styles.actionButtonTextSecondary]}>{label}</Text></Pressable>;
-}
-
 const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  screenContent: { padding: spacing.lg },
+  screenContent: { padding: spacing.md },
   content: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
   title: { flex: 1, ...textStyles.page },
-  avatar: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderColor: colors.border, borderRadius: avatarSize / 2, borderWidth: 1, height: avatarSize, justifyContent: "center", width: avatarSize },
-  avatarImage: { borderRadius: avatarSize / 2, height: "100%", width: "100%" },
   subtitle: { color: colors.textMuted, fontSize: typography.body, fontWeight: "700", marginBottom: spacing.lg, marginTop: spacing.xs },
-  profileCard: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.card, borderWidth: 1, padding: spacing.lg },
+  profileCard: card,
   cardHeader: { alignItems: "center", flexDirection: "row", gap: spacing.md, justifyContent: "space-between" },
   compactColumn: { alignItems: "stretch", flexDirection: "column" },
   headerCopy: { flex: 1 },
   cardTitle: textStyles.section,
   cardSummary: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
-  editButton: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderRadius: radii.button, justifyContent: "center", minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget * 1.5, paddingHorizontal: spacing.md },
-  editButtonText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: "700" },
   field: { marginTop: spacing.md },
   fieldLabel: { color: colors.text, fontSize: typography.label, fontWeight: "700", marginBottom: spacing.xs },
-  input: { borderColor: colors.border, borderRadius: radii.control, borderWidth: 1, color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
+  input: { borderColor: colors.controlBorder, borderRadius: radii.control, borderWidth: 1, color: colors.text, fontSize: typography.body, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
   inputError: { borderColor: colors.danger },
   errorText: { color: colors.danger, fontSize: typography.label, marginTop: spacing.xs },
   fieldRow: { flexDirection: "row", gap: spacing.md },
@@ -340,12 +313,7 @@ const styles = StyleSheet.create({
   preferenceCopy: { flex: 1 },
   preferenceLabel: { color: colors.text, fontSize: typography.body, fontWeight: "700" },
   preferenceDescription: { color: colors.textMuted, fontSize: typography.label, marginTop: spacing.xs },
-  actionRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
-  actionButton: { alignItems: "center", backgroundColor: colors.primaryDark, borderRadius: radii.button, flex: 1, justifyContent: "center", minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
-  actionButtonSecondary: { backgroundColor: colors.surfaceMuted },
-  actionButtonDisabled: { opacity: 0.6 },
-  actionButtonText: { color: colors.surface, fontSize: typography.body, fontWeight: "700" },
-  actionButtonTextSecondary: { color: colors.primaryDark },
+  actionRow: { marginTop: spacing.lg },
   feedback: { borderRadius: radii.control, marginTop: spacing.md, padding: spacing.md },
   feedbackError: { backgroundColor: colors.dangerMuted, borderColor: colors.danger, borderWidth: 1 },
   feedbackSuccess: { backgroundColor: colors.achievedMuted, borderColor: colors.achieved, borderWidth: 1 },
@@ -356,28 +324,4 @@ const styles = StyleSheet.create({
   valueLabel: { color: colors.textMuted, fontSize: typography.label },
   valueText: { color: colors.text, fontSize: typography.body, fontWeight: "700", marginTop: spacing.xs },
   section: { marginTop: spacing.md },
-  secondaryButton: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderRadius: radii.button, justifyContent: "center", marginTop: spacing.md, minHeight: layout.minTouchTarget, paddingHorizontal: spacing.md },
-  secondaryButtonText: { color: colors.primaryDark, fontSize: typography.body, fontWeight: "700" },
-  pressed: { opacity: 0.75 },
-  logoutButton: {
-    alignItems: "center",
-    borderColor: colors.danger,
-    borderRadius: radii.button,
-    borderWidth: 1,
-    justifyContent: "center",
-    marginTop: spacing.md,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-    backgroundColor: "#ffff"
-  },
-
-  logoutButtonText: {
-    color: colors.danger,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
-
-  disabledButton: {
-    opacity: 0.6,
-  },
 });

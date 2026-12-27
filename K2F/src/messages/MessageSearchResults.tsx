@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { ActionButton } from "@/components/ActionButton";
 
 import type { MessageSearchResult } from "@/messages/messageSearch";
 import { VideoMessageCard } from "./VideoMessageCard";
 import type { VideoSubmission } from "@/videoReviews/videoReview";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { card, featuredCard } from "@/surfaces";
+import { colors, spacing, textStyles, typography } from "@/theme";
 
 type MessageSearchResultsProps = {
   query: string;
@@ -31,13 +33,7 @@ export function MessageSearchResults({ query, results, videos, onClearQuery }: M
         <Text style={styles.emptyBody}>
           Nothing in your conversation with your coach mentions “{trimmed}”. Check the spelling or try a shorter word.
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onClearQuery}
-          style={({ pressed }) => [styles.clearButton, pressed && styles.clearButtonPressed]}
-        >
-          <Text style={styles.clearButtonText}>Clear search</Text>
-        </Pressable>
+        <ActionButton inline secondary label="Clear search" onPress={onClearQuery} style={styles.clearButton} />
       </View>
     );
   }
@@ -88,16 +84,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: spacing.sm,
   },
-  result: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderLeftColor: colors.primaryDark,
-    borderLeftWidth: 4,
-    borderRadius: radii.button,
-    borderWidth: 1,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-  },
+  result: { ...featuredCard, marginBottom: spacing.md },
   ownResult: {
     borderLeftColor: colors.primary,
   },
@@ -113,26 +100,14 @@ const styles = StyleSheet.create({
     fontSize: typography.label,
     fontWeight: "700",
   },
-  time: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  text: {
-    color: colors.text,
-    fontSize: typography.body,
-    lineHeight: 22,
-    marginTop: spacing.xs,
-  },
+  time: textStyles.meta,
+  text: { ...textStyles.body, marginTop: spacing.xs },
   highlight: {
     backgroundColor: colors.surfaceMuted,
     color: colors.primaryDark,
     fontWeight: "700",
   },
-  empty: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.button,
-    padding: spacing.lg,
-  },
+  empty: card,
   emptyTitle: {
     color: colors.text,
     fontSize: typography.body,
@@ -143,22 +118,5 @@ const styles = StyleSheet.create({
     fontSize: typography.label,
     marginTop: spacing.xs,
   },
-  clearButton: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.button,
-    justifyContent: "center",
-    marginTop: spacing.md,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.lg,
-  },
-  clearButtonPressed: {
-    opacity: 0.8,
-  },
-  clearButtonText: {
-    color: colors.primaryDark,
-    fontSize: typography.label,
-    fontWeight: "700",
-  },
+  clearButton: { alignSelf: "flex-start", marginTop: spacing.md },
 });

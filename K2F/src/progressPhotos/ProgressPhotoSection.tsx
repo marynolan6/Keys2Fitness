@@ -1,13 +1,14 @@
 import { useState, useSyncExternalStore } from "react";
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import type { CoachClient } from "@/clients/mockClients";
-import { ActionButton } from "@/components/ActionButton";
-import { BackButton } from "@/components/BackButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { MediaSheet } from "@/components/MediaSheet";
 import { CalendarDayPicker } from "@/components/WorkoutDateField";
 import { useMediaDraft } from "@/hooks/useMediaDraft";
 import type { PickedMedia } from "@/lib/mediaFile";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
+import { card } from "@/surfaces";
 import { calendarDateLabel, localDateString } from "@/utils/calendarDate";
 import { PHOTO_LIMIT_MIB, photoGallery, togglePhoto, type ProgressPhoto } from "./progressPhotos";
 import { validatePickedPhoto } from "./validatePickedPhoto";
@@ -15,8 +16,7 @@ import { validatePickedPhoto } from "./validatePickedPhoto";
 const formats = ["image/jpeg", "image/png"];
 
 export function ProgressPhotoSection({ client, loading }: { client?: CoachClient; loading: boolean }) {
-  const { width, fontScale } = useWindowDimensions();
-  return <View style={[styles.card, isCompactLayout(width, fontScale) && styles.compactCard]}>
+  return <View style={styles.card}>
     <Text accessibilityRole="header" style={textStyles.section}>Progress photos</Text>
     {client ? <ClientGallery key={client.id} client={client} /> : <Text style={textStyles.meta}>
       {loading ? "Loading demo client…" : "The photo gallery is unavailable for this client."}
@@ -46,22 +46,21 @@ function ClientGallery({ client }: { client: CoachClient }) {
       <View style={styles.grid}>{photos.map((photo) => {
         const checked = selected.includes(photo.id), disabled = !checked && selected.length === 2;
         const day = calendarDateLabel(photo.date);
-        return <Pressable key={photo.id} accessibilityRole="checkbox" aria-checked={checked} disabled={disabled}
+        return <PulsePressable key={photo.id} accessibilityRole="checkbox" aria-checked={checked} disabled={disabled}
           accessibilityLabel={`${checked ? "Deselect" : "Select"} ${photo.name}, ${day}`} onPress={() => setSelected((ids) => togglePhoto(ids, photo.id))}
-          style={({ pressed }) => [styles.tile, compact ? styles.compactTile : styles.gridTile, checked && styles.checked, pressed && styles.pressed]}>
+          style={[styles.tile, compact ? styles.compactTile : styles.gridTile, checked && styles.checked]}>
           <PhotoImage photo={photo} style={compact ? styles.thumb : styles.gridImage} />
           <View style={styles.tileText}>
             <Text style={textStyles.label}>{day}</Text><Text numberOfLines={2} style={textStyles.meta}>{photo.name}</Text>
-            <Text style={disabled ? textStyles.meta : styles.select}>{checked ? "✓ Selected" : disabled ? "Not selected" : "Select"}</Text>
+            <Text style={disabled ? textStyles.meta : styles.select}>{checked ? "Selected" : disabled ? "Not selected" : "Select"}</Text>
           </View>
-        </Pressable>;
+        </PulsePressable>;
       })}</View>
       <ActionButton label="Compare photos" disabled={pair.length !== 2} onPress={() => setComparing(true)} />
     </>}
     {draft.file && <PhotoPreview key={draft.file.id} file={draft.file} clientName={client.name} error={draft.error}
       onReplace={draft.choose} onCancel={draft.discard} onSave={(photo) => { photoGallery.save(client.id, photo); draft.accept(); }} />}
-    {comparing && pair.length === 2 && <MediaSheet title="Photo comparison" onClose={() => setComparing(false)}
-      footer={<BackButton accessibilityLabel="Back to photo gallery" onPress={() => setComparing(false)} />}>
+    {comparing && pair.length === 2 && <MediaSheet title="Photo comparison" onClose={() => setComparing(false)} backLabel="Back to photo gallery">
       <Text style={textStyles.meta}>{client.name} · in date order</Text>
       <View style={styles.pair}>{pair.map((photo, index) => <View key={photo.id} style={styles.column}>
         <Text style={textStyles.label}>{pair[0].date === pair[1].date ? `Photo ${index + 1}` : index === 0 ? "Earlier" : "Later"}</Text>
@@ -78,17 +77,17 @@ function PhotoPreview({ file, clientName, error, onSave, onCancel, onReplace }: 
   const [date, setDate] = useState(localDateString);
   const [ready, setReady] = useState(false);
   const future = date > localDateString();
-  return <MediaSheet title="Photo preview" onClose={onCancel} footer={<View style={styles.actions}>
+  return <MediaSheet title="Photo preview" onClose={onCancel} footer={<ActionRow>
     <ActionButton label="Save photo" disabled={!ready || future} onPress={() => { if (ready && !future) onSave({ ...file, date }); }} />
     <ActionButton label="Cancel" secondary onPress={onCancel} />
-  </View>}>
+  </ActionRow>}>
     <Text style={textStyles.meta}>Not saved · {clientName}</Text>
     <PhotoImage photo={file} style={styles.previewImage} onReady={setReady} />
     <Text style={textStyles.label}>{file.name}</Text>
     <Text accessibilityLiveRegion="polite" style={textStyles.body}>Photo date: {calendarDateLabel(date)}</Text>
     <CalendarDayPicker value={date} onChange={setDate} />
     {future && <Text accessibilityRole="alert" style={styles.error}>Choose today or an earlier date.</Text>}
-    <ActionButton label="Choose a different photo" secondary onPress={onReplace} />
+    <ActionButton label="Replace photo" accessibilityLabel="Choose a different photo" secondary onPress={onReplace} />
     {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
   </MediaSheet>;
 }
@@ -103,14 +102,13 @@ function PhotoImage({ photo, style, onReady }: { photo: PickedMedia; style: Styl
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: "stretch", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.md, backgroundColor: colors.surface, borderRadius: radii.card },
-  compactCard: { padding: spacing.md },
+  card: { ...card, gap: spacing.sm, marginBottom: spacing.md },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm },
   tile: { minHeight: layout.minTouchTarget, gap: spacing.sm, padding: spacing.sm, borderRadius: radii.control, borderWidth: 1, borderColor: colors.controlBorder },
   compactTile: { width: "100%", flexDirection: "row", alignItems: "center" }, gridTile: { width: "48%" },
   tileText: { flex: 1, minWidth: 0, gap: spacing.xs }, checked: { backgroundColor: colors.surfaceMuted, borderColor: colors.primaryDeep },
-  pressed: { backgroundColor: colors.border }, select: { ...textStyles.label, color: colors.primaryDeep },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, pair: { flexDirection: "row", gap: spacing.sm },
+  select: { ...textStyles.label, color: colors.primaryDeep },
+  pair: { flexDirection: "row", gap: spacing.sm },
   column: { flex: 1, minWidth: 0, gap: spacing.sm }, frame: { overflow: "hidden", justifyContent: "center", backgroundColor: colors.backgroundMiddle, borderRadius: radii.control },
   thumb: { width: layout.minTouchTarget + spacing.lg, aspectRatio: 1 }, gridImage: { width: "100%", aspectRatio: 1.5 },
   comparisonImage: { width: "100%", aspectRatio: 3 / 4 }, previewImage: { width: "100%", aspectRatio: 4 / 3 },

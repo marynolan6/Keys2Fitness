@@ -1,6 +1,12 @@
 # K2F-129 — Weight over time
 
-Open **Client → Progress → Weight over time**. Spencer's sample weight and measurement readings come from Client Profile. Other demo clients start without those readings. Chart ranges end on **October 3, 2026** or the latest check-in date, whichever is later.
+Open **Client → Progress → Weight over time**. Each demo client has a separate history. Spencer starts with six readings. Other clients start with none. Chart ranges end on **October 3, 2026** or the latest check-in date, whichever is later.
+
+Choose **Add check-in** above the chart or in the **+** menu. Both open the same form on Progress. Enter weight in pounds and expand **Measurements** for waist, hips and arm in inches. Collapsing the fields keeps your values. An invalid measurement reopens them. After a successful save, the [green confirmation](images/motion-and-actions.png) stays above the chart briefly.
+
+Open [Check-in history below the chart](images/check-in-history.png) to edit a reading or confirm its deletion. Each measurement shows its change since the last time you recorded it. Profile shows the latest weight and date with a link to Progress. Demo readings reset on reload. Signed-in measurements use the account's Weight history at the top of Progress, separate from the sample chart.
+
+To check editing, save **158.75 lb** and a **33.25 in** waist. History rounds to tenths, but Edit should reopen both original values. Change only the date and save. Reopen the entry to verify both values. Change the weight and tap **Cancel**. **Keep Editing** preserves the draft. **Discard Changes** closes it without saving. Cancel closes an unchanged form immediately.
 
 | Subtask | Acceptance check |
 | --- | --- |
@@ -8,19 +14,21 @@ Open **Client → Progress → Weight over time**. Spencer's sample weight and m
 | K2F-212 — Time ranges | **30 days** starts Sep 4 (5 readings), **90 days** starts Jul 6 (6), and **All time** starts Sep 1 (6). The highlighted button and its accessibility selection state update together. The latter two ranges share readings but have different date axes. |
 | K2F-213 — Limited data | No readings shows guidance. If a selected window is empty but older readings exist, it suggests **All time**. One reading shows its date, weight, one point and an explanation. Multiple readings on one day are shown without implying a trend across dates. |
 
-[Android chart preview](images/weight-progress-chart.png)
+[Chart preview](images/weight-progress-chart.png)
 
 ## Your goals
 
 On Progress, **Your goals** shows the selected demo client's goal count and first goal, the same one shown on Home. **View goals** opens a separate screen with progress bars, deadlines, Edit and Delete. **Add goal** opens the form directly. Enter a target date of today or later. Back returns to Progress with the updated count. Demo goals reset on app reload.
 
-If a goal has unsaved edits, Back and Cancel offer [Keep Editing or Discard Changes](images/unsaved-changes.png). Saving closes the form. In Profile, the weight tile shows the latest actual check-in. When two weigh-ins share a date, the last one added is the latest in the tile, history, and chart.
+If a goal has unsaved edits, Back and Cancel offer [Keep Editing or Discard Changes](images/unsaved-changes.png). After **Save goal** or **Update goal** succeeds, the [button pulses green and reads Saved](images/goal-save.png) for 900 ms. The editor then closes and the list returns to the top. Invalid entries stay editable.
+
+In Profile, the weight tile shows the latest actual check-in. When two weigh-ins share a date, the last one added is the latest in the tile, history, and chart.
 
 - **Weight, Waist, Hips, Arm:** Enter pounds for weight or inches for a measurement. Progress uses the latest check-in with that reading. The chart marks the first weight goal with a current or future deadline. Lift targets never appear on the weight chart.
 - **Lift PR:** Choose one of the nine sample weighted exercises and enter a target in pounds above the client's current best. The starting point is the heaviest confirmed set with at least one rep for that lift in the client's saved workouts. Confirmed sets from a workout ended early count. If the client performed an alternative, it counts toward the alternative. A later, lighter set does not lower the PR. With no recorded sets, the goal waits for the first one. If history fails to load, retry it before saving a PR goal.
-- **Signed-in account:** **Manage account weight target** opens the existing Firestore target inside **Your goals**. **Weight history** still lists the signed-in user's check-ins. Switching the demo client does not switch either account record.
+- **Signed-in account.** **Edit weight target** opens the existing Firestore target inside **Your goals**. **Weight history** lists the signed-in user's check-ins. Switching the demo client does not switch either account record.
 
-[Compact Progress card with three goals](images/progress-card-spacing.png) · [Bench Press PR detail](images/lift-pr-goal.png)
+[Compact Progress card](images/progress-card-spacing.png) · [Bench Press PR detail](images/lift-pr-goal.png)
 
 ## Verification
 

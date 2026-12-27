@@ -1,0 +1,8 @@
+{
+  "platforms": ["android", "ios"],
+  "android": { "modules": ["expo.modules.k2fshortcuts.K2FShortcutsModule"] },
+  "apple": {
+    "modules": ["K2FShortcutsModule"],
+    "appDelegateSubscribers": ["K2FShortcutSubscriber"]
+  }
+}

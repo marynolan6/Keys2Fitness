@@ -1,6 +1,12 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { NutritionDialog } from "./NutritionDialog";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { PulsePressable } from "@/components/PulsePressable";
+import { ActionButton } from "@/components/ActionButton";
+import { useProgressMotion } from "@/components/Motion";
+import { Expandable } from "@/components/Expandable";
+import { cardSurface } from "@/surfaces";
 import { compareNutrition, nutritionAmount as amount, nutrients, nutrientLabels, type NutritionTargets, type NutritionTotals } from "@/utils/nutrition";
 import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
@@ -9,21 +15,40 @@ const formatTarget = new Intl.NumberFormat(undefined, { maximumSignificantDigits
 
 export default function NutritionProgress({ totals, goals, context }: { totals: NutritionTotals; goals: NutritionTargets; context: string }) {
   const [expanded, setExpanded] = useState(false);
+  useFocusEffect(useCallback(() => {
+    if (!expanded) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setExpanded(false); return true; });
+    return () => sub.remove();
+  }, [expanded]));
   const unit = (goals.calories ?? totals.calories) === 1 ? "calorie" : "calories";
   const calories = goals.calories === null ? `${amount(totals.calories)} ${unit} logged · No calorie target` : `${amount(totals.calories)} / ${formatTarget(goals.calories)} ${unit}`;
   const macros = `Protein ${amount(totals.protein)} g · Carbs ${amount(totals.carbs)} g · Fat ${amount(totals.fats)} g`;
-  return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="Daily targets & intake" accessibilityState={{ expanded }}
-      accessibilityHint={`${calories}. ${macros}. Opens the full breakdown.`} onPress={() => setExpanded(true)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <View style={styles.values}><Text style={styles.label}>Daily targets &amp; intake</Text><Text style={styles.target}>View details ›</Text></View>
-      <Text style={textStyles.metric}>{calories}</Text><Text style={styles.caption}>{macros}</Text>
-    </Pressable>
-    {expanded && <NutritionDialog title="Daily targets & intake" closeLabel="Close nutrition details" onClose={() => setExpanded(false)}>
+  const { percent, remaining } = compareNutrition(totals.calories, goals.calories);
+  return <View style={styles.card}>
+    <PulsePressable accessibilityLabel="Daily targets & intake" aria-expanded={expanded}
+      accessibilityHint={`${calories}. ${macros}. ${expanded ? "Hides" : "Shows"} the full breakdown.`} onPress={() => setExpanded(!expanded)}
+      style={styles.summary}>
+      <View style={styles.values}><Text style={textStyles.eyebrow}>DAILY INTAKE</Text><Text numberOfLines={1} style={styles.details}>{expanded ? "Hide details" : "View details ›"}</Text></View>
+      <View style={styles.energy}>
+        <Text style={styles.bigNumber}>{amount(totals.calories)}</Text>
+        <Text style={textStyles.body}>{goals.calories === null ? `${unit} logged` : `/ ${formatTarget(goals.calories)} ${unit}`}</Text>
+      </View>
+      {percent !== null && <View style={styles.track}><IntakeFill percent={percent} /></View>}
+      <Text style={textStyles.meta}>{remaining === null ? "No calorie target assigned" : remaining === 0 ? "At calorie target" :
+        `${Math.abs(remaining) < 0.1 ? "<0.1" : amount(Math.abs(remaining))} cal ${remaining < 0 ? "above target" : "remaining"}`}</Text>
+      <View style={styles.macroRow}>{([['Protein', totals.protein], ['Carbs', totals.carbs], ['Fat', totals.fats]] as const).map(([name, value]) =>
+        <View key={name} style={styles.macro}><Text style={textStyles.meta}>{name}</Text><Text style={textStyles.label}>{amount(value)} g</Text></View>)}</View>
+    </PulsePressable>
+    <Expandable expanded={expanded}><View style={styles.breakdown}>
       <Text style={styles.caption}>{context}</Text>
       <DailyTargetBreakdown totals={totals} goals={goals} />
-    </NutritionDialog>}
-  </>;
+      <ActionButton label="Close nutrition details" secondary onPress={() => setExpanded(false)} />
+    </View></Expandable>
+  </View>;
+}
+
+function IntakeFill({ percent }: { percent: number }) {
+  return <Animated.View style={[styles.fill, useProgressMotion(percent)]} />;
 }
 
 export function DailyTargetBreakdown({ totals, goals, calorieUnit = nutrientLabels.calories.unit }: { totals: NutritionTotals; goals: NutritionTargets; calorieUnit?: string }) {
@@ -44,7 +69,7 @@ export function DailyTargetBreakdown({ totals, goals, calorieUnit = nutrientLabe
         </View>
         {percent !== null && <View accessible accessibilityRole="progressbar" accessibilityLabel={`${label} intake`}
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${amount(totals[key])} of ${targetText} logged`} style={styles.track}>
-          <View style={[styles.fill, { width: `${percent}%` }]} />
+          <IntakeFill percent={percent} />
         </View>}
         {remaining !== null && <Text style={styles.caption}>
           {remaining === 0 ? "At target" : `${distance < 0.1 ? "<0.1" : amount(distance)} ${unit} ${remaining < 0 ? "above target" : "remaining"}`}
@@ -55,15 +80,20 @@ export function DailyTargetBreakdown({ totals, goals, calorieUnit = nutrientLabe
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radii.card, minHeight: layout.minTouchTarget, padding: spacing.md, gap: spacing.sm,
-    borderWidth: 1, borderColor: colors.border, borderLeftWidth: spacing.xs, borderLeftColor: colors.primaryDark },
-  pressed: { backgroundColor: colors.surfaceMuted },
+  card: cardSurface,
+  summary: { borderRadius: radii.card, minHeight: layout.minTouchTarget, padding: spacing.md, gap: spacing.sm },
+  breakdown: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
+  details: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
+  energy: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "baseline" },
+  bigNumber: { ...textStyles.page, fontVariant: ["tabular-nums"], maxWidth: "100%" },
+  macroRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: spacing.sm },
+  macro: { flexGrow: 1, maxWidth: "100%" },
   caption: { color: colors.textMuted, fontSize: typography.label },
   nutrient: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md, marginTop: spacing.sm, gap: spacing.sm },
   label: { color: colors.text, fontSize: typography.body, fontWeight: "600" },
   body: { color: colors.text, fontSize: typography.body },
   values: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm },
   target: { color: colors.primaryDeep, fontSize: typography.body, fontWeight: "600" },
-  track: { height: spacing.sm, backgroundColor: colors.progressTrack, borderRadius: radii.control, overflow: "hidden" },
+  track: { height: spacing.sm, backgroundColor: colors.surfaceMuted, borderRadius: radii.control, overflow: "hidden" },
   fill: { height: "100%", backgroundColor: colors.primaryDark, borderRadius: radii.control },
 });

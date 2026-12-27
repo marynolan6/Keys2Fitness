@@ -29,5 +29,5 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center", backgroundColor: actionColors.primary.fill,
     borderColor: colors.surface, borderRadius: navigation.pillRadius, borderWidth: 1,
   },
-  badgeText: { color: actionColors.primary.ink, fontSize: navigation.badgeTextSize, fontWeight: "700", textAlign: "center" },
+  badgeText: { color: actionColors.primary.ink, fontSize: navigation.badgeTextSize, fontWeight: "700", textAlign: "center", fontVariant: ["tabular-nums"] },
 });

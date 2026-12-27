@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Text, View } from "react-native";
 import { BrandedPage } from "@/components/BrandedPage";
-import { BackButton } from "@/components/BackButton";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { resolveWorkoutById } from "@/workouts/workoutAssignmentLookup";
 import { prescriptionLabel } from "@/workouts/workoutLabels";
@@ -12,8 +11,8 @@ export default function ExerciseDetails() {
   const { workoutId, exerciseId } = useLocalSearchParams<{ workoutId: string; exerciseId: string }>();
   const { status, data, error } = useWorkoutLibraryState();
   const exercise = status === "ready" ? resolveWorkoutById(data, workoutId, data.previewClientId)?.exercises.find((row) => row.id === exerciseId) : undefined;
-  return <BrandedPage underNativeHeader title={status === "loading" ? "Loading exercise…" : exercise?.name ?? "Exercise unavailable"}>
-    <BackButton accessibilityLabel="Back from exercise details" onPress={() => router.canGoBack() ? router.back() : router.replace("/client/home")} />
+  return <BrandedPage underNativeHeader title={status === "loading" ? "Loading exercise…" : exercise?.name ?? "Exercise unavailable"}
+    back={{ label: "Back from exercise details", onPress: () => router.canGoBack() ? router.back() : router.replace("/client/home") }}>
     {status === "error" ? <><Text accessibilityRole="alert" style={styles.error}>{error}</Text>
       <BuilderButton label="Retry workout library" onPress={() => { void workoutLibrary.load(); }} /></> :
       exercise ? <View style={styles.card}>

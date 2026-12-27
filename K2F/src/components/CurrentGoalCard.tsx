@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
+import { ActionButton } from "@/components/ActionButton";
 
 import { GoalProgressBar } from "@/components/GoalProgressBar";
 import { GoalAchievedBanner, GoalNoDataNotice } from "@/components/GoalStatusBanner";
@@ -10,7 +12,8 @@ import {
   formatShortGoalDate,
   getGoalProgress,
 } from "@/goals/goal";
-import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, isCompactLayout, layout, spacing, textStyles, typography } from "@/theme";
 
 type CurrentGoalCardProps = {
   goal: FitnessGoal | null;
@@ -35,7 +38,7 @@ export function CurrentGoalCard({
         <Text style={styles.emptyBody}>
           Add one from the Progress tab, or message your coach to plan it together.
         </Text>
-        <SecondaryButton label="Message your coach" onPress={onMessageCoach} />
+        <ActionButton secondary style={styles.emptyButton} label="Message your coach" onPress={onMessageCoach} />
       </View>
     );
   }
@@ -47,13 +50,13 @@ export function CurrentGoalCard({
     <View style={styles.card}>
       <View style={[styles.headerRow, compact && styles.compactRow]}>
         <Text style={styles.cardTitle}>Your current goal</Text>
-        <Pressable
+        <PulsePressable
           accessibilityRole="link"
           onPress={onViewProgress}
-          style={({ pressed }) => [styles.viewProgress, pressed && styles.emptyButtonPressed]}
+          style={styles.viewProgress}
         >
-          <Text style={styles.link}>View progress</Text>
-        </Pressable>
+          <Text numberOfLines={1} style={styles.link}>View progress</Text>
+        </PulsePressable>
       </View>
 
       <Text style={styles.goalTitle}>{goal.title}</Text>
@@ -78,7 +81,7 @@ export function CurrentGoalCard({
             title={goal.type === "lift-pr" ? "No recorded PR yet" : "No measurements yet"}
             body={goal.type === "lift-pr" ? `Finish a workout with a confirmed ${goal.lift} set to track your PR.` : "Your progress will show here after your first check-in."}
           />
-          <SecondaryButton label={goal.type === "lift-pr" ? "View your goals" : "Ask your coach to log one"} onPress={goal.type === "lift-pr" ? onViewProgress : onMessageCoach} />
+          <ActionButton secondary style={styles.emptyButton} label={goal.type === "lift-pr" ? "View your goals" : "Ask your coach to log one"} onPress={goal.type === "lift-pr" ? onViewProgress : onMessageCoach} />
         </>
       ) : (
         <>
@@ -116,31 +119,15 @@ export function CurrentGoalCard({
           />
 
           <Text style={styles.summary}>{describeGoalProgress(goal, progress)}</Text>
-          {achieved && <SecondaryButton label="Plan your next goal" onPress={onMessageCoach} />}
+          {achieved && <ActionButton secondary style={styles.emptyButton} label="Plan your next goal" onPress={onMessageCoach} />}
         </>
       )}
     </View>
   );
 }
 
-function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.emptyButton, pressed && styles.emptyButtonPressed]}
-    >
-      <Text style={styles.emptyButtonText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-  },
+  card,
   headerRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -208,21 +195,5 @@ const styles = StyleSheet.create({
     fontSize: typography.label,
     marginTop: spacing.xs,
   },
-  emptyButton: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.button,
-    marginTop: spacing.md,
-    paddingVertical: spacing.sm + spacing.xs,
-    minHeight: layout.minTouchTarget,
-    justifyContent: "center",
-  },
-  emptyButtonPressed: {
-    opacity: 0.8,
-  },
-  emptyButtonText: {
-    color: colors.primaryDark,
-    fontSize: typography.body,
-    fontWeight: "700",
-  },
+  emptyButton: { marginTop: spacing.md },
 });

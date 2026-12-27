@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Keyboard, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { BackButton } from "@/components/BackButton";
+import { PulsePressable } from "@/components/PulsePressable";
 import { PageTitle } from "@/components/K2FBrand";
 import { SearchIcon } from "@/messages/ConversationSearchBar";
-import { colors, isCompactLayout, layout, spacing, textStyles, typography } from "@/theme";
+import { colors, isCompactLayout, layout, pageContent, spacing, textStyles, typography } from "@/theme";
 
 // Outside the scroll view so Back stays above the inbox, search results and newest message.
 export function MessagingHeader({ title, backLabel, onBack, avatar, subtitle, onSearchPress, isSearchActive, children }: {
@@ -25,12 +26,11 @@ export function MessagingHeader({ title, backLabel, onBack, avatar, subtitle, on
         {!!subtitle && <Text style={textStyles.meta}>{subtitle}</Text>}
       </View>
       {onSearchPress && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Search conversation"
+        <PulsePressable accessibilityLabel="Search conversation" pressColor={isSearchActive ? colors.primaryDeep : undefined}
           accessibilityState={{ expanded: isSearchActive }} onPress={onSearchPress}
-          style={({ pressed }) => [styles.searchButton, isSearchActive && styles.searchButtonActive,
-            pressed && styles.searchButtonPressed]}>
+          style={[styles.searchButton, isSearchActive && styles.searchButtonActive]}>
           <SearchIcon color={isSearchActive ? colors.surface : colors.primaryDark} />
-        </Pressable>
+        </PulsePressable>
       )}
     </View>
     {children}
@@ -92,7 +92,7 @@ export function TypingIndicator({
 }
 
 const styles = StyleSheet.create({
-  headerArea: { width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", gap: spacing.sm, paddingBottom: spacing.sm,
+  headerArea: { width: "100%", maxWidth: pageContent.maxWidth, alignSelf: "center", gap: spacing.sm, paddingBottom: spacing.sm,
     backgroundColor: colors.background, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
   header: {
     alignItems: "center",
@@ -112,9 +112,6 @@ const styles = StyleSheet.create({
   },
   searchButtonActive: {
     backgroundColor: colors.primaryDark,
-  },
-  searchButtonPressed: {
-    opacity: 0.8,
   },
   dividerContainer: {
     alignItems: "center",
@@ -136,7 +133,6 @@ const styles = StyleSheet.create({
   typingBubble: {
   borderRadius: 20,
   marginBottom: spacing.md,
-  maxWidth: "35%",
   padding: spacing.md,
 },
 

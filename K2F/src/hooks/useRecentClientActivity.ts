@@ -12,7 +12,6 @@ export function useRecentClientActivity(clients: readonly CoachClient[]) {
 
   useFocusEffect(useCallback(() => {
     let focused = true;
-    setState({ status: "loading", activities: [] });
     workoutSessionService.listRecentClientActivity(clients).then(
       (activities) => { if (focused) setState({ status: "ready", activities }); },
       () => { if (focused) setState({ status: "error", activities: [] }); },

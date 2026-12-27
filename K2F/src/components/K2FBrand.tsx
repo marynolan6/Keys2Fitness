@@ -13,8 +13,8 @@ type Props = { variant?: "header" | "welcome"; coach?: boolean };
 
 export function SectionMasthead({ coach, onBack, backLabel }: { coach?: boolean; onBack: () => void; backLabel: string }) {
   return <View style={styles.masthead}>
-    <K2FBrand coach={coach} />
     <BackButton accessibilityLabel={backLabel} onPress={onBack} />
+    <View style={styles.brandSlot}><K2FBrand coach={coach} /></View>
   </View>;
 }
 
@@ -39,7 +39,8 @@ export function K2FBrand({ variant = "header", coach = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  masthead: { gap: spacing.sm },
+  masthead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  brandSlot: { flex: 1, minWidth: 0 },
   pageTitle: { ...textStyles.page, flexShrink: 1 },
   brand: { alignItems: "center", maxWidth: "100%", gap: spacing.sm },
   header: { flexDirection: "row", alignSelf: "flex-start" },

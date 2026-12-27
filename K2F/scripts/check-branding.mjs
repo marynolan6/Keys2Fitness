@@ -5,6 +5,7 @@ import { join } from "node:path";
 const output = process.argv[2];
 const pages = readdirSync(output, { recursive: true, encoding: "utf8" }).map((p) => p.replaceAll("\\", "/")).filter((p) => p.endsWith(".html"));
 if (!pages.length) throw new Error(`No exported screens found in ${output}`);
+if (!pages.includes("policies.html")) throw new Error("Missing Privacy & terms page.");
 const routingOnly = new Set(["/", "/client/workout", "/_sitemap"]);
 const messaging = new Set(["/client/messages", "/coach/messages", "/coach-client/[clientId]/conversation"]);
 let checked = 0;
@@ -33,12 +34,15 @@ for (const page of pages) {
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
   const marks = [...body.matchAll(/<[^>]*\bdata-testid="k2f-(section|welcome)-brand"[^>]*>/g)];
   const fail = (message) => errors.push(`${route}: ${message}`);
+  if (["/auth/login", "/auth/signup", "/coach/profile", "/client/profile", "/coach/subscreens/settings"].includes(route) && !body.includes('href="/policies"')) {
+    fail("Missing Privacy & terms link.");
+  }
   if (/[‹←]\s*Back\b/i.test(body)) fail("Use BackButton instead of a typed back arrow.");
   for (const [tag] of body.matchAll(/<[^>]+\baria-label="Back(?:\s[^"]*)?"[^>]*>/g)) {
     if (tag.includes('aria-label="Back to Today"')) continue; // A date action, not navigation.
     if (!tag.includes('data-testid="k2f-back-button"') || !tag.includes('role="button"')) fail("Use BackButton for custom Back navigation.");
   }
-  if (["/coach-videos", "/coach-videos/[videoId]", "/client/home/nutrition"].includes(route) && !body.includes('data-testid="k2f-back-button"')) {
+  if (["/coach-videos", "/coach-videos/[videoId]", "/client/home/nutrition", "/policies"].includes(route) && !body.includes('data-testid="k2f-back-button"')) {
     fail("Expected the shared BackButton in the section masthead.");
   }
   const titles = [...body.matchAll(/<[^>]*\bdata-testid="k2f-page-title"[^>]*>([\s\S]*?)<\//g)];

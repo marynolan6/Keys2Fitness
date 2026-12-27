@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ClientAvatar } from "@/components/ClientAvatar";
@@ -8,7 +8,8 @@ import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { ActionButton } from "@/components/ActionButton";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { VideoPlayerCard } from "@/components/VideoPlayerCard";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { card } from "@/surfaces";
+import { colors, layout, pageContent, radii, spacing, typography } from "@/theme";
 import { findConversationVideo, formatVideoDate, MAX_FEEDBACK_LENGTH, type ReviewError } from "@/videoReviews/videoReview";
 import { submitVideoReview, useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 
@@ -49,13 +50,10 @@ function VideoReviewContent({ videoId, clientId }: { videoId: string; clientId?:
 
   return (
     <ThemedBackground>
-      {/* Keep the feedback box above the keyboard: Android shrinks the screen,
-          iOS lets the ScrollView add room and scroll to the box */}
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "android" ? "height" : undefined}>
         <ScrollView
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}
+          contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl }]}
         >
           <SectionMasthead coach onBack={goBack} backLabel={clientId ? "Back to conversation" : "Back from video review"} />
 
@@ -78,7 +76,7 @@ function VideoReviewContent({ videoId, clientId }: { videoId: string; clientId?:
                 uri={video.uri}
                 eyebrow={`${video.clientName.toUpperCase()} · WORKOUT VIDEO`}
                 videoName={`${video.clientName}'s ${video.title} video`}
-                caption={video.isSample ? "Sample clip for this demo." : "Local attachment · this app session"}
+                caption={video.isSample ? "Sample flower clip from MDN. No client footage." : "Local attachment · this app session"}
               />
 
               <View style={styles.card}>
@@ -120,22 +118,11 @@ function VideoReviewContent({ videoId, clientId }: { videoId: string; clientId?:
             </>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
     </ThemedBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    alignSelf: "center",
-    gap: spacing.md,
-    maxWidth: layout.maxContentWidth,
-    paddingHorizontal: spacing.md,
-    width: "100%",
-  },
   clientRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -145,12 +132,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.xs,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    gap: spacing.sm,
-    padding: spacing.md,
-  },
+  card: { ...card, gap: spacing.sm },
   reviewedCard: {
     backgroundColor: colors.achievedMuted,
   },
@@ -175,7 +157,7 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
     borderRadius: radii.control,
     borderWidth: 1,
     color: colors.text,

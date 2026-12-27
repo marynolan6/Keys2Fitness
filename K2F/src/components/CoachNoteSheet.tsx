@@ -1,8 +1,11 @@
 import { useBottomTabBarHeight } from "expo-router/js-tabs";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal } from "@/components/Motion";
+import { ActionButton } from "@/components/ActionButton";
 
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
-import { BackButton } from "@/components/BackButton";
+import { SheetHeading } from "@/components/BackButton";
+import { shadow } from "@/surfaces";
 import { colors, layout, radii, spacing, typography } from "@/theme";
 import type { WorkoutCoachNote } from "@/workouts/coachNote";
 
@@ -27,13 +30,13 @@ export function CoachNoteSheet({ note, sessionLabel, visible, statusText, onClos
           onPress={onClose}
         />
         <View accessibilityViewIsModal style={styles.sheet}>
+          <View style={styles.header}><SheetHeading backLabel="Back to workout" onBack={onClose}>Workout</SheetHeading></View>
           <ScrollView contentContainerStyle={styles.content}>
             <WorkoutCoachNoteCard note={note} sessionLabel={sessionLabel} style={styles.card} />
             <Text accessibilityLiveRegion="polite" style={styles.status}>
               {statusText}
             </Text>
           </ScrollView>
-          <View style={styles.footer}><BackButton accessibilityLabel="Back to workout" onPress={onClose} /></View>
         </View>
       </View>
     </Modal>
@@ -48,15 +51,8 @@ type ButtonProps = {
 export function CoachNoteButton({ onPress }: ButtonProps) {
   const barHeight = useBottomTabBarHeight();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Open coach's note"
-      accessibilityHint="Shows the note without leaving or pausing your workout"
-      onPress={onPress}
-      style={({ pressed }) => [styles.fab, { bottom: barHeight + spacing.lg }, pressed && styles.pressed]}
-    >
-      <Text style={styles.fabText}>Coach&apos;s note</Text>
-    </Pressable>
+    <ActionButton label="Coach's note" accessibilityLabel="Open coach's note" onPress={onPress}
+      accessibilityHint="Shows the note without leaving or pausing your workout" style={[styles.fab, { bottom: barHeight + spacing.lg }]} />
   );
 }
 
@@ -89,27 +85,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     textAlign: "center",
   },
-  footer: { paddingHorizontal: spacing.lg },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   fab: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: radii.button,
-    elevation: 4,
-    justifyContent: "center",
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
     position: "absolute",
-    right: spacing.lg,
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-  },
-  fabText: {
-    color: colors.surface,
-    fontSize: typography.label,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.8,
+    right: spacing.md,
+    ...shadow,
   },
 });

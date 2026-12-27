@@ -35,7 +35,7 @@ fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
 JS
 
 export CI=1 EXPO_NO_TELEMETRY=1 EXPO_NO_DOTENV=1
-unset EXPO_PUBLIC_FIREBASE_EMULATORS
+export EXPO_PUBLIC_ACCOUNT_LOGIN=0 EXPO_PUBLIC_FIREBASE_EMULATORS=0
 npm ci --include=dev --no-audit --no-fund
 ./node_modules/.bin/expo prebuild --platform android --no-install
 gradle_flags=()

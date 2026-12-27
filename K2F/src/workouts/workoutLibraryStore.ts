@@ -6,7 +6,7 @@ import { mockWorkouts } from "./mockWorkout";
 import { createWorkoutLibraryRepository } from "./workoutLibraryRepository";
 import { createWorkoutLibraryService } from "./workoutLibraryService";
 import { getCoachClientsState } from "../clients/clientStore";
-import { auth } from "../lib/firebase";
+import { accounts } from "../lib/firebase";
 import { localDateString, shiftCalendarDay } from "../utils/calendarDate";
 import type { WorkoutLibraryData, WorkoutTemplate } from "./workoutLibraryModel";
 
@@ -27,7 +27,7 @@ const initialData: WorkoutLibraryData = { templates, previewClientId: "1", assig
 })) };
 export const workoutLibraryRepository = createWorkoutLibraryRepository(AsyncStorage, initialData);
 export const workoutLibraryService = createWorkoutLibraryService(workoutLibraryRepository, {
-  makeId: makeWorkoutId, now: () => new Date().toISOString(), getAuthorName: () => auth.currentUser?.displayName ?? "Coach",
+  makeId: makeWorkoutId, now: () => new Date().toISOString(), getAuthorName: () => accounts?.auth.currentUser?.displayName ?? "Coach",
   clients: { async listClientIds() {
     const state = getCoachClientsState();
     if (state.loadStatus !== "ready") throw new Error("Clients are not available right now. Please try again.");

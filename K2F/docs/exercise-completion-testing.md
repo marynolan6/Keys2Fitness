@@ -77,10 +77,10 @@ walkthrough was rerun at normal phone width only.
   paused time is excluded on Resume. Running time includes time spent with the
   app backgrounded until explicitly paused. Paused checkpoints restore the saved
   timer; old paused records without timing data restore at 00:00.
-- While paused, equal-width **Resume** and **End Workout** buttons share one row.
-  End Workout is available regardless of exercise completion. Only remaining
-  incomplete exercises trigger the confirmation. **Keep Workout** cancels;
-  **End Anyway** saves the end state without marking incomplete exercises complete.
+- After tapping **Pause Workout**, check that [Resume](images/workout-paused.png)
+  has the same rounded corners as **End Workout** as soon as it appears. If all
+  exercises are complete, **Finish Workout** replaces **End Workout**. Both open
+  a confirmation. **Keep Workout** returns to the paused timer.
 - Ending leaves the final duration and completion count visible. The ended record
   is retained locally on reopening. **Start New Workout** explicitly starts a new
   attempt, resetting elapsed time and all completion checkboxes. No workout history
@@ -95,6 +95,7 @@ walkthrough was rerun at normal phone width only.
   reliably reaching idle while running; that runner timed out, so its previous
   full responsive results are not a timer verification result.
 
-Manual follow-up: run at compact/large-font and tablet sizes, exercise the complete
-workout end path (no confirmation), and check pause/reopen/resume timing. Use screen
-interaction rather than relying on UIAutomator idle during a running timer.
+Android recordings showed Resume briefly appear as an oval before the fix. After
+the fix, it kept its rounded corners across repeated pauses at 320 dp with 1.5×
+text, 390 dp and 800 dp. The pair stacked at the large text size. Mobile Chromium
+also covered pausing a completed workout and returning through **Keep Workout**.

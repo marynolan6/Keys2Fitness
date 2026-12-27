@@ -2,7 +2,7 @@ import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
-import { ActionButton } from "@/components/ActionButton";
+import { ActionButton, ActionRow } from "@/components/ActionButton";
 import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { colors, layout, radii, spacing, typography } from "@/theme";
 import { calendarDateLabel, isCalendarDate, localDateString } from "@/utils/calendarDate";
@@ -30,9 +30,9 @@ export function WorkoutDateField({ value, onChange, disabled }: {
   return <View style={styles.field}>
     <Text accessibilityLiveRegion="polite" style={styles.label}>Workout date: {value ? calendarDateLabel(value) : "Not scheduled"}</Text>
     <CalendarDayPicker value={value ?? today} onChange={onChange} disabled={disabled} />
-    <View style={styles.actions}>
+    <ActionRow>
       {value !== today && <ActionButton label="Use today" secondary disabled={disabled} onPress={() => onChange(today)} />}
       {value && <ActionButton label="Clear date" secondary disabled={disabled} onPress={() => onChange(undefined)} />}
-    </View>
+    </ActionRow>
   </View>;
 }

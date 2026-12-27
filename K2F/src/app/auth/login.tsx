@@ -1,24 +1,30 @@
 import { router } from "expo-router";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useRef, useState, type ComponentRef } from "react";
 import {
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { AuthFormScreen, authFormStyles as styles } from "@/components/AuthFormScreen";
 import { PageTitle } from "@/components/K2FBrand";
+import { PolicyLink } from "@/components/PolicyLink";
 
 import { WelcomeAnimation } from "@/components/DoorOpeningIntro";
 import { ActionButton } from "@/components/ActionButton";
+import { PulsePressable } from "@/components/PulsePressable";
 import { colors } from "@/theme";
-import { auth, db } from "@/lib/firebase";
+import { DemoLogin } from "@/components/DemoLogin";
+import { accounts, type AccountServices } from "@/lib/firebase";
 import type { LoginFields } from "@/validation/login";
 import { validateLogin } from "@/validation/login";
 
 export default function LoginScreen() {
+  return accounts ? <AccountLogin {...accounts} /> : <DemoLogin />;
+}
+
+function AccountLogin({ auth, db }: AccountServices) {
   const [fields, setFields] = useState<LoginFields>({
     email: "",
     password: "",
@@ -76,8 +82,17 @@ export default function LoginScreen() {
         fields.password
       );
 
-      const profile = await getDoc(doc(db, "users", credential.user.uid));
-      router.replace(profile.data()?.role === "coach" ? "/coach" : "/client/home");
+      const profile = await getDoc(doc(db, "users", credential.user.uid)).catch(() => null);
+      if (auth.currentUser?.uid !== credential.user.uid) return;
+      const role = profile?.data()?.role;
+      if (role !== "client" && role !== "coach") {
+        await signOut(auth);
+        setAuthError(profile
+          ? "Your profile is incomplete. Contact the person who invited you."
+          : "Unable to load your profile. Please try again.");
+        return;
+      }
+      router.replace(role === "coach" ? "/coach" : "/client/home");
     } catch (loginError: unknown) {
       if (
         loginError &&
@@ -137,10 +152,11 @@ export default function LoginScreen() {
       {passwordError && <Text style={styles.errorText}>{passwordError}</Text>}
 
       <ActionButton label={isSubmitting ? "Logging in..." : "Log In"} onPress={handleSubmit} disabled={isSubmitting} />
-      <TouchableOpacity accessibilityRole="button" onPress={handleSignUp} style={styles.link}>
-        <Text style={styles.linkText}>Don&apos;t have an account? Sign up here</Text>
-      </TouchableOpacity>
+      <PulsePressable onPress={handleSignUp} style={styles.link}>
+        <Text numberOfLines={1} style={styles.linkText}>Create an account</Text>
+      </PulsePressable>
       <WelcomeAnimation />
+      <PolicyLink />
     </AuthFormScreen>
   );
 }

@@ -1,14 +1,15 @@
 # Coach video review queue (K2F-58 / K2F-265, 266, 267)
 
-The coach opens **Video reviews** from the quick-access menu (the plus button) to see client
-videos waiting for feedback, play one, and send feedback that marks it reviewed.
+Open **Video reviews** on coach Home for the full queue. Choose **Review next video** in the **+** menu to open the oldest pending submission. Sending feedback marks it reviewed.
 
 The queue starts with three pending samples and one reviewed sample from
 `src/videoReviews/mockVideoSubmissions.ts`. They use the same labeled CC0 clip. Clients can also
 select an MP4 in Messages. Both roles can play that local file and read its review in the same app
 session. Reloading the app resets the demo conversations and reviews.
 
-**Dashboard integration:** Videos to Review opens the same queue as the plus menu. The dashboard count, client-list badge, and profile form checks subscribe to the review store. A profile links each submission to its review screen, including saved feedback after review. The queue and both detail states use the shared coach brand and page title.
+Remote samples show the [host and a Load video button](images/video-review-back.png) in coach review, chat and exercise details. Check that the app sends no request to that host until you choose **Load video**. The clip should then load paused. Files you pick on the device open directly.
+
+**Dashboard integration:** The top card opens the oldest pending submission. The **Video reviews** tile shows the same pending count and opens the full queue, including reviewed submissions. Opening a video or reading its chat message leaves it pending; sending feedback removes it from the count. At zero the card says **All caught up** and the tile stays available. The client-list badge and profile form checks use the same review store.
 
 Set `PREVIEW_NO_VIDEOS = true` in the mock file to start with an empty queue.
 
@@ -17,9 +18,9 @@ Set `PREVIEW_NO_VIDEOS = true` in the mock file to start with an empty queue.
 1. **Client → Messages:** Tap the paperclip beside the message field and choose an MP4. Canceling the system picker keeps the text and any existing selection. Tap the filename to play the preview, replace the clip, or remove it. Selecting or playing a clip does not send it. **K2F-99, K2F-100.**
 2. **Send:** Add an optional caption and tap **Send**. The video appears in the selected demo client's conversation as **Awaiting review**. **K2F-101.**
 3. **Coach → Messages:** Open that same client's conversation, tap **Open review**, play the video, and send feedback. The coach's existing **Video reviews** queue opens the same submission.
-4. **Client → Messages:** Tap **View video and feedback** on the submission labeled **Feedback received**. Back returns to the same chat row. Video cards in search results open the same detail. To try readback without picking a file, preview Alex Morgan and open the reviewed **Romanian Deadlift** sample. **K2F-308.**
+4. **Client → Messages:** Tap **View video** on the submission labeled **Feedback received**. Back returns to the same chat row. Video cards in search results open the same detail. To try readback without picking a file, preview Alex Morgan and open the reviewed **Romanian Deadlift** sample. **K2F-308.**
 
-[Mobile web preview: Back to the draft or the reviewed video](images/workout-video-messages.png)
+[Mobile web preview: Back to the draft or the submitted video](images/workout-video-messages.png)
 
 The [client chat](images/client-messages.png) and [coach inbox and conversation](images/coach-messages.png) keep Back above the scrolling content. Returning from a coach thread keeps the inbox search or reopens the client profile or dashboard that led to it. The compact Back inside a video preview closes only the preview.
 
@@ -50,11 +51,10 @@ Tested coach demonstration sending and client playback at the same three Android
 
 ## Manual checks
 
-1. Coach home, plus button, **Video reviews**. "Awaiting review (3)" lists Spencer and Alex Morgan,
+1. On coach Home, tap **Video reviews**. "Awaiting review (3)" lists Spencer and Alex Morgan,
    oldest first, each with exercise, submitted date, note (if any) and an "Awaiting review" badge.
    "Reviewed (1)" below has a green check badge.
-2. Open a waiting video. Play video starts it and switches to Pause video. After the clip ends,
-   Play video starts it again from the beginning.
+2. Open a waiting sample and choose **Load video**. **Play video** starts it and switches to **Pause video**. After the clip ends, **Play video** starts it again from the beginning.
 3. Send feedback stays disabled while the box is empty or only spaces. Type feedback; the box stays
    above the keyboard. Send shows "Feedback saved. Video marked as reviewed." and the feedback.
 4. Back (button or Android Back) returns to the queue. The video moved to Reviewed and the count dropped.

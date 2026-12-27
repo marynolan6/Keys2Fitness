@@ -26,7 +26,7 @@ Keys2Fitness is a React Native app for a personal fitness coaching business. Coa
 
 A coach can save a reusable plan, select clients, and confirm an assignment. Each client receives a copy that survives edits to the template. Clients can pause a workout, resume it, and review the reps and weight they recorded.
 
-To try both roles on one device, assign a workout from the coach's library and open the demo client preview. Cross-device assignment is on the [CSC 191 roadmap](#csc-191-backend-roadmap).
+To try both roles on one device, choose **Coach login** or **Client login**. Use **Profile → Switch demo role** to return to the chooser. Cross-device assignment is on the [CSC 191 roadmap](#csc-191-backend-roadmap).
 
 ## Team
 
@@ -49,28 +49,33 @@ The project is a working UI prototype with selected Firebase-backed features. **
 
 | Area | Current implementation |
 | --- | --- |
-| Accounts and login | Firebase email/password signup and login; a Firestore user role determines the destination dashboard. Persistent native login sessions and centralized authorization still need integration work. |
-| Coach dashboard and client list | Client summaries, activity, profiles, and navigation using clearly labeled demo data. |
+| Accounts and login | Demo login opens the selected dashboard without credentials or a Firebase session. In [account mode](#firebase-and-demo-data), email/password sign-in uses the account's Firestore role. |
+| Coach dashboard and client list | Review the oldest form check from the top card or open the full queue from **Video reviews**. The tile counts pending client videos. **Messages** shows the unread count and opens the list of recent messages. Active clients and workout activity have their own tiles. |
 | Workout library | Search reusable templates and assigned workouts by name or exercise. Open an item for its prescription and notes, edit a template, or change a recommendation on a client's copy. |
 | Exercise prescriptions | Add catalog or custom exercises. Hold and drag a row to set its place in the workout. Saving keeps its sets, reps, weight, rest, instructions and alternative together. [Exercise order walkthrough](K2F/docs/workout-builder-testing.md#exercise-order) |
 | Workout assignment | Confirm named recipients and an optional date, then edit or remove a client's assigned copy. The source template, other assignments and completed history stay intact. |
 | Workout calendar | Both roles start on the current month with today highlighted and scheduled days marked. Tap a date for the daily list, step between days with the arrows, or use Back to return to that month. Coaches can schedule, move or clear assignment dates. [Calendar walkthrough](K2F/docs/workout-calendar.md) |
 | Client-specific recommendations | Edit an existing assigned exercise's recommendation independently of reusable instructions and prescriptions, scoped to the client, workout, and exercise. |
 | Workout tracking | Log reps and pounds per set, review the entries before finishing, and see those same values in history. A pinned indicator shows completed/remaining exercises and restored progress; 100% is reserved for all exercises complete. |
-| Workout history | Open Progress or choose Workout history from the + menu to review completed workouts, recorded sets, and active time saved on this device. |
-| Profiles and preferences | Client profile/preferences persist locally. Coach profile editing is currently a local UI prototype. |
+| Workout history | Open Progress or choose Workout history on client Home to review completed workouts, recorded sets, and active time saved on this device. |
+| Profiles and preferences | Leaving Profile discards unsaved edits. Client profile changes persist on the device. Coach profile changes last for the session. Both roles can [customize the + menu](K2F/docs/images/quick-action-preferences.png). |
 | Goals and weight measurements | Set a body-weight, lift PR or measurement goal for the selected demo client. Home shows their first goal. Signed-in users can also manage their Firestore weight target and check-ins. [Goal walkthrough](K2F/docs/weight-progress-chart.md#your-goals) |
 | Weight progress chart | Client Progress plots sample check-in weights in pounds over 30 days, 90 days, or all time. [All-time chart preview](K2F/docs/images/weight-progress-chart.png) |
 | Messaging | Clients can send MP4 form checks and read feedback on each video. Coaches can send playable MP4 demonstrations to a client in the same conversation. Messages and reviews are shared within the demo session and reset on reload. [Video messaging walkthrough](K2F/docs/video-review-testing.md#send-and-review-a-workout-video-k2f-66) |
 | Progress photos | Clients can preview and date JPG/PNG images, browse their newest-first session gallery, and compare two photos side by side. [Progress photo walkthrough](K2F/docs/progress-photos.md) |
-| Check-ins | Demo check-in/history views and coach navigation. |
-| Nutrition | Log a manual or sample food, or repeat a recent or favorite food in a dated meal. The client's in-memory diary shows calorie subtotals for each meal and daily calories, protein, carbs and fat. [Food diary walkthrough](K2F/docs/nutrition-and-workout-progress.md#sprint-5-meal-subtotals-recent-foods-and-favorites-k2f-310) |
+| Check-ins | Add, edit and delete check-ins on Progress. Profile shows the latest weight and date. Each demo client has separate readings for the session. |
+| Nutrition | See daily intake and meal totals, then add a food from Recent, Saved foods or Catalog. Each demo client has a separate list of saved servings for the session. [Saved foods walkthrough](K2F/docs/nutrition-and-workout-progress.md#saved-foods) |
 | Coach client review | Search the client list by name, edit the client's daily calorie and macro goals, compare a day's intake with those targets, or review recent check-ins. The [nutrition overview](K2F/docs/coach-client-review.md) links to the [detailed food diary and plan tip](K2F/docs/nutrition-and-workout-progress.md#sprint-5-coach-diary-review-k2f-311). |
-| Media and notifications | Sample exercise-video and form-check views; production media workflows and notifications remain integration work. |
+| Media and notifications | **Load video** contacts the host shown on the sample clip. Locally selected files open directly. Production media workflows and notifications remain integration work. |
+| Privacy and terms | Read the [six sections in one card](K2F/docs/images/privacy-terms.png) before signing up or from either profile. See [prototype policies and release review](K2F/docs/policy-review.md). |
 
 ## App screenshots
 
-These screenshots show the Sprint 5 app on Android. The [client and coach tab bars](K2F/docs/images/floating-nav-android.png) float over the content, with the quick-access plus centered inside each oval. Select an image to enlarge it.
+Tap **+** on the [floating tab bar](K2F/docs/images/floating-nav-android.png) to open [quick actions](K2F/docs/images/quick-access-android.png). [Clients](K2F/docs/client-quick-access-testing.md#floating-menu) can log food or exercise and add a check-in or goal. [Coaches](K2F/docs/coach-quick-access-testing.md#floating-menu) can start with a [workout template](K2F/docs/images/workout-templates.png), message a client or review videos and check-ins. Tap **×** to close the menu.
+
+In an installed build, open the app once and choose your role. Then press and hold the [Keys2Fitness app icon](K2F/docs/images/home-screen-shortcuts.png) to use the same shortcuts. Change them under **Quick actions** on client Profile or in coach Profile under **Preferences**. Expo Go and web support the in-app menu only.
+
+[Typing with the keyboard open](K2F/docs/images/message-keyboard.png) · [Save confirmation, expanded coach's note and open menu](K2F/docs/images/motion-and-actions.png)
 
 <table>
   <tr>
@@ -79,7 +84,7 @@ These screenshots show the Sprint 5 app on Android. The [client and coach tab ba
     <th>Exercise prescription editor</th>
   </tr>
   <tr>
-    <td><a href="K2F/docs/images/coach-dashboard.png"><img src="K2F/docs/images/coach-dashboard.png" alt="Coach inbox with three pending videos and a Review oldest video button for Spencer's Bench Press" width="240" /></a></td>
+    <td><a href="K2F/docs/images/coach-dashboard.png"><img src="K2F/docs/images/coach-dashboard.png" alt="Coach dashboard with Spencer's Bench Press in the oldest-review card and three pending videos on the Video reviews tile" width="240" /></a></td>
     <td><a href="K2F/docs/images/workout-library.png"><img src="K2F/docs/images/workout-library.png" alt="Workout Library filtered to strength templates, with Assign or manage below Upper Body Strength" width="240" /></a></td>
     <td><a href="K2F/docs/images/prescription-editor.png"><img src="K2F/docs/images/prescription-editor.png" alt="Bench Press prescription set to three sets of eight reps at 135 lb, with optional rest and lifting instructions" width="240" /></a></td>
   </tr>
@@ -89,13 +94,13 @@ These screenshots show the Sprint 5 app on Android. The [client and coach tab ba
     <th>Client messaging prototype</th>
   </tr>
   <tr>
-    <td><a href="K2F/docs/images/client-workout.png"><img src="K2F/docs/images/client-workout.png" alt="Upper Body Strength ended early at 50%, with each confirmed Bench Press set listed as 8 reps, 135 lb" width="240" /></a></td>
-    <td><a href="K2F/docs/images/exercise-details.png"><img src="K2F/docs/images/exercise-details.png" alt="Bench Press details with prescribed sets, reps and weight, lifting instructions, and a labeled sample video" width="240" /></a></td>
+    <td><a href="K2F/docs/images/client-workout.png"><img src="K2F/docs/images/client-workout.png" alt="Upper Body Strength paused at 50%, with three confirmed Bench Press sets and a last set of 8 reps at 135 lb" width="240" /></a></td>
+    <td><a href="K2F/docs/images/exercise-details.png"><img src="K2F/docs/images/exercise-details.png" alt="Bench Press targets and instructions followed by the sample video host and Load video button" width="240" /></a></td>
     <td><a href="K2F/docs/images/client-messages.png"><img src="K2F/docs/images/client-messages.png" alt="Client chat with Back beside Coach Keys, video messages below, and the message field above the floating tabs" width="240" /></a></td>
   </tr>
 </table>
 
-The [nine-screen overview](K2F/docs/images/current-ui-overview.png) includes client search, Nutrition, and Progress. The [Client Home preview](K2F/docs/images/client-home-layout-preview.png) shows the same dashboard before and after scrolling to its shortcuts. See the [screenshot index](K2F/docs/images/README.md) for individual screens and capture details.
+The [nine-screen overview](K2F/docs/images/current-ui-overview.png) includes client search, Nutrition, and Progress. The [Client Home preview](K2F/docs/images/client-home-layout-preview.png) shows the dashboard before and after scrolling. Compare [assignment, profile and goal buttons](K2F/docs/images/action-rows.png) or open the [screenshot index](K2F/docs/images/README.md) for individual screens and capture details.
 
 ## Technology and architecture
 
@@ -267,9 +272,9 @@ For emulator and WSL networking instructions, see [Android development setup](K2
 
 ### Firebase and demo data
 
-Firebase initialization currently lives in [`K2F/src/lib/firebase.ts`](K2F/src/lib/firebase.ts). To use your own authorized project, configure its web-app connection values there, enable Email/Password authentication, and enable Cloud Firestore. The current code does not read Firebase settings from an `.env` file.
+The default demo opens without Firebase. For email/password testing, follow the [local emulator walkthrough](K2F/docs/sprint-5-ui-journeys.md#repeat-with-local-accounts). To use an authorized cloud project, configure its web-app connection values in [`K2F/src/lib/firebase.ts`](K2F/src/lib/firebase.ts), enable Email/Password and Firestore, and start Expo with `EXPO_PUBLIC_ACCOUNT_LOGIN=1 npm start`. Restart Expo without either account or emulator flag to return to the demo. The demo APK build always uses the role chooser.
 
-- New signups create a `users/{uid}` document with the `client` role.
+- On the [signup form](K2F/docs/images/account-signup.png), read the notice and check the box to enable **Create account**. A successful signup saves the `client` role, `acceptedTermsVersion` and `createdAt` with the profile in `users/{uid}`. The [local signup check](K2F/docs/policy-review.md#check-signup-locally) covers a denied profile write.
 - A coach test account needs a corresponding user document with `role: "coach"`, provisioned by the team/project administrator. There is no in-app role-changing feature.
 - Live signup, login, goals, and measurements depend on the Firebase project's configuration and access rules.
 - Workout templates and demo-client assignments are stored on the device. They do not automatically synchronize to another phone or Firebase user.
@@ -289,7 +294,7 @@ npm run check:branding
 
 `npm test` runs every Node test in `K2F/tests`. For a workout-only run, use `npm run test:workouts`. The Python command checks fixture cleanup without a device. The [Android smoke drivers](K2F/docs/smoke-test-cleanup.md) exercise the UI and restore workout data after each run. See the [repository audit](K2F/docs/codebase-audit.md) for the checks run on this branch.
 
-The [Sprint 5 UI handoff](K2F/docs/sprint-5-ui-journeys.md) records client and coach walkthroughs, Firebase Emulator setup, responsive checks and release limitations. The [Back button standard](K2F/docs/theme-standards.md#back-buttons) includes the Android video-review preview.
+The [Sprint 5 UI handoff](K2F/docs/sprint-5-ui-journeys.md) records client and coach walkthroughs, Firebase Emulator setup, responsive checks and release limitations. The [Back button standard](K2F/docs/theme-standards.md#back-buttons) includes the mobile web video review preview.
 
 For UI changes, [review and refresh the affected screenshots](K2F/docs/images/README.md#when-to-update-screenshots) in the same PR.
 
@@ -340,6 +345,18 @@ The current app uses Firebase Authentication and Cloud Firestore through the Fir
 Official references: [Expo pricing](https://expo.dev/pricing) · [Firebase pricing](https://firebase.google.com/pricing) · [Apple Developer enrollment](https://developer.apple.com/programs/enroll/) · [Google Play registration](https://support.google.com/googleplay/android-developer/answer/6112435)
 
 ## Project documentation
+
+### UI skills and project standards
+
+The [shared UI rules](K2F/docs/theme-standards.md#shared-ui-rules) apply to both roles. OpenCode loads these mobile adaptations from `K2F/docs/agent-skills`. Restart OpenCode after updating this checkout. Run `opencode debug skill` from the root or `K2F/` to check discovery. Other agents can follow the linked files.
+
+| Command | Example |
+| --- | --- |
+| [`/emil-design-eng`](K2F/docs/agent-skills/emil-design-eng/SKILL.md) | Review the quick menu's opening, interruption and reduced-motion behavior. |
+| [`/better-typography`](K2F/docs/agent-skills/better-typography/SKILL.md) | Check the goal editor's labels and numbers at 320 dp with large text. |
+| [`/prototype`](K2F/docs/agent-skills/prototype/SKILL.md) | Compare three ways to present a paused workout in a temporary preview. |
+
+The skills credit the upstream revisions by Emil Kowalski and Jakub Krehel. See the [MIT notices](K2F/docs/agent-skills/ui-skills-LICENSE.txt). For data collection, embedded content and public releases, see [policy review](K2F/docs/policy-review.md).
 
 ### Ponytail coding and review
 

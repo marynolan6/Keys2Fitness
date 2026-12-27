@@ -1,17 +1,12 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { useCallback, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useCallback } from "react";
 
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { MessagingHeader } from "@/messages/MessageFeatures";
+import { MessagingHeader, NewMessagesDivider } from "@/messages/MessageFeatures";
+import { MessageTimestamp } from "@/messages/MessageTimestamp";
+import { startsMessageGroup } from "@/messages/messageTime";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { getThreadMessages, markThreadRead, useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
 import { MessageComposer } from "@/messages/MessageComposer";
@@ -20,9 +15,9 @@ import { useVideoSubmissions } from "@/videoReviews/videoReviewStore";
 // K2F-282: Find the selected client's profile using their ID.
 // This allows clients without messages to display their correct name.
 import { getClientById } from "@/clients/mockClients";
-import { actionColors, colors, layout, radii, spacing, typography } from "@/theme";
-
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { actionColors, colors, radii, spacing, typography } from "@/theme";
+import { card } from "@/surfaces";
+import { MessageThread } from "@/messages/MessageThread";
 
 export default function CoachConversation() {
   const { clientId, from } = useLocalSearchParams<{ clientId: string; from?: string }>();
@@ -31,42 +26,26 @@ export default function CoachConversation() {
 
 function Conversation({ clientId, from }: { clientId: string; from?: string }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const backLabel = from === "profile" ? "Back to client profile" : from === "dashboard" ? "Back to coach home" : "Back to Messages";
   const messages = useMessages();
   const videos = useVideoSubmissions();
-  const scrollViewRef = useRef<ScrollViewInstance>(null);
-  const lastScrolledId = useRef<string | undefined>(undefined);
 
   // K2F-282: Retrieve the client selected from the Messages list.
   // Each client has a unique ID, so profiles won't get mixed up.
   const selectedClient = getClientById(clientId);
   useFocusEffect(useCallback(() => { if (selectedClient) markThreadRead(clientId, "coach"); }, [clientId, selectedClient]));
 
-  const oneHour = 30 * 60 * 1000;
-
+  const today = useLocalDay();
   const orderedMessages = selectedClient ? getThreadMessages(messages, clientId) : [];
 
   return (
     <ThemedBackground>
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={insets.top}
-      >
-      <MessagingHeader title={selectedClient?.name ?? "Client unavailable"} avatar={!!selectedClient} subtitle={selectedClient?.goal}
+      <MessageThread header={
+        <MessagingHeader title={selectedClient?.name ?? "Client unavailable"} avatar={!!selectedClient} subtitle={selectedClient?.goal}
         backLabel={backLabel} onBack={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
           pathname: "/coach-client/[clientId]", params: { clientId },
-        } : from === "dashboard" ? "/coach" : "/coach/messages")} />
-      <ScrollView
-        ref={scrollViewRef}
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => {
-          const id = orderedMessages.at(-1)?.id;
-          if (id !== lastScrolledId.current) { lastScrolledId.current = id; scrollViewRef.current?.scrollToEnd({ animated: true }); }
-        }}
-      >
+        } : from === "dashboard" ? "/coach" : "/coach/messages")} />}
+        composer={selectedClient && <MessageComposer client={selectedClient} role="coach" />}>
         {/* K2F-282: Display a message when the client has no
             conversation history yet.
         */}
@@ -81,30 +60,15 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
         {orderedMessages.map((item, index) => {
           const previousMessage = orderedMessages[index - 1];
 
-          const showTimestamp =
-            !previousMessage ||
-            new Date(item.createdAt).getTime() -
-            new Date(previousMessage.createdAt).getTime() >
-            oneHour;
+          const showTimestamp = startsMessageGroup(item.createdAt, previousMessage?.createdAt);
 
           const showNewMessages =
             isUnreadFor(item, "coach") && (!previousMessage || !isUnreadFor(previousMessage, "coach"));
 
           return (
             <View key={item.id}>
-              {showNewMessages && (
-                <View style={styles.newMessagesRow}>
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.newMessagesText}>
-                    New messages
-                  </Text>
-                  <View style={styles.dividerLine} />
-                </View>
-              )}
-
-              {showTimestamp && (
-                <Text style={styles.timestamp}>{new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</Text>
-              )}
+              {showNewMessages && <NewMessagesDivider />}
+              {showTimestamp && <MessageTimestamp createdAt={item.createdAt} today={today} />}
 
               {item.attachment ? <VideoMessageCard message={item} submissions={videos}
                 onReview={(videoId) => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId, clientId } })} /> : <View
@@ -125,36 +89,13 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
             </View>
           );
         })}
-      </ScrollView>
-      {selectedClient && <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <MessageComposer client={selectedClient} role="coach" />
-      </View>}
-      </KeyboardAvoidingView>
+      </MessageThread>
     </ThemedBackground>
   );
 }
 
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  container: {
-    flexGrow: 1,
-    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center",
-    padding: spacing.lg,
-  },
-  composer: {
-    width: "100%", maxWidth: layout.maxContentWidth, alignSelf: "center", padding: spacing.sm,
-  },
-
-  timestamp: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    marginBottom: spacing.xs,
-    marginTop: spacing.md,
-    textAlign: "center",
-  },
   messageBubble: {
     alignSelf: "flex-start",
     backgroundColor: colors.surface,
@@ -174,32 +115,7 @@ const styles = StyleSheet.create({
   coachMessage: {
     color: actionColors.primary.ink,
   },
-  newMessagesRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-    marginTop: spacing.md,
-  },
-  dividerLine: {
-    backgroundColor: colors.textMuted,
-    flex: 1,
-    height: 1,
-  },
-  newMessagesText: {
-    color: colors.textMuted,
-    fontSize: typography.label,
-    fontWeight: "700",
-  },
-  // Container displayed when there are no messages.
-  emptyConversation: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    padding: spacing.lg,
-    alignItems: "center",
-  },
-
-  // Explains that this client has no messages yet.
+  emptyConversation: { ...card, alignItems: "center" },
   emptyConversationText: {
     color: colors.textMuted,
     fontSize: typography.body,

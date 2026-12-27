@@ -1,10 +1,12 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
+import { Modal } from "@/components/Motion";
 
 import { ExerciseVideoSection } from "@/components/ExerciseVideo";
 import { BuilderButton } from "@/components/WorkoutBuilderControls";
 import { getExerciseOptions, hasLoggedSets, isUsingAlternative } from "@/workouts/exerciseAlternative";
 import type { WorkoutExercise } from "@/workouts/workout";
-import { colors, layout, radii, spacing, typography } from "@/theme";
+import { colors, layout, radii, spacing, textStyles, typography } from "@/theme";
 
 type AlternativeExerciseModalProps = {
   exercise: WorkoutExercise | null;
@@ -25,10 +27,9 @@ export function AlternativeExerciseModal({ exercise, disabled, onChoose, onClose
         <View accessibilityViewIsModal style={styles.modalCard}>
           <View style={styles.header}>
             <Text style={styles.eyebrow}>Alternative exercises</Text>
-            <Pressable accessibilityLabel="Close alternative exercises" accessibilityRole="button" onPress={onClose}
-              style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
-              <Text style={styles.closeButtonText}>Close</Text>
-            </Pressable>
+            <PulsePressable accessibilityLabel="Close alternative exercises" onPress={onClose} style={styles.closeButton}>
+              <Text numberOfLines={1} style={styles.closeButtonText}>Close</Text>
+            </PulsePressable>
           </View>
 
           {exercise && (
@@ -53,7 +54,7 @@ export function AlternativeExerciseModal({ exercise, disabled, onChoose, onClose
                       </Text>
                       <ExerciseVideoSection exerciseName={option.name} />
                       <BuilderButton
-                        label={selected ? `Doing ${option.name}` : `Use ${option.name}`}
+                        label={selected ? "Current choice" : "Use this exercise"}
                         accessibilityLabel={selected ? `${option.name} is your current choice` : `Use ${option.name} in place of ${options.find((other) => other !== option)!.name}`}
                         secondary={!selected}
                         selected={selected}
@@ -80,17 +81,17 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: "center", borderBottomColor: colors.border, borderBottomWidth: 1, flexDirection: "row",
-    justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.lg,
+    justifyContent: "space-between", paddingHorizontal: spacing.md, paddingTop: spacing.md,
   },
-  eyebrow: { color: colors.textMuted, fontSize: typography.label, fontWeight: "700" },
+  eyebrow: { color: colors.textMuted, fontSize: typography.label, fontWeight: "700", flexShrink: 1 },
   closeButton: {
     alignItems: "center", borderRadius: radii.button, justifyContent: "center",
     minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, paddingHorizontal: spacing.sm,
   },
   closeButtonText: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "700" },
-  content: { gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { color: colors.text, fontSize: typography.title, fontWeight: "300" },
-  body: { color: colors.textMuted, fontSize: typography.body, lineHeight: typography.bodyLineHeight },
+  content: { gap: spacing.md, padding: spacing.md, paddingBottom: spacing.xl },
+  title: textStyles.page,
+  body: { ...textStyles.body, color: colors.textMuted },
   emptyText: { fontStyle: "italic" },
   notice: { color: colors.text, fontSize: typography.label, fontWeight: "700" },
   optionCard: {
@@ -98,7 +99,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, gap: spacing.sm, padding: spacing.md,
   },
   optionSelected: { borderColor: colors.primary },
-  tag: { color: colors.primaryDark, fontSize: typography.caption, fontWeight: "700", letterSpacing: 1 },
-  optionName: { color: colors.text, fontSize: typography.heading, fontWeight: "700" },
-  pressed: { opacity: 0.7 },
+  tag: textStyles.eyebrow,
+  optionName: textStyles.section,
 });

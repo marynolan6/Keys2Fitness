@@ -5,12 +5,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCoachClients } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
-import { K2FBrand, PageTitle } from "@/components/K2FBrand";
+import { PageTitle, SectionMasthead } from "@/components/K2FBrand";
 import { BuilderButton, builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { WorkoutCoachNoteCard } from "@/components/WorkoutCoachNoteCard";
 import { ExerciseRecommendationEditor } from "@/components/ExerciseRecommendationEditor";
 import { AssignedWorkoutActions } from "@/components/AssignedWorkoutActions";
-import { BackButton } from "@/components/BackButton";
+import { ActionRow } from "@/components/ActionButton";
 import { getCoachTip } from "@/workouts/coachTips";
 import { getWorkoutCoachNote } from "@/workouts/coachNote";
 import { assignmentForDisplay } from "@/workouts/workoutAssignmentLookup";
@@ -38,16 +38,15 @@ function ClientWorkoutsContent({ clientId }: { clientId: string }) {
 
   return <ThemedBackground><ScrollView style={styles.screen} contentContainerStyle={[styles.content,
     { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]}>
-    <K2FBrand coach />
-    <BackButton accessibilityLabel="Back to client profile" onPress={() => router.dismissTo({ pathname: "/coach-client/[clientId]", params: { clientId } })} />
+    <SectionMasthead coach backLabel="Back to client profile" onBack={() => router.dismissTo({ pathname: "/coach-client/[clientId]", params: { clientId } })} />
     <PageTitle style={styles.title}>{client ? `Workouts for ${client.name}` : "Client unavailable"}</PageTitle>
     <Text style={styles.muted}>Local prototype · assigned workout copies and coach notes on this device.</Text>
     {client && <>
-      <View style={styles.actions}>
-        <BuilderButton label="Build workout for client" onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { clientId } })} />
-        <BuilderButton label="Choose from workout library" secondary onPress={() => router.push({ pathname: "/coach/workouts", params: { clientId } })} />
+      <ActionRow>
+        <BuilderButton label="Build workout" accessibilityLabel="Build workout for client" onPress={() => router.push({ pathname: "/coach/workouts/editor", params: { clientId } })} />
+        <BuilderButton label="Choose from library" accessibilityLabel="Choose from workout library" secondary onPress={() => router.push({ pathname: "/coach/workouts", params: { clientId } })} />
         <BuilderButton label="Workout calendar" secondary onPress={() => router.push({ pathname: "/coach/workouts/calendar", params: { clientId, from: "client-workouts" } })} />
-      </View>
+      </ActionRow>
       {state.status === "loading" ? <Text style={styles.muted}>Loading assigned workouts…</Text> : state.status === "error" ? <>
         <Text accessibilityRole="alert" style={styles.error}>{state.error}</Text>
         <BuilderButton label="Retry assigned workouts" onPress={() => { void workoutLibrary.load(); }} />

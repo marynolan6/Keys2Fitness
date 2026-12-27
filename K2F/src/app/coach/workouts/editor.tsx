@@ -1,18 +1,19 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { PulsePressable } from "@/components/PulsePressable";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useCoachClientsState } from "@/clients/clientStore";
 import { ThemedBackground } from "@/components/ThemedBackground";
 import { TabScrollView } from "@/components/TabScrollView";
 import { BrandedPage } from "@/components/BrandedPage";
-import { BackButton } from "@/components/BackButton";
 import { ExerciseOrderList } from "@/components/ExerciseOrderList";
 import { K2FBrand, PageTitle } from "@/components/K2FBrand";
 import { WorkoutAssignmentConfirmation } from "@/components/WorkoutAssignmentConfirmation";
 import { WorkoutDateField } from "@/components/WorkoutDateField";
 import { BuilderButton, BuilderField, ClientAssignmentPicker, ExercisePicker, PrescriptionStepper, builderStyles as styles } from "@/components/WorkoutBuilderControls";
+import { ActionRow } from "@/components/ActionButton";
 import { useWorkoutEditor } from "@/hooks/useWorkoutEditor";
 import { UnsavedLabel, useDraftChanged, useUnsavedChanges } from "@/forms/UnsavedChanges";
 import { workoutEditFields } from "@/workouts/workoutEditorReducer";
@@ -34,10 +35,10 @@ export default function WorkoutEditorScreen() {
   const template = state.data.templates.find((item) => item.id === templateId);
   const assignment = state.data.assignments.find((item) => item.id === assignmentId && item.clientId === clientId);
   if (state.status !== "ready" || (templateId && !template) || (assignmentId !== undefined && !assignment)) return <BrandedPage coach underNativeHeader
+    back={state.status === "ready" ? { label: "Back to workouts", onPress: close } : undefined}
     title={state.status === "loading" ? "Loading workout…" : state.status === "error" ? "Library unavailable" : assignmentId !== undefined ? "Assignment unavailable" : "Template unavailable"}>
     {state.status === "error" && <><Text style={styles.error}>{state.error}</Text>
       <BuilderButton label="Retry library" onPress={() => { void workoutLibrary.load(); }} /></>}
-    {state.status === "ready" && <BackButton accessibilityLabel="Back to workouts" onPress={close} />}
   </BrandedPage>;
   return <WorkoutEditorForm key={`${assignmentId ?? templateId ?? "new"}:${clientId ?? ""}`} template={template}
     assignment={assignment && { ...assignment, workout: assignmentForDisplay(assignment, state.data.templates) }} onClose={close} initialClientId={assignment ? undefined : clientId} />;
@@ -60,7 +61,7 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
   const scrollY = useRef(0);
   const [dragging, setDragging] = useState(false);
 
-  return <ThemedBackground><GestureHandlerRootView style={styles.screen}><KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+  return <ThemedBackground><GestureHandlerRootView style={styles.screen}>
     <TabScrollView ref={scroll} scrollEnabled={!dragging} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; }}
       style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <K2FBrand coach />
@@ -107,26 +108,27 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
         <BuilderField label={assignment ? "Client recommendation" : "Default coach recommendation (copied to new assignments)"} accessibilityLabel={`Coach notes for ${exercise.name}`} value={exercise.coachNotes} multiline disabled={saving}
           onChange={(coachNotes) => editExercise(exercise.id, { coachNotes })} />
         {!!exercise.alternative && <Text style={styles.muted}>Alternative: {exercise.alternative}</Text>}
-        <View style={[styles.actions, compact && styles.stacked]}>
+        <ActionRow>
           <BuilderButton label={exercise.alternative ? "Change alternative" : "Add alternative"} accessibilityLabel={`Choose alternative for ${exercise.name}`} secondary disabled={saving} onPress={() => editor.openPicker({ kind: "alternative", id: exercise.id })} />
           {!!exercise.alternative && <BuilderButton label="Remove alternative" accessibilityLabel={`Remove alternative for ${exercise.name}`} secondary disabled={saving}
             onPress={() => editExercise(exercise.id, { alternative: undefined })} />}
           <BuilderButton label="Remove exercise" accessibilityLabel={`Remove ${exercise.name}`} secondary disabled={saving}
             onPress={() => editor.removeExercise(exercise.id)} />
-        </View>
+        </ActionRow>
       </View>)}
       {!assignment && <View style={styles.card}>
-        <Pressable accessibilityRole="checkbox" accessibilityLabel="Save as reusable template" accessibilityState={{ checked: reusable, disabled: saving }}
-          disabled={saving} onPress={editor.toggleReusable} style={({ pressed }) => [styles.clientRow, pressed && styles.pressed]}>
+        <PulsePressable accessibilityRole="checkbox" accessibilityLabel="Save as reusable template" accessibilityState={{ checked: reusable, disabled: saving }}
+          disabled={saving} onPress={editor.toggleReusable} style={styles.clientRow}>
           <View style={[styles.checkbox, reusable && styles.checkboxChecked]}>{reusable && <Text style={styles.check}>✓</Text>}</View>
           <Text style={[styles.label, styles.flex]}>Save as reusable template</Text>
-        </Pressable>
+        </PulsePressable>
         <Text style={styles.heading}>Assign to clients</Text>
         <ClientAssignmentPicker clients={clients} loadStatus={loadStatus} selected={selectedClients} onChange={setSelectedClients} disabled={saving} />
       </View>}
       {!!feedback && <Text accessibilityRole="alert" style={styles.error}>{feedback}</Text>}
       {!assignment && !reusable && !selectedClients.length && <Text style={styles.muted}>Select clients to assign without saving a reusable template.</Text>}
-      <BuilderButton label={savingNow ? "Saving…" : assignment ? "Save assignment" : selectedClients.length ? `Assign workout · ${selectedClients.length} selected` : "Save template"}
+      <BuilderButton label={savingNow ? "Saving…" : assignment ? "Save assignment" : selectedClients.length ? `Assign workout (${selectedClients.length})` : "Save template"}
+        accessibilityLabel={!savingNow && !assignment && selectedClients.length ? `Assign workout · ${selectedClients.length} selected` : undefined}
         disabled={saving || (!assignment && !reusable && !selectedClients.length) || ((assignment !== undefined || selectedClients.length > 0) && loadStatus !== "ready")}
         onPress={() => editor.requestSave(clients)} />
       <BuilderButton label="Cancel edit" secondary disabled={saving} onPress={onClose} />
@@ -137,5 +139,5 @@ function WorkoutEditorForm({ template, assignment, initialClientId, onClose }: {
      {editor.reviewClients && !guard.confirmation && editor.state.workflow.status !== "saved" && <WorkoutAssignmentConfirmation title={draft.title.trim()}
       summary={`${draft.exercises.length} ${draft.exercises.length === 1 ? "exercise" : "exercises"}${draft.durationMinutes ? ` · ${draft.durationMinutes} min` : ""}${reusable ? " · Also saves a reusable template" : ""}`}
       clients={editor.reviewClients} saving={savingNow} error={feedback} onConfirm={editor.confirmSave} onCancel={editor.cancelSave} />}
-  </KeyboardAvoidingView></GestureHandlerRootView></ThemedBackground>;
+  </GestureHandlerRootView></ThemedBackground>;
 }
