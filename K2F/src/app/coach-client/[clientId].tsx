@@ -50,7 +50,11 @@ export default function ClientProfile() {
         </View> : <>
           <PageTitle>Client Profile</PageTitle>
           <View style={[styles.card, styles.profileCard]}>
-            <ClientAvatar name={client.name} size={layout.minTouchTarget + spacing.md} />
+          <ClientAvatar
+            name={client.name}
+            clientId={client.id}
+            size={layout.minTouchTarget + spacing.md}
+          />
             <Text style={styles.name}>{client.name}</Text>
             <Text style={styles.detail}>Client ID: {clientId}</Text>
           </View>

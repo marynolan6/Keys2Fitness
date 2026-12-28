@@ -108,17 +108,22 @@ export function CurrentGoalCard({
             </View>
           </View>
 
-          <GoalProgressBar
-            fraction={progress.fraction}
-            percent={progress.percent}
-            startValue={progress.startValue ?? progress.currentValue}
-            currentValue={progress.currentValue}
-            targetValue={goal.targetValue}
-            unit={goal.unit}
-            achieved={achieved}
-          />
+      {/* Display progress inside a separate rounded panel */}
+      <View style={styles.progressPanel}>
+        <GoalProgressBar
+          fraction={progress.fraction}
+          percent={progress.percent}
+          startValue={progress.startValue ?? progress.currentValue}
+          currentValue={progress.currentValue}
+          targetValue={goal.targetValue}
+          unit={goal.unit}
+          achieved={achieved}
+        />
 
-          <Text style={styles.summary}>{describeGoalProgress(goal, progress)}</Text>
+        <Text style={styles.summary}>
+          {describeGoalProgress(goal, progress)}
+        </Text>
+      </View>
           {achieved && <ActionButton secondary style={styles.emptyButton} label="Plan your next goal" onPress={onMessageCoach} />}
         </>
       )}
@@ -127,73 +132,129 @@ export function CurrentGoalCard({
 }
 
 const styles = StyleSheet.create({
-  card,
+  // Main goal card
+  card: {
+    ...card,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#DCE7EA",
+    padding: 20,
+  },
+
   headerRow: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
   },
+
+  // Responsive layout for smaller screens
   compactRow: {
     alignItems: "flex-start",
     flexDirection: "column",
     gap: spacing.sm,
   },
-  cardTitle: textStyles.section,
+
+  cardTitle: {
+    ...textStyles.section,
+    flexShrink: 1,
+  },
+
   link: {
     color: colors.primaryDark,
     fontSize: typography.label,
     fontWeight: "600",
   },
+
+  // View progress button
   viewProgress: {
     minHeight: layout.minTouchTarget,
     minWidth: layout.minTouchTarget,
     justifyContent: "center",
+    backgroundColor: "#EDF6F8",
+    paddingHorizontal: 12,
+    borderRadius: 12,
   },
+
   goalTitle: {
     color: colors.text,
-    fontSize: typography.body,
+    fontSize: 20,
     fontWeight: "700",
     marginTop: spacing.sm,
   },
+
   statsRow: {
     flexDirection: "row",
-    columnGap: spacing.md,
+    gap: spacing.sm,
     marginTop: spacing.md,
   },
+
+  // Individual measurement and percentage cards
   stat: {
     flex: 1,
     minWidth: 0,
+    backgroundColor: "#F4F8FA",
+    borderRadius: 14,
+    padding: 12,
   },
-  compactStat: { flex: 0, width: "100%" },
-  statValue: textStyles.metric,
+
+  compactStat: {
+    flex: 0,
+    width: "100%",
+  },
+
+  statValue: {
+    ...textStyles.metric,
+    color: colors.primaryDark,
+  },
+
   targetValue: {
     color: colors.primaryDark,
     fontWeight: "500",
   },
+
   achievedValue: {
     color: colors.achieved,
     fontWeight: "500",
   },
+
   statLabel: {
     color: colors.textMuted,
     fontSize: typography.label,
     marginTop: spacing.xs,
   },
+
+  // Rounded progress bar container
+  progressPanel: {
+    backgroundColor: "#F4FAFC",
+    borderRadius: 14,
+    padding: 12,
+    marginTop: spacing.md,
+  },
+
   summary: {
     color: colors.textMuted,
     fontSize: typography.label,
     marginTop: spacing.sm,
   },
+
   emptyTitle: {
     color: colors.text,
     fontSize: typography.body,
     fontWeight: "700",
     marginTop: spacing.sm,
   },
+
   emptyBody: {
     color: colors.textMuted,
     fontSize: typography.label,
     marginTop: spacing.xs,
   },
-  emptyButton: { marginTop: spacing.md },
+
+  emptyButton: {
+    marginTop: spacing.md,
+    borderRadius: 12,
+  },
 });

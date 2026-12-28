@@ -9,6 +9,8 @@ export default function RootLayout() {
   return <MotionProvider><FormExitProvider>
     <StatusBar style="dark" />
     <HomeShortcuts />
-    <KeyboardViewport><Stack screenOptions={{ headerShown: false, statusBarStyle: "dark" }} /></KeyboardViewport>
+<KeyboardViewport>
+  <Stack screenOptions={{ headerShown: false }} />
+</KeyboardViewport>
   </FormExitProvider></MotionProvider>;
 }

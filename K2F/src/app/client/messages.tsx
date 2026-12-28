@@ -59,8 +59,13 @@ function ClientThread({ clientId, clientName }: { clientId: string; clientName: 
   return (
     <ThemedBackground>
       <MessageThread search={isShowingResults} header={
-        <MessagingHeader title="Coach Keys" avatar backLabel="Back from messages" onBack={backFromMessages}
-          onSearchPress={() => (isSearchOpen ? closeSearch() : setIsSearchOpen(true))}
+      <MessagingHeader
+        title="Coach Keys"
+        avatar
+        avatarId="coach"
+        backLabel="Back from messages"
+        onBack={backFromMessages}
+            onSearchPress={() => (isSearchOpen ? closeSearch() : setIsSearchOpen(true))}
           isSearchActive={isSearchOpen}>
           {isSearchOpen && (
             <ConversationSearchBar

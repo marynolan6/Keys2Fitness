@@ -10,9 +10,26 @@ import { SearchIcon } from "@/messages/ConversationSearchBar";
 import { colors, isCompactLayout, layout, pageContent, spacing, textStyles, typography } from "@/theme";
 
 // Outside the scroll view so Back stays above the inbox, search results and newest message.
-export function MessagingHeader({ title, backLabel, onBack, avatar, subtitle, onSearchPress, isSearchActive, children }: {
-  title: string; backLabel: string; onBack: () => void; avatar?: boolean; subtitle?: string;
-  onSearchPress?: () => void; isSearchActive?: boolean; children?: ReactNode;
+export function MessagingHeader({
+  title,
+  backLabel,
+  onBack,
+  avatar,
+  avatarId,
+  subtitle,
+  onSearchPress,
+  isSearchActive,
+  children,
+}: {
+  title: string;
+  backLabel: string;
+  onBack: () => void;
+  avatar?: boolean;
+  avatarId?: string;
+  subtitle?: string;
+  onSearchPress?: () => void;
+  isSearchActive?: boolean;
+  children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
@@ -20,7 +37,13 @@ export function MessagingHeader({ title, backLabel, onBack, avatar, subtitle, on
     paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md }]}>
     <View style={styles.header}>
       <BackButton accessibilityLabel={backLabel} onPress={() => { Keyboard.dismiss(); onBack(); }} />
-      {avatar && !isCompactLayout(width, fontScale) && <ClientAvatar name={title} />}
+      {/* Display the conversation participant's saved profile picture */}
+      {avatar && !isCompactLayout(width, fontScale) && (
+        <ClientAvatar
+          name={title}
+          clientId={avatarId}
+        />
+      )}
       <View style={styles.profileInfo}>
         <PageTitle style={textStyles.section}>{title}</PageTitle>
         {!!subtitle && <Text style={textStyles.meta}>{subtitle}</Text>}

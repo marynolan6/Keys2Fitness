@@ -81,7 +81,7 @@ export default function Client_List() {
                 }
                 style={styles.clientCard}
               >
-                <ClientAvatar name={client.name} />
+                <ClientAvatar name={client.name} clientId={client.id} />
 
                 <View style={styles.clientInfo}>
                   <Text style={styles.clientName}>{client.name}</Text>

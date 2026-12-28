@@ -41,8 +41,12 @@ function Conversation({ clientId, from }: { clientId: string; from?: string }) {
   return (
     <ThemedBackground>
       <MessageThread header={
-        <MessagingHeader title={selectedClient?.name ?? "Client unavailable"} avatar={!!selectedClient} subtitle={selectedClient?.goal}
-        backLabel={backLabel} onBack={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
+      <MessagingHeader
+        title={selectedClient?.name ?? "Client unavailable"}
+        avatar={!!selectedClient}
+        avatarId={selectedClient?.id}
+        subtitle={selectedClient?.goal}
+          backLabel={backLabel} onBack={() => router.canGoBack() ? router.back() : router.replace(from === "profile" ? {
           pathname: "/coach-client/[clientId]", params: { clientId },
         } : from === "dashboard" ? "/coach" : "/coach/messages")} />}
         composer={selectedClient && <MessageComposer client={selectedClient} role="coach" />}>

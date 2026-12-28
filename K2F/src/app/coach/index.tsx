@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { reloadCoachClients, useCoachClientsState } from "@/clients/clientStore";
@@ -17,10 +17,10 @@ import { useRecentClientActivity } from "@/hooks/useRecentClientActivity";
 import { accounts } from "@/lib/firebase";
 import { useMessages } from "@/messages/messageStore";
 import { isUnreadFor } from "@/messages/mockMessageCoachClient";
-import { featuredCard } from "@/surfaces";
 import { pageContent, spacing, textStyles } from "@/theme";
 import { formatVideoDate } from "@/videoReviews/videoReview";
 import { useVideoReviewQueue } from "@/videoReviews/videoReviewStore";
+import { DashboardHero } from "@/components/DashboardHero";
 
 const count = (value: number, singular: string) => `${value} ${singular}${value === 1 ? "" : "s"}`;
 
@@ -45,16 +45,42 @@ export default function CoachHome() {
   return <ThemedBackground variant="home">
     <TabScrollView overScrollMode="never" bounces={false} contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md }]}>
       <K2FBrand coach />
-      <DashboardGreeting name={name} />
-      <View style={styles.inbox}>
-        <Text style={textStyles.eyebrow}>FORM CHECK INBOX</Text>
-        <Text accessibilityRole="header" style={textStyles.page}>{oldest ? pendingLabel : "All caught up"}</Text>
-        <Text style={textStyles.body}>{oldest ? `${oldest.clientName} · ${oldest.title}` : "There are no form checks waiting for feedback."}</Text>
-        {oldest && <>
-          <Text style={textStyles.meta}>Oldest submission · {formatVideoDate(oldest.submittedAt)}</Text>
-          <ActionButton label="Review oldest video" onPress={() => router.push({ pathname: "/coach-videos/[videoId]", params: { videoId: oldest.id } })} />
-        </>}
-      </View>
+
+      {/* Connect the coach's saved profile picture */}
+      <DashboardGreeting
+        name={name}
+        clientId="coach"
+      />
+      {/* Shared animated featured card for the coach dashboard. */}
+      <DashboardHero
+        label="FORM CHECK INBOX"
+        title={oldest ? pendingLabel : "All caught up."}
+        description={
+          oldest
+            ? `${oldest.clientName} · ${oldest.title}`
+            : "There are no form checks waiting for feedback."
+        }
+        detail={
+          oldest
+            ? `Oldest submission · ${formatVideoDate(
+                oldest.submittedAt
+              )}`
+            : undefined
+        }
+        actionLabel={
+          oldest ? "Review oldest video" : "View video reviews"
+        }
+        onPress={() => {
+          if (oldest) {
+            router.push({
+              pathname: "/coach-videos/[videoId]",
+              params: { videoId: oldest.id },
+            });
+          } else {
+            router.push("/coach-videos");
+          }
+        }}
+      />
       <Text accessibilityRole="header" style={textStyles.section}>Coach Dashboard</Text>
       <DashboardGrid role="coach" tiles={[
         { id: "videos", title: "Video reviews", summary: pendingLabel,
@@ -78,6 +104,3 @@ export default function CoachHome() {
   </ThemedBackground>;
 }
 
-const styles = StyleSheet.create({
-  inbox: { ...featuredCard, gap: spacing.sm },
-});

@@ -73,7 +73,11 @@ export function ClientAssignmentPicker({ clients, loadStatus, selected, onChange
       <View style={[builderStyles.checkbox, checked && builderStyles.checkboxChecked]}>
         {checked && <Text style={builderStyles.check}>✓</Text>}
       </View>
-      <ClientAvatar name={client.name} size={layout.minTouchTarget} />
+      <ClientAvatar
+        name={client.name}
+        clientId={client.id}
+        size={layout.minTouchTarget}
+      />
       <View style={builderStyles.flex}>
         <Text style={builderStyles.label}>{client.name}</Text>
         <Text style={builderStyles.muted}>{client.status === "inactive" ? "Inactive client" : client.goal}</Text>

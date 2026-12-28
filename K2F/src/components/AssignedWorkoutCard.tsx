@@ -42,9 +42,21 @@ export function AssignedWorkoutCard({ workout, onOpen, session = null }: Props) 
       style={styles.featured}
     >
       {(tint, pressed) => <>
-        <Text style={styles.status}>{labels.status}</Text>
-        <Text style={textStyles.page}>{workout.title}</Text>
+      {/* Workout heading and status badge */}
+      <View style={styles.headerRow}>
+        <Text style={styles.eyebrow}>TODAY'S WORKOUT</Text>
+
+        <View style={styles.statusBadge}>
+          <Text style={styles.status}>{labels.status}</Text>
+        </View>
+      </View>
+
+      <Text style={textStyles.page}>{workout.title}</Text>
+
+      {/* Display workout information */}
+      <View style={styles.details}>
         <Text style={styles.summary}>{summary}</Text>
+      </View>
         <ActionFace style={styles.action} pressed={pressed} label={`${labels.action} →`}>{tint}</ActionFace>
       </>}
     </PulsePressable>
@@ -52,10 +64,69 @@ export function AssignedWorkoutCard({ workout, onOpen, session = null }: Props) 
 }
 
 const styles = StyleSheet.create({
-  card: { ...card, gap: spacing.sm },
-  status: { color: colors.primaryDark, fontSize: typography.label, fontWeight: "700" },
-  featured: { ...featuredCard, gap: spacing.sm },
+  card: {
+    ...card,
+    gap: spacing.sm,
+    borderRadius: 20,
+  },
+
+  // Main workout card
+  featured: {
+    ...featuredCard,
+    backgroundColor: "#F4FAFC",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#CDE3EA",
+    padding: 20,
+    gap: spacing.md,
+  },
+
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+
+  eyebrow: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+
+  // Rounded workout status badge
+  statusBadge: {
+    backgroundColor: "#DDEFF3",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+
+  status: {
+    color: colors.primaryDark,
+    fontSize: typography.label,
+    fontWeight: "700",
+  },
+
   title: textStyles.section,
-  summary: { color: colors.textMuted, fontSize: typography.body },
-  action: { marginTop: spacing.sm + spacing.xs },
+
+  details: {
+    backgroundColor: "#FFFFFF",
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#DAE7EB",
+  },
+
+  summary: {
+    color: colors.textMuted,
+    fontSize: typography.body,
+  },
+
+  action: {
+    marginTop: spacing.xs,
+    borderRadius: 12,
+  },
 });

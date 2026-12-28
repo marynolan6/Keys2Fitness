@@ -6,6 +6,7 @@ export type ProfilePreferences = {
 export type EditableProfile = {
   fullName: string;
   email: string;
+  avatarUri?: string | null;
   heightInches: string;
   age: string;
   preferences: ProfilePreferences;
@@ -14,6 +15,7 @@ export type EditableProfile = {
 export const defaultProfile: EditableProfile = {
   fullName: "Spencer LeBleu",
   email: "spencer.mo@email.com",
+  avatarUri: null,
   heightInches: "66",
   age: "29",
   preferences: {
@@ -76,6 +78,12 @@ export function restoreProfile(value: unknown): EditableProfile {
   const restored: EditableProfile = {
     fullName: typeof saved.fullName === "string" ? saved.fullName : defaultProfile.fullName,
     email: typeof saved.email === "string" ? saved.email : defaultProfile.email,
+
+    // Restore the saved profile picture
+    avatarUri: typeof saved.avatarUri === "string"
+      ? saved.avatarUri
+      : null,
+
     heightInches,
     age: typeof saved.age === "string" ? saved.age : defaultProfile.age,
     preferences: {

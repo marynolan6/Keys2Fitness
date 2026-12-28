@@ -3,6 +3,7 @@ import { ActivityIndicator, PixelRatio, StyleSheet, Text, useWindowDimensions, V
 import { SymbolView } from "expo-symbols";
 import { PulsePressable } from "@/components/PulsePressable";
 import { cardSurface } from "@/surfaces";
+import { PopCard } from "@/components/Motion";
 
 import { buttonLabel, colors, isCompactLayout, layout, radii, spacing, textStyles } from "@/theme";
 
@@ -21,38 +22,115 @@ type Tile = {
   loading?: boolean;
 };
 
-export function DashboardGrid({ role, tiles }: { role: "coach" | "client"; tiles: Tile[] }) {
+export function DashboardGrid({
+  role,
+  tiles,
+}: {
+  role: "coach" | "client";
+  tiles: Tile[];
+}) {
   const { width, fontScale } = useWindowDimensions();
   const compact = isCompactLayout(width, fontScale);
-  const [heights, setHeights] = useState<Partial<Record<Tile["id"], number>>>({});
-  const minHeight = Math.max(layout.minTouchTarget, ...Object.values(heights));
 
-  return <View style={styles.grid}>
-    {tiles.map(({ id, title, summary, action, onPress, loading }) => (
-      <PulsePressable card key={id} testID={`${role}-tile-${id}`} accessibilityLabel={action}
-        accessibilityHint={`${title}. ${summary}`} accessibilityState={{ disabled: !!loading, busy: !!loading }}
-        disabled={loading} onPress={onPress} style={[styles.tile, compact && styles.stacked, { minHeight }]}>
-        {/* Measure natural content, not the stretched card, so the grid can also shrink after rotation. */}
-        <View style={styles.content} onLayout={({ nativeEvent }) => {
-          const height = nativeEvent.layout.height;
-          // Moving a row can change its rounded height by one screen pixel. Don't resize the grid again for that.
-          setHeights(prev => PixelRatio.getPixelSizeForLayoutSize(Math.abs((prev[id] ?? 0) - height)) <= 1
-            ? prev : { ...prev, [id]: height });
-        }}>
-          <View style={styles.iconCircle}>
-            {loading ? <ActivityIndicator color={colors.primaryDark} /> : <SymbolView name={icons[id]} size={spacing.lg} tintColor={colors.primaryDeep} />}
-          </View>
-          <Text {...buttonLabel} style={styles.title}>{title}</Text>
-          <Text style={styles.summary}>{summary}</Text>
-        </View>
-      </PulsePressable>
-    ))}
-  </View>;
+  const [heights, setHeights] = useState<
+    Partial<Record<Tile["id"], number>>
+  >({});
+
+  const minHeight = Math.max(
+    layout.minTouchTarget,
+    ...Object.values(heights)
+  );
+
+  return (
+    <View style={styles.grid}>
+      {tiles.map(
+        ({ id, title, summary, action, onPress, loading }, index) => (
+          // Animate each dashboard card in sequence.
+          <PopCard
+            key={id}
+            index={index}
+            disabled={loading}
+            style={[
+              styles.tileWrapper,
+              compact && styles.stacked,
+            ]}
+          >
+            {({ onPressIn, onPressOut }) => (
+              <PulsePressable
+                card
+                testID={`${role}-tile-${id}`}
+                accessibilityLabel={action}
+                accessibilityHint={`${title}. ${summary}`}
+                accessibilityState={{
+                  disabled: !!loading,
+                  busy: !!loading,
+                }}
+                disabled={loading}
+                onPress={onPress}
+                onPressIn={onPressIn}
+                onPressOut={onPressOut}
+                style={[styles.tile, { minHeight }]}
+              >
+                {/* Preserve the original card height measurement. */}
+                <View
+                  style={styles.content}
+                  onLayout={({ nativeEvent }) => {
+                    const height = nativeEvent.layout.height;
+
+                    setHeights((prev) =>
+                      PixelRatio.getPixelSizeForLayoutSize(
+                        Math.abs((prev[id] ?? 0) - height)
+                      ) <= 1
+                        ? prev
+                        : { ...prev, [id]: height }
+                    );
+                  }}
+                >
+                  {/* Preserve the icon and loading indicator. */}
+                  <View style={styles.iconCircle}>
+                    {loading ? (
+                      <ActivityIndicator
+                        color={colors.primaryDark}
+                      />
+                    ) : (
+                      <SymbolView
+                        name={icons[id]}
+                        size={spacing.lg}
+                        tintColor={colors.primaryDeep}
+                      />
+                    )}
+                  </View>
+
+                  <Text {...buttonLabel} style={styles.title}>
+                    {title}
+                  </Text>
+
+                  <Text style={styles.summary}>
+                    {summary}
+                  </Text>
+                </View>
+              </PulsePressable>
+            )}
+          </PopCard>
+        )
+      )}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  tile: { ...cardSurface, flexBasis: "45%", flexGrow: 1 },
+  tileWrapper: {
+    flexBasis: "45%",
+    flexGrow: 1,
+  },
+
+  tile: {
+    ...cardSurface,
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   stacked: { flexBasis: "100%" },
   content: { padding: spacing.md, alignItems: "flex-start", gap: spacing.xs },
   iconCircle: { width: spacing.xl, height: spacing.xl, borderRadius: radii.control,
