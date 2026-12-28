@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
+import { DashboardGreeting } from "@/components/DashboardGreeting";
 
 import { signOut } from "firebase/auth";
 import { accounts } from "@/lib/firebase";
@@ -80,12 +80,16 @@ export default function CoachProfile() {
         <View style={styles.content}>
           <K2FBrand coach />
 
-          <View style={styles.titleRow}>
-            <View accessibilityLabel="Coach profile photo placeholder" style={styles.avatar}>
-              <Text style={styles.avatarText}>C</Text>
-            </View>
-            <PageTitle style={styles.title}>Coach profile</PageTitle>
-          </View>
+        <View style={styles.titleRow}>
+          {/* Editable coach profile picture */}
+          <DashboardGreeting
+            name={profile.displayName}
+            clientId="coach"
+            photoOnly
+          />
+
+          <PageTitle style={styles.title}>Coach profile</PageTitle>
+        </View>
           <Text style={styles.subtitle}>Coach profile edits last for this session.</Text>
 
           <View style={styles.profileCard}>

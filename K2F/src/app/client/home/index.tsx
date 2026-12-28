@@ -28,6 +28,7 @@ import { loadProfile } from "@/profile/profileStorage";
 import { card } from "@/surfaces";
 import { pageContent, spacing, textStyles } from "@/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DashboardHero } from "@/components/DashboardHero";
 
 type HomeSessions = { clientId: string } & (
   | { status: "loading" | "error" }
@@ -97,8 +98,14 @@ export default function ClientHome() {
   return (
     <ThemedBackground variant="home">
       <TabScrollView contentContainerStyle={[pageContent, { paddingTop: insets.top + spacing.md }]}>
-          <K2FBrand />
-          <DashboardGreeting name={greetingName} />
+        <K2FBrand />
+
+        {/* Connect the greeting and profile picture to the current client */}
+        <DashboardGreeting
+          key={previewClientId}
+          name={greetingName}
+          clientId={previewClientId}
+        />
 
           <View style={styles.workoutList}>
             {workoutStatus === "error" ? (
@@ -110,13 +117,39 @@ export default function ClientHome() {
                   onPress={() => library.status === "error" ? void workoutLibrary.load() : setSessionRetry((current) => current + 1)} />
               </View>
             ) : workoutStatus === "loading" ? <Text accessibilityLiveRegion="polite" style={textStyles.meta}>Checking your workouts…</Text> : <>
-              <AssignedWorkoutCard workout={featured} session={checkpoints.find((s) => s?.workoutId === featured?.id)} onOpen={openWorkout} />
-              {otherActive && <ActionButton secondary label={`Continue ${otherActive.title}`} onPress={() => openWorkout(otherActive.id, true)} />}
+      {/* Keep the existing workout functionality when a workout is assigned. */}
+      {featured ? (
+        <AssignedWorkoutCard
+          workout={featured}
+          session={checkpoints.find(
+            (s) => s?.workoutId === featured.id
+          )}
+          onOpen={openWorkout}
+        />
+      ) : (
+        <DashboardHero
+          label="TODAY'S WORKOUT"
+          title="Rest day."
+          description="No workout scheduled today."
+          actionLabel="View workout calendar"
+          onPress={() =>
+            router.push("/client/home/calendar")
+          }
+        />
+      )}            
+      {otherActive && <ActionButton secondary label={`Continue ${otherActive.title}`} onPress={() => openWorkout(otherActive.id, true)} />}
             </>}
           </View>
 
           <CurrentGoalCard goal={currentGoal} recordsUnavailable={firstGoal?.type === "lift-pr" && !records}
             onViewProgress={() => router.push("/client/progress")} onMessageCoach={() => router.push("/client/messages")} />
+
+          <Text
+            accessibilityRole="header"
+            style={textStyles.section}
+          >
+            Quick access
+          </Text>
 
           <DashboardGrid role="client" tiles={[
             { id: "messages", title: "Messages", summary: library.status !== "ready" || !unread ? "Chat with your coach" : `${unread} unread ${unread === 1 ? "message" : "messages"}`,

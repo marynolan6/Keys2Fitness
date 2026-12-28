@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut } from "firebase/auth";
 import { accounts } from "@/lib/firebase";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
-import { ClientAvatar } from "@/components/ClientAvatar";
+import { DashboardGreeting } from "@/components/DashboardGreeting";
 import { PolicyLink } from "@/components/PolicyLink";
 import { useSaveConfirmation } from "@/hooks/useSaveConfirmation";
 
@@ -175,8 +175,17 @@ export default function Profile() {
         <View style={styles.content}>
           <K2FBrand />
           <View style={styles.titleRow}>
-            <ClientAvatar name={profile.fullName} size={avatarSize} />
-            <PageTitle style={styles.title}>{profile.fullName}</PageTitle>
+            {/* Use the same editable photo as the client dashboard */}
+            <DashboardGreeting
+              key={library.data.previewClientId}
+              name={profile.fullName}
+              clientId={library.data.previewClientId}
+              photoOnly
+            />
+
+            <PageTitle style={styles.title}>
+              {profile.fullName}
+            </PageTitle>
           </View>
           <Text style={styles.subtitle}>This profile is saved on this device.</Text>
 
@@ -285,8 +294,6 @@ function ProfileValue({ label, value }: { label: string; value: string }) {
 function Feedback({ message, isError }: { message: string; isError: boolean }) {
   return <View style={[styles.feedback, isError ? styles.feedbackError : styles.feedbackSuccess]}><Text style={styles.feedbackText}>{message}</Text></View>;
 }
-
-const avatarSize = layout.minTouchTarget + spacing.md;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

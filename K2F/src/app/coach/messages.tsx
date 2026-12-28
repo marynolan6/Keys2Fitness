@@ -46,7 +46,7 @@ export default function CoachMessages() {
           accessibilityHint={[client.goal, count, stamp, preview].filter(Boolean).join(". ")} style={styles.card}
           onPress={() => router.push({ pathname: "/coach-client/[clientId]/conversation", params: { clientId: client.id } })}>
           <View style={styles.header}>
-            <ClientAvatar name={client.name} />
+            <ClientAvatar name={client.name} clientId={client.id} />
             <View style={styles.identity}>
               <Text style={styles.name}>{client.name}</Text>
               <Text style={textStyles.meta}>{client.goal}</Text>

@@ -1,5 +1,22 @@
-import { createContext, useContext, useEffect, useState, type PropsWithChildren } from "react";
-import { AccessibilityInfo, Modal as NativeModal, type ModalProps } from "react-native";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type PropsWithChildren,
+  type ReactNode,
+} from "react";
+
+import {
+  AccessibilityInfo,
+  Animated,
+  Modal as NativeModal,
+  Platform,
+  type ModalProps,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+
 import { motion } from "@/theme";
 
 const ReducedMotion = createContext(true);
@@ -31,4 +48,143 @@ export function useProgressMotion(percent: number) {
     transform: [{ translateX: `${percent - 100}%` }],
     transitionProperty: "transform", transitionDuration: reduced ? 0 : motion.progress, transitionTimingFunction: "ease-out",
   } as const;
+}
+
+// Reusable entrance and press animation for dashboard cards.
+type PopCardProps = {
+  index?: number;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: (handlers: {
+    onPressIn: () => void;
+    onPressOut: () => void;
+  }) => ReactNode;
+};
+
+export function PopCard({
+  index = 0,
+  disabled = false,
+  style,
+  children,
+}: PopCardProps) {
+  const reduced = useReducedMotion();
+
+  // Native animation values persist between renders.
+  const [entryScale] = useState(() => new Animated.Value(1));
+  const [pressScale] = useState(() => new Animated.Value(1));
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [translateY] = useState(() => new Animated.Value(0));
+
+  const nativeDriver = Platform.OS !== "web";
+
+  // Animate cards into view one at a time.
+  useEffect(() => {
+    if (reduced) {
+      entryScale.setValue(1);
+      opacity.setValue(1);
+      translateY.setValue(0);
+      return;
+    }
+
+    entryScale.setValue(0.92);
+    opacity.setValue(0.8);
+    translateY.setValue(12);
+
+    const animation = Animated.sequence([
+      // Stagger the animation without delaying later cards too much.
+      Animated.delay(Math.min(index * 65, 260)),
+
+      Animated.parallel([
+        Animated.spring(entryScale, {
+          toValue: 1,
+          friction: 6,
+          tension: 90,
+          useNativeDriver: nativeDriver,
+        }),
+
+        Animated.spring(translateY, {
+          toValue: 0,
+          friction: 7,
+          tension: 85,
+          useNativeDriver: nativeDriver,
+        }),
+
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: nativeDriver,
+        }),
+      ]),
+    ]);
+
+    animation.start();
+
+    return () => animation.stop();
+  }, [
+    index,
+    reduced,
+    entryScale,
+    opacity,
+    translateY,
+    nativeDriver,
+  ]);
+
+  // Reset the press animation when motion is disabled.
+  useEffect(() => {
+    if (disabled || reduced) {
+      pressScale.stopAnimation();
+      pressScale.setValue(1);
+    }
+
+    return () => pressScale.stopAnimation();
+  }, [disabled, reduced, pressScale]);
+
+  // Shrink the card slightly when the user presses it.
+  function onPressIn() {
+    if (disabled || reduced) return;
+
+    pressScale.stopAnimation();
+
+    Animated.timing(pressScale, {
+      toValue: motion.pressScale,
+      duration: motion.pressIn,
+      useNativeDriver: nativeDriver,
+    }).start();
+  }
+
+  // Spring back to the normal size when released.
+  function onPressOut() {
+    if (disabled || reduced) return;
+
+    pressScale.stopAnimation();
+
+    Animated.spring(pressScale, {
+      toValue: 1,
+      friction: 5,
+      tension: 120,
+      useNativeDriver: nativeDriver,
+    }).start();
+  }
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity,
+          transform: [
+            { translateY },
+            {
+              scale: Animated.multiply(
+                entryScale,
+                pressScale
+              ),
+            },
+          ],
+        },
+      ]}
+    >
+      {children({ onPressIn, onPressOut })}
+    </Animated.View>
+  );
 }

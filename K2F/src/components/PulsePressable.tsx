@@ -3,15 +3,28 @@ import { Animated, Platform, Pressable, StyleSheet, View, type PressableProps, t
 import { useReducedMotion } from "@/components/Motion";
 import { colors, motion, radii, shadows } from "@/theme";
 
-type Props = Omit<PressableProps, "children" | "style" | "onPressIn" | "onHoverIn" | "onPressOut"> & {
-  style: StyleProp<ViewStyle>;
-  pressColor?: string;
-  card?: boolean;
-  // An inset face clips the tint to its own shape, inside the larger touch target.
-  children: ReactNode | ((tint: ReactNode, pressed: boolean) => ReactNode);
+// Allow external press handlers for spring animations.
+type Props = Omit<
+  PressableProps,
+  "children" | "style" | "onHoverIn"
+> & {
+      style: StyleProp<ViewStyle>;
+      pressColor?: string;
+      card?: boolean;
+      // An inset face clips the tint to its own shape, inside the larger touch target.
+      children: ReactNode | ((tint: ReactNode, pressed: boolean) => ReactNode);
 };
 
-export function PulsePressable({ children, style, card, pressColor = colors.pressTint, disabled, ...props }: Props) {
+export function PulsePressable({
+  children,
+  style,
+  card,
+  pressColor = colors.pressTint,
+  disabled,
+  onPressIn,
+  onPressOut,
+  ...props
+}: Props) {
   const reduced = useReducedMotion();
   const [opacity] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -28,7 +41,13 @@ export function PulsePressable({ children, style, card, pressColor = colors.pres
   const inset = typeof children === "function";
   const borderRadius = inset ? undefined : StyleSheet.flatten(style)?.borderRadius ?? radii.button;
   const fill = [StyleSheet.absoluteFill, { borderRadius, backgroundColor: pressColor }];
-  return <Pressable accessibilityRole="button" {...props} disabled={disabled} onHoverIn={highlight} onPressIn={highlight}
+  return <Pressable accessibilityRole="button" {...props} disabled={disabled} onHoverIn={highlight}
+  onPressIn={(event) => {
+    highlight();
+    onPressIn?.(event);
+  }}
+  onPressOut={onPressOut}
+
     style={card && !disabled && Platform.OS === "web" ? state => {
       // React Native Web supplies hovered for a pointer, but not for a touch.
       const hovered = "hovered" in state && state.hovered === true;
