@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, type TextInputInstance, View } from "react-native";
 
 import { demoClients, searchClientsByName } from "@/clients/mockClients";
+import { PopCard } from "@/components/Motion";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { PulsePressable } from "@/components/PulsePressable";
 import { TabScrollView } from "@/components/TabScrollView";
@@ -13,8 +14,8 @@ import { ConversationSearchBar } from "@/messages/ConversationSearchBar";
 import { MessagingHeader } from "@/messages/MessageFeatures";
 import { coachInboxSummaries, useMessages } from "@/messages/messageStore";
 import { formatMessageTimestamp } from "@/messages/messageTime";
-import { card } from "@/surfaces";
-import { colors, layout, pageContent, radii, spacing, textStyles, typography } from "@/theme";
+import { card, featuredCard } from "@/surfaces";
+import { actionColors, colors, layout, pageContent, radii, spacing, textStyles, typography } from "@/theme";
 
 export default function CoachMessages() {
   const router = useRouter();
@@ -42,8 +43,9 @@ export default function CoachMessages() {
         const stamp = latest && formatMessageTimestamp(latest.createdAt, today, true);
         const count = unread ? `${unread} new ${unread === 1 ? "message" : "messages"}` : "";
         const preview = latest?.message ?? "No messages yet";
-        return <PulsePressable card key={client.id} accessibilityLabel={`Open conversation with ${client.name}`}
-          accessibilityHint={[client.goal, count, stamp, preview].filter(Boolean).join(". ")} style={styles.card}
+        // Keep existing card press feedback; PopCard adds only an entrance.
+        return <PopCard key={client.id} index={demoClients.findIndex(item => item.id === client.id)}>{() => <PulsePressable card accessibilityLabel={`Open conversation with ${client.name}`}
+          accessibilityHint={[client.goal, count, stamp, preview].filter(Boolean).join(". ")} style={unread ? styles.unreadCard : styles.card}
           onPress={() => router.push({ pathname: "/coach-client/[clientId]/conversation", params: { clientId: client.id } })}>
           <View style={styles.header}>
             <ClientAvatar name={client.name} clientId={client.id} />
@@ -57,7 +59,7 @@ export default function CoachMessages() {
             {!!count && <Text style={styles.unread}>{count}</Text>}
             {stamp && <Text style={textStyles.meta}>{stamp}</Text>}
           </View>}
-        </PulsePressable>;
+        </PulsePressable>}</PopCard>;
       })}
     </TabScrollView>
   </ThemedBackground>;
@@ -65,11 +67,12 @@ export default function CoachMessages() {
 
 const styles = StyleSheet.create({
   card: { ...card, gap: spacing.sm, minHeight: layout.minTouchTarget },
+  unreadCard: { ...featuredCard, gap: spacing.sm, minHeight: layout.minTouchTarget },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   identity: { flex: 1, minWidth: 0 },
   name: { ...textStyles.label, fontSize: typography.body, fontWeight: "700" },
   read: { ...textStyles.body, color: colors.textMuted },
   meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  unread: { ...textStyles.meta, color: colors.primaryDeep, fontWeight: "700", backgroundColor: colors.surfaceMuted,
+  unread: { ...textStyles.meta, color: actionColors.primary.ink, fontWeight: "700", backgroundColor: actionColors.primary.fill,
     borderRadius: radii.button, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, overflow: "hidden" },
 });
