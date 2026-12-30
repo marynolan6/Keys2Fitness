@@ -6,7 +6,7 @@ export type Meal = (typeof meals)[number];
 export type FoodValues = NutritionTotals & {
   name: string;
   serving?: string;
-  catalogPortion?: { foodId: string; unit: string; quantity: number };
+  catalogPortion?: { foodId: string; unit: string; quantity: number; referenceFood?: CatalogFood };
 };
 
 export type FoodEntry = FoodValues & {
@@ -18,6 +18,13 @@ export type FoodEntry = FoodValues & {
 export const nutrients = ["calories", "protein", "carbs", "fats"] as const;
 export type Nutrient = (typeof nutrients)[number];
 export type NutritionTotals = Record<Nutrient, number>;
+type Measure = { readonly unit: string; readonly amount: number };
+export type CatalogFood = {
+  readonly id: string; readonly name: string;
+  // Each measure describes the same reference portion. The first is the default.
+  readonly measures: readonly [Measure, ...Measure[]];
+  readonly reference: Readonly<NutritionTotals>;
+};
 // Missing is different from an explicit zero target.
 export type NutritionTargets = Record<Nutrient, number | null>;
 export const nutrientLabels: Record<Nutrient, { label: string; unit: string }> = {

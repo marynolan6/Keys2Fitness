@@ -2,6 +2,8 @@ import { SymbolView } from "expo-symbols";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { PulsePressable } from "@/components/PulsePressable";
 import { ActionButton } from "@/components/ActionButton";
+import { PopCard } from "@/components/Motion";
+import { FoodMacroChips } from "./FoodMacroChips";
 import { meals, nutrientLabels, nutritionAmount, type getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
 import { colors, isCompactLayout, layout, radii, spacing, textStyles, typography } from "@/theme";
 import { card } from "@/surfaces";
@@ -22,7 +24,7 @@ export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: 
   return <View style={styles.card}>
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>Food log</Text>
-      {actions && <ActionButton inline secondary label="Search foods" onPress={actions.search} />}
+      {actions && <ActionButton inline label="Search foods" onPress={actions.search} />}
     </View>
     <Text style={styles.caption}>{actions ? `${count} ${count === 1 ? "entry" : "entries"} logged` : count ? "Foods logged by the client. Read-only." : "No foods logged for this day."}</Text>
     {meals.map((meal) => <View key={meal} style={styles.meal}>
@@ -44,20 +46,23 @@ export function DailyMealLog({ day: { byMeal, mealCalories, count }, actions }: 
 function FoodRow({ entry, compact, onEdit }: { entry: FoodEntry; compact: boolean; onEdit?: (entry: FoodEntry) => void }) {
   const serving = entry.serving || "Serving not specified";
   const detail = `${entry.meal}. ${serving}. ${entry.calories} calories. Protein ${entry.protein} grams, carbs ${entry.carbs} grams, fat ${entry.fats} grams.`;
-  const row = [styles.food, compact && styles.stacked];
   const content = <>
-    <View style={styles.foodText}>
-      <Text style={styles.label}>{entry.name}</Text><Text style={styles.caption}>{serving}</Text>
-      <Text style={styles.caption}>Protein {entry.protein} g · Carbs {entry.carbs} g · Fat {entry.fats} g</Text>
+    <View style={[styles.foodHeading, compact && styles.stacked]}>
+      <View style={[styles.foodText, !compact && styles.foodTextColumn]}>
+        <Text style={styles.label}>{entry.name}</Text>
+        <Text style={styles.caption}>{serving}</Text>
+      </View>
+      <View style={styles.foodValue}>
+        <Text style={styles.calories}>{nutritionAmount(entry.calories)}{"\u00a0"}{nutrientLabels.calories.unit}</Text>
+        {onEdit && <Text numberOfLines={1} style={styles.editLink}>Edit</Text>}
+      </View>
     </View>
-    <View style={styles.foodValue}>
-      <Text style={styles.label}>{entry.calories} {nutrientLabels.calories.unit}</Text>
-      {onEdit && <Text numberOfLines={1} style={styles.editLink}>Edit</Text>}
-    </View>
+    <FoodMacroChips totals={entry} />
   </>;
-  return onEdit ? <PulsePressable accessibilityLabel={`Edit ${entry.name}`} accessibilityHint={detail}
-    onPress={() => onEdit(entry)} style={row}>{content}</PulsePressable>
-    : <View style={row} accessible accessibilityLabel={`${entry.name}. ${detail}`}>{content}</View>;
+  // A newly mounted food entry pops in once; the pressable keeps its normal feedback.
+  return <PopCard>{() => onEdit ? <PulsePressable accessibilityLabel={`Edit ${entry.name}`} accessibilityHint={detail}
+    onPress={() => onEdit(entry)} style={styles.food}>{content}</PulsePressable>
+    : <View style={styles.food} accessible accessibilityLabel={`${entry.name}. ${detail}`}>{content}</View>}</PopCard>;
 }
 
 const styles = StyleSheet.create({
@@ -68,12 +73,18 @@ const styles = StyleSheet.create({
   mealTitle: textStyles.label,
   mealHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm, maxWidth: "100%" },
   mealText: { minWidth: 0, flexShrink: 1 },
-  icon: { padding: spacing.sm, borderRadius: radii.button, backgroundColor: colors.surfaceMuted },
+  icon: { padding: spacing.sm, borderRadius: radii.button, backgroundColor: colors.lake,
+    borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   meal: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: spacing.sm, gap: spacing.sm },
-  food: { flexDirection: "row", alignItems: "center", minHeight: layout.minTouchTarget, gap: spacing.sm, padding: spacing.sm, borderRadius: radii.control, backgroundColor: colors.background },
-  foodText: { flex: 1, gap: spacing.xs, minWidth: 0 },
+  food: { minHeight: layout.minTouchTarget, gap: spacing.sm, padding: spacing.sm, borderRadius: radii.control,
+    backgroundColor: colors.background, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
+  foodHeading: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.sm },
+  foodText: { gap: spacing.xs, minWidth: 0 },
+  foodTextColumn: { flex: 1 },
   stacked: { flexDirection: "column", alignItems: "stretch" },
-  foodValue: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  calories: { ...textStyles.label, color: colors.primaryDeep, fontVariant: ["tabular-nums"] },
+  foodValue: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between",
+    gap: spacing.sm, flexShrink: 1, maxWidth: "100%" },
   editLink: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
 });

@@ -24,7 +24,7 @@ export function FoodEntryEditor({ initialMeal, entry, initialList = "Recent", da
   const destination = `${context} · ${meal}`;
   if (!choice) return <FoodPicker {...library} context={destination} filter={filter} onFilter={setFilter} onChoose={setChoice} onClose={onClose} />;
   const values = choice === "manual" ? undefined : choice;
-  const catalog = foodCatalog.find((food) => food.id === values?.catalogPortion?.foodId);
+  const catalog = values?.catalogPortion?.referenceFood ?? foodCatalog.find((food) => food.id === values?.catalogPortion?.foodId);
   const onBack = entry ? undefined : () => { setMeal(initialMeal); setSaveToLibrary(false); setChoice(undefined); setWriteError(""); };
   const commit = (values: FoodValues) => {
     try { onSave({ ...values, id, date, meal }, saveToLibrary); }

@@ -1,12 +1,5 @@
-import type { FoodValues, NutritionTotals } from "../utils/nutrition";
-
-type Measure = { readonly unit: string; readonly amount: number };
-export type CatalogFood = {
-  readonly id: string; readonly name: string;
-  // Each measure describes the same reference portion. The first is the default.
-  readonly measures: readonly [Measure, ...Measure[]];
-  readonly reference: Readonly<NutritionTotals>;
-};
+import type { CatalogFood, FoodValues, NutritionTotals } from "../utils/nutrition";
+export type { CatalogFood } from "../utils/nutrition";
 
 // Illustrative diary fixtures, not a production nutrition database.
 export const foodCatalog: readonly CatalogFood[] = [
@@ -38,14 +31,20 @@ export function searchFoods<T extends { name: string }>(query: string, foods: re
 }
 
 export function portionLabel(quantity: number, unit: string): string {
-  return `${quantity} ${unit}${quantity !== 1 && !["oz", "tbsp", "tsp"].includes(unit) ? "s" : ""}`;
+  return `${quantity} ${unit}${quantity !== 1 && !["g", "oz", "tbsp", "tsp"].includes(unit) ? "s" : ""}`;
 }
 
 function servingValues(food: CatalogFood, quantity: number, unit: string, totals: NutritionTotals): FoodValues {
-  return { ...totals, name: food.name, serving: portionLabel(quantity, unit), catalogPortion: { foodId: food.id, quantity, unit } };
+  return { ...totals, name: food.name, serving: portionLabel(quantity, unit), catalogPortion: { foodId: food.id, quantity, unit,
+    // Keep USDA reference values with each entry so it remains editable offline.
+    ...(food.id.startsWith("usda-") && { referenceFood: food }) } };
 }
 
-export const sampleServings = foodCatalog.map((food) => servingValues(food, food.measures[0].amount, food.measures[0].unit, food.reference));
+export function defaultServing(food: CatalogFood): FoodValues {
+  return servingValues(food, food.measures[0].amount, food.measures[0].unit, food.reference);
+}
+
+export const sampleServings = foodCatalog.map(defaultServing);
 
 export function catalogPortion(food: CatalogFood, text: string, unit: string): { values: FoodValues } | { error: string } {
   const raw = text.trim();

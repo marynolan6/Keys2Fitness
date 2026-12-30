@@ -26,7 +26,7 @@ export function PortionEditor({ food, portion, context, selectionChanged, onBack
     {dirty && <UnsavedLabel />}
     <Text style={styles.muted}>{context}</Text>
     <Text accessibilityRole="header" style={styles.heading}>{food.name}</Text>
-    <Text style={styles.muted}>Sample values · Per {portionLabel(reference.amount, reference.unit)}: {nutritionLine(food.reference)}</Text>
+    <Text style={styles.muted}>{portion.referenceFood ? "USDA estimates" : "Sample values"} · Per {portionLabel(reference.amount, reference.unit)}: {nutritionLine(food.reference)}</Text>
     <BuilderField label="Quantity" value={quantity} keyboardType="decimal-pad" onChange={setQuantity} />
     <Text style={styles.label}>Serving unit</Text>
     <View style={styles.actions}>{food.measures.map((m) => <BuilderButton key={m.unit} label={m.unit} accessibilityLabel={`Use ${m.unit}`}
