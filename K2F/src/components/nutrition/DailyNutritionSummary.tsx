@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ActionButton } from "@/components/ActionButton";
+import { PopCard } from "@/components/Motion";
 import { builderStyles as styles } from "@/components/WorkoutBuilderControls";
 import { useLocalDay } from "@/hooks/useLocalDay";
 import { useQuickAction } from "@/hooks/useQuickAction";
 import type { ClientNutrition } from "@/nutrition/nutritionRepository";
-import { card } from "@/surfaces";
+import { featuredCard } from "@/surfaces";
 import { colors, spacing, textStyles } from "@/theme";
 import { calendarDateLabel } from "@/utils/calendarDate";
 import { diaryDateOrToday, getDailyNutrition, type FoodEntry, type Meal } from "@/utils/nutrition";
@@ -38,11 +39,11 @@ export default function DailyNutritionSummary({ diary, initialDate, saveEntry, d
     {!editor && !!feedback && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>}
     <DailyMealLog day={day} actions={{ search: () => setEditor({ meal: "Breakfast", list: "Sample catalog" }),
       add: (meal) => setEditor({ meal }), edit: (entry) => setEditor({ meal: entry.meal, entry }) }} />
-    <View style={local.tip}>
+    <PopCard index={1} style={local.tip}>{() => <>
       <Text accessibilityRole="header" style={styles.heading}>Coach nutrition tips</Text>
       <Text style={styles.muted}>Current plan for {clientName}</Text>
       <Text style={textStyles.body}>{diary.plan.tip.trim() || "No coach tips for this plan yet."}</Text>
-    </View>
+    </>}</PopCard>
     {editor && <FoodEntryEditor initialMeal={editor.meal} entry={editor.entry} initialList={editor.list}
        diary={diary} onLibraryChange={onLibraryChange} date={date} context={context} onClose={() => setEditor(null)}
        onDelete={(id) => { deleteEntry(id); setFeedback("Food removed from this day."); setEditor(null); }}
@@ -51,5 +52,5 @@ export default function DailyNutritionSummary({ diary, initialDate, saveEntry, d
 }
 
 const local = StyleSheet.create({
-  tip: { ...card, gap: spacing.xs, backgroundColor: colors.lake },
+  tip: { ...featuredCard, gap: spacing.xs, backgroundColor: colors.lake },
 });
