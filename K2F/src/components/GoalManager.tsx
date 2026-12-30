@@ -7,7 +7,7 @@ import { PulsePressable } from "@/components/PulsePressable";
 import type { CheckIn } from "@/checkins/checkIn";
 import { localDateString } from "@/checkins/checkInForm";
 import { ActionButton, ActionRow } from "@/components/ActionButton";
-import { GoalProgressBar } from "@/components/GoalProgressBar";
+import { GoalProgressRing } from "@/components/GoalProgressRing";
 import { formatGoalDate, formatMeasurement, type FitnessGoal } from "@/goals/goal";
 import {
   buildGoal,
@@ -132,7 +132,7 @@ function GoalRow({ goal, recordsUnavailable, confirmingDelete, onEdit, onAskDele
       {recordsUnavailable ? <Text style={textStyles.meta}>Workout history is not available yet.</Text> : <View style={[styles.standing, progress.status === "no-data" && styles.standingEmpty]}>
         <Text style={[styles.standingHeadline, achieved && styles.standingAchieved]}>{headline}</Text>
         {progress.status !== "no-data" && (
-          <GoalProgressBar
+          <GoalProgressRing
             fraction={progress.fraction}
             percent={progress.percent}
             startValue={progress.startValue ?? progress.currentValue}

@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type PropsWithChildren,
   type ReactNode,
@@ -16,6 +17,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+
+import { cancelAnimation, Easing, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { motion } from "@/theme";
 
@@ -48,6 +51,27 @@ export function useProgressMotion(percent: number) {
     transform: [{ translateX: `${percent - 100}%` }],
     transitionProperty: "transform", transitionDuration: reduced ? 0 : motion.progress, transitionTimingFunction: "ease-out",
   } as const;
+}
+
+// SVG rings and chart paths share the same one-shot reveal. Subsequent
+// readings catch up quickly, from the current animated fraction.
+export function useAnimatedFraction(target: number) {
+  const reduced = useReducedMotion();
+  const safeTarget = Number.isFinite(target) ? Math.max(0, Math.min(1, target)) : 0;
+  const progress = useSharedValue(reduced ? safeTarget : 0);
+  const first = useRef(true);
+
+  useEffect(() => {
+    const duration = first.current ? motion.progressReveal : motion.progress;
+    first.current = false;
+    progress.set(reduced ? safeTarget : withTiming(safeTarget, {
+      duration,
+      easing: Easing.out(Easing.cubic),
+    }));
+    return () => cancelAnimation(progress);
+  }, [progress, reduced, safeTarget]);
+
+  return progress;
 }
 
 // Reusable entrance and press animation for dashboard cards.

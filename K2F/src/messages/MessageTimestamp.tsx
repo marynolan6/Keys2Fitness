@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from "react-native";
 
-import { colors, spacing, typography } from "@/theme";
+import { colors, radii, spacing, textStyles } from "@/theme";
 import { formatMessageTimestamp } from "./messageTime";
 
 export function MessageTimestamp({ createdAt, today }: { createdAt: string; today: string }) {
@@ -9,8 +9,15 @@ export function MessageTimestamp({ createdAt, today }: { createdAt: string; toda
 
 const styles = StyleSheet.create({
   timestamp: {
+    ...textStyles.meta,
     color: colors.textMuted,
-    fontSize: typography.label,
+    alignSelf: "center",
+    maxWidth: "100%",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.button,
+    overflow: "hidden",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     marginBottom: spacing.xs,
     marginTop: spacing.md,
     textAlign: "center",

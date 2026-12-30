@@ -1,7 +1,9 @@
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
+import { PopCard } from "@/components/Motion";
 import { PulsePressable } from "@/components/PulsePressable";
-import { colors, layout, radii, spacing, textStyles } from "@/theme";
+import { actionColors, colors, layout, radii, spacing, textStyles } from "@/theme";
 import { findConversationVideo, formatVideoDate, type VideoSubmission } from "@/videoReviews/videoReview";
 import { ChatVideoSheet } from "./ChatVideoSheet";
 import type { MockMessage } from "./mockMessageCoachClient";
@@ -18,16 +20,26 @@ export function VideoMessageCard({ message, submissions, onReview }: { message: 
   const timestamp = `${formatVideoDate(message.createdAt)} · ${new Date(message.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
   const own = message.senderType === (onReview ? "coach" : "client");
   return <>
-    <PulsePressable accessibilityLabel={demo ? `Open coach demo: ${video.title}` : `${onReview ? "Review video" : "Open video and feedback"}: ${video.title}. ${status}`}
+    {/* Animate only the card, never the video sheet or video playback itself. */}
+    <PopCard>{() => <PulsePressable accessibilityLabel={demo ? `Open coach demo: ${video.title}` : `${onReview ? "Review video" : "Open video and feedback"}: ${video.title}. ${status}`}
       accessibilityHint={`${timestamp}${caption ? `. ${caption}` : ""}`}
       onPress={() => { Keyboard.dismiss(); if (review && onReview) onReview(review.id); else setOpen(true); }}
       style={[styles.card, own && styles.own]}>
-      <Text style={textStyles.eyebrow}>{demo ? "Coach demo" : review?.isSample ? "Sample workout video" : "Workout video"}</Text>
-      <Text style={textStyles.label}>{video.title}</Text>
+      <View style={styles.heading}>
+        <View style={styles.playTile}>
+          <SymbolView name={{ ios: "play.fill", android: "play_arrow", web: "play_arrow" }}
+            size={spacing.lg} tintColor={actionColors.primary.ink} accessible={false} aria-hidden />
+        </View>
+        <View style={styles.title}>
+          <Text style={textStyles.eyebrow}>{demo ? "Coach demo" : review?.isSample ? "Sample workout video" : "Workout video"}</Text>
+          <Text style={textStyles.label}>{video.title}</Text>
+        </View>
+      </View>
       {!!caption && <Text style={textStyles.body}>{caption}</Text>}
-      <Text style={textStyles.meta}>{status ? `${status} · ` : ""}{timestamp}</Text>
-      <Text numberOfLines={1} style={styles.link}>{demo ? "View demo" : onReview ? "Open review" : "View video"}</Text>
-    </PulsePressable>
+      {!!status && <Text style={[styles.status, review?.status !== "pending" && styles.reviewed]}>{status}</Text>}
+      <Text style={textStyles.meta}>{timestamp}</Text>
+      <Text style={styles.link}>{demo ? "View demo" : onReview ? "Open review" : "View video"}</Text>
+    </PulsePressable>}</PopCard>
     {open && <ChatVideoSheet title={demo ? "Coach demo" : "Video and feedback"} name={video.title} uri={video.uri} backLabel="Back to conversation" onClose={() => setOpen(false)}>
       <Text style={textStyles.meta}>{message.sender} · {timestamp}{review?.isSample ? " · Sample clip" : ""}</Text>
       {!!caption && <Text style={textStyles.body}>{caption}</Text>}
@@ -41,9 +53,19 @@ export function VideoMessageCard({ message, submissions, onReview }: { message: 
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: "flex-start", maxWidth: "85%", minHeight: layout.minTouchTarget, marginBottom: spacing.md, padding: spacing.md,
-    gap: spacing.xs, borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radii.button, backgroundColor: colors.surface },
-  own: { alignSelf: "flex-end", backgroundColor: colors.surfaceMuted },
+  card: { alignSelf: "flex-start", maxWidth: "90%", minHeight: layout.minTouchTarget, marginBottom: spacing.md, padding: spacing.md,
+    gap: spacing.sm, borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radii.card,
+    borderBottomLeftRadius: radii.control, backgroundColor: colors.surface },
+  own: { alignSelf: "flex-end", backgroundColor: colors.surfaceMuted,
+    borderBottomLeftRadius: radii.card, borderBottomRightRadius: radii.control },
+  heading: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  playTile: { width: layout.minTouchTarget, height: layout.minTouchTarget, borderRadius: radii.control,
+    backgroundColor: actionColors.primary.fill, alignItems: "center", justifyContent: "center" },
+  title: { flexShrink: 1, minWidth: 0, gap: spacing.xs },
+  status: { ...textStyles.meta, color: colors.primaryDeep, fontWeight: "700", alignSelf: "flex-start",
+    maxWidth: "100%", backgroundColor: colors.lake, borderRadius: radii.button,
+    overflow: "hidden", paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  reviewed: { color: colors.achievedDeep, backgroundColor: colors.achievedMuted },
   link: { ...textStyles.label, color: colors.primaryDeep, textDecorationLine: "underline" },
   feedback: { gap: spacing.sm },
 });

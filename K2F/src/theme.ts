@@ -48,7 +48,7 @@ export const shadows = {
 
 export const motion = {
   pressScale: 0.97, pressIn: 80, release: 140, pulse: 340,
-  hoverScale: 1.01, hover: 300, progress: 150, expand: 230, menu: 300, exit: 170,
+  hoverScale: 1.01, hover: 300, progress: 150, progressReveal: 650, goalRingReveal: 950, expand: 230, menu: 300, exit: 170,
 } as const;
 
 export const buttonLabel = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.85 } as const;
